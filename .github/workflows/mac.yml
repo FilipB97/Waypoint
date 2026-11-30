@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Toolchain Swift (pamięć podręczna)
         id: swift-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/${{ env.SWIFT_DIR }}
           key: ${{ env.SWIFT_DIR }}
@@ -58,7 +58,7 @@ jobs:
       # na wersję skryptu — potem z pamięci podręcznej.
       - name: FreeRDP (pamięć podręczna)
         id: freerdp-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/freerdp
           key: freerdp-macos-${{ hashFiles('mac/scripts/build-freerdp.sh') }}
