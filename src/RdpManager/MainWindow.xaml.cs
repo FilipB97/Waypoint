@@ -2884,7 +2884,7 @@ namespace RdpManager
             return true;
         }
 
-        // Wspólny przebieg importu z innego menedżera: plik → parser → dedup po host:port → zapis.
+        // Wspólny przebieg importu z innego menedżera: plik → parser → dedup po host:port:login → zapis.
         // Hasła nie są przenoszone (mRemoteNG/RDCMan szyfrują je własnymi kluczami).
         private void ImportExternal(string title, string filter, Func<string, ExternalImport.Result> parse, string initialDir = null)
         {
@@ -2902,12 +2902,10 @@ namespace RdpManager
                 return;
             }
 
-            var existing = new HashSet<string>(
-                _vm.Servers.Select(s => (s.Host ?? "") + ":" + s.Port), StringComparer.OrdinalIgnoreCase);
-            int added = 0, skipped = 0, withPass = 0;
-            foreach (var srv in result.Servers)
+            var newServers = ExternalImport.NewServers(_vm.Servers, result);
+            int added = 0, skipped = result.Servers.Count - newServers.Count, withPass = 0;
+            foreach (var srv in newServers)
             {
-                if (!existing.Add(srv.Host + ":" + srv.Port)) { skipped++; continue; }
                 _vm.Add(srv);
                 added++;
                 if (result.Passwords.TryGetValue(srv.Id, out var pw) && !string.IsNullOrEmpty(pw))

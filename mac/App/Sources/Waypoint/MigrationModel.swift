@@ -17,7 +17,7 @@ extension AppModel {
         importExternal(source, from: url)
     }
 
-    /// Import z pliku (wspólne dla okna wyboru i testu dymnego). Duplikaty host:port są pomijane.
+    /// Import z pliku (wspólne dla okna wyboru i testu dymnego). Duplikaty host:port:login są pomijane.
     @discardableResult
     func importExternal(_ source: ExternalImport.Source, from url: URL) -> (added: Int, skipped: Int, passwords: Int)? {
         let title = L("migr.title." + source.rawValue)

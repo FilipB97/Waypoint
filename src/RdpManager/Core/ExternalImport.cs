@@ -24,6 +24,26 @@ namespace RdpManager.Core
             public Dictionary<string, string> Passwords { get; } = new Dictionary<string, string>();
         }
 
+        /// <summary>
+        /// Serwery z importu, których nie ma jeszcze na liście ani wcześniej w tym samym imporcie.
+        /// Duplikat = ten sam host:port:login (jak na Macu); pozostałe wpisy wołający liczy jako pominięte.
+        /// </summary>
+        public static List<ServerInfo> NewServers(IEnumerable<ServerInfo> existing, Result result)
+        {
+            var seen = new HashSet<string>(existing.Select(DuplicateKey));
+            return result.Servers.Where(s => seen.Add(DuplicateKey(s))).ToList();
+        }
+
+        // Kilka kont na jednym serwerze to osobne połączenia, więc login jest częścią klucza.
+        // Host bez prefiksu ftp:// / sftp:// (FileZilla bywa zapisana z nim) i bez rozróżniania wielkości liter.
+        private static string DuplicateKey(ServerInfo s)
+        {
+            string host = (s.Host ?? "").ToLowerInvariant();
+            foreach (var scheme in new[] { "ftp://", "sftp://" })
+                if (host.StartsWith(scheme, StringComparison.Ordinal)) host = host.Substring(scheme.Length);
+            return host + ":" + s.Port + ":" + (s.Username ?? "").ToLowerInvariant();
+        }
+
         // ---------- mRemoteNG (confCons.xml) ----------
 
         /// <summary>Parsuje mRemoteNG confCons.xml. Obsługiwane protokoły: RDP i SSH1/SSH2.</summary>

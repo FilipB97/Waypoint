@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using RdpManager.Core;
 using RdpManager.Models;
@@ -199,6 +200,161 @@ namespace RdpManager.Tests
             Assert.Equal("", pub.Username);
             Assert.Equal("Klienci", pub.Group);       // folder → grupa
             Assert.False(r.Passwords.ContainsKey(pub.Id));   // anonimowy → bez hasła
+        }
+
+        // Klucz duplikatu host:port:login (oba systemy, odpowiedniki w ExternalImportTests.swift)
+
+        private const string FzMultiXml = @"<?xml version='1.0'?>
+<FileZilla3 version='3.66.1' platform='windows'>
+  <Servers>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user1</User><Pass encoding='base64'>cGFzczE=</Pass><Logontype>1</Logontype><Name>Konto 1</Name>
+    </Server>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user2</User><Pass encoding='base64'>cGFzczI=</Pass><Logontype>1</Logontype><Name>Konto 2</Name>
+    </Server>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user3</User><Pass encoding='base64'>cGFzczM=</Pass><Logontype>1</Logontype><Name>Konto 3</Name>
+    </Server>
+  </Servers>
+</FileZilla3>";
+
+        private static ServerInfo Ftp(string host, string user, int port = 21, RemoteProtocol protocol = RemoteProtocol.Ftp) =>
+            new ServerInfo { Name = user + "@" + host, Host = host, Port = port, Username = user, Protocol = protocol };
+
+        private static ExternalImport.Result ResultOf(params ServerInfo[] servers)
+        {
+            var r = new ExternalImport.Result();
+            r.Servers.AddRange(servers);
+            return r;
+        }
+
+        [Fact]
+        public void R1_SameHostPort_DifferentUsername_IsAdded()
+        {
+            var incoming = Ftp("ftp.example.com", "user2");
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, ResultOf(incoming));
+            Assert.Same(incoming, Assert.Single(added));
+        }
+
+        [Fact]
+        public void R1_EmptyUsername_VsNamedUser_IsAdded()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "") }, ResultOf(Ftp("ftp.example.com", "user1")));
+            Assert.Single(added);
+        }
+
+        [Fact]
+        public void R1_DifferentPort_SameUser_IsAdded()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, ResultOf(Ftp("ftp.example.com", "user1", 2121)));
+            Assert.Single(added);
+        }
+
+        [Fact]
+        public void R2_SameHostPortUsername_IsSkipped()
+        {
+            var r = ResultOf(Ftp("ftp.example.com", "user1"));
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, r);
+            Assert.Empty(added);
+            Assert.Equal(1, r.Servers.Count - added.Count);   // pominięte liczone przez wołającego
+        }
+
+        [Fact]
+        public void R3_UsernameDifferingOnlyByCase_IsSkipped()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, ResultOf(Ftp("ftp.example.com", "USER1")));
+            Assert.Empty(added);
+        }
+
+        [Fact]
+        public void R3_PolishUsernameDifferingByCase_IsSkipped()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "łukasz") }, ResultOf(Ftp("ftp.example.com", "ŁUKASZ")));
+            Assert.Empty(added);
+        }
+
+        [Fact]
+        public void R3_HostDifferingOnlyByCase_IsSkipped()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("FTP.Example.COM", "user1") }, ResultOf(Ftp("ftp.example.com", "user1")));
+            Assert.Empty(added);
+        }
+
+        [Fact]
+        public void R4_FtpPrefixOnImported_IsSkipped()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, ResultOf(Ftp("ftp://ftp.example.com", "user1")));
+            Assert.Empty(added);
+        }
+
+        [Fact]
+        public void R4_FtpPrefixOnExisting_IsSkipped()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp://ftp.example.com", "user1") }, ResultOf(Ftp("ftp.example.com", "user1")));
+            Assert.Empty(added);
+        }
+
+        [Fact]
+        public void R4_SftpPrefix_IsSkipped()
+        {
+            Assert.Empty(ExternalImport.NewServers(
+                new[] { Ftp("sftp.example.com", "user1", 22, RemoteProtocol.Sftp) },
+                ResultOf(Ftp("sftp://sftp.example.com", "user1", 22, RemoteProtocol.Sftp))));
+            Assert.Empty(ExternalImport.NewServers(
+                new[] { Ftp("sftp://sftp.example.com", "user1", 22, RemoteProtocol.Sftp) },
+                ResultOf(Ftp("sftp.example.com", "user1", 22, RemoteProtocol.Sftp))));
+        }
+
+        [Fact]
+        public void R4_FtpPrefix_DifferentUsername_IsAdded()
+        {
+            var added = ExternalImport.NewServers(new[] { Ftp("ftp.example.com", "user1") }, ResultOf(Ftp("ftp://ftp.example.com", "user2")));
+            Assert.Single(added);
+        }
+
+        [Fact]
+        public void R5_ReimportFileZilla_AddsOnlyMissingAccounts()
+        {
+            var first = ExternalImport.ParseFileZilla(FzMultiXml);
+            Assert.Equal(3, first.Servers.Count);
+
+            // Na liście jest już user1 (i user2 zapisany z innym rozmiarem liter).
+            var list = new List<ServerInfo> { Ftp("ftp.example.com", "user1"), Ftp("ftp.example.com", "User2") };
+            var added = ExternalImport.NewServers(list, first);
+            Assert.Equal("user3", Assert.Single(added).Username);
+            Assert.Equal(2, first.Servers.Count - added.Count);
+            Assert.Equal("pass3", first.Passwords[added[0].Id]);
+            list.AddRange(added);
+
+            // Drugi pełny import tego samego pliku nic nie dodaje.
+            var again = ExternalImport.ParseFileZilla(FzMultiXml);
+            Assert.Empty(ExternalImport.NewServers(list, again));
+        }
+
+        [Fact]
+        public void R5_ImportFileZilla_IntoEmptyList_KeepsAllAccountsOnOneHost()
+        {
+            var r = ExternalImport.ParseFileZilla(FzMultiXml);
+            var added = ExternalImport.NewServers(new List<ServerInfo>(), r);
+            Assert.Equal(new[] { "user1", "user2", "user3" }, added.Select(s => s.Username).OrderBy(u => u).ToArray());
+            Assert.Empty(ExternalImport.NewServers(added, ExternalImport.ParseFileZilla(FzMultiXml)));
+        }
+
+        [Fact]
+        public void Batch_DuplicatesInsideOneImport_AreSkipped()
+        {
+            var a = Ftp("ftp.example.com", "user1");
+            var b = Ftp("ftp://FTP.example.com", "USER1");   // ten sam klucz po normalizacji
+            var c = Ftp("ftp.example.com", "user2");
+            var added = ExternalImport.NewServers(new List<ServerInfo>(), ResultOf(a, b, c));
+            Assert.Equal(2, added.Count);
+            Assert.Contains(a, added);
+            Assert.DoesNotContain(b, added);
+            Assert.Contains(c, added);
         }
 
         [Fact]
