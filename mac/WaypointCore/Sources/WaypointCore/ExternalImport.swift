@@ -32,19 +32,27 @@ public enum ExternalImport {
         return r
     }
 
-    /// Dołączenie do listy z pominięciem duplikatów host:port (jak w Windows). Hasła tylko dla dodanych.
+    /// Dołączenie do listy z pominięciem duplikatów host:port:login (jak w Windows). Hasła tylko dla dodanych.
     public static func merge(_ existing: [Server], _ r: Result) -> (servers: [Server], added: Int, skipped: Int, passwords: [String: String]) {
-        var seen = Set(existing.map { ($0.host + ":" + String($0.port)).lowercased() })
+        var seen = Set(existing.map(duplicateKey))
         var list = existing
         var added = 0, skipped = 0
         var pw: [String: String] = [:]
         for s in r.servers {
-            guard seen.insert((s.host + ":" + String(s.port)).lowercased()).inserted else { skipped += 1; continue }
+            guard seen.insert(duplicateKey(s)).inserted else { skipped += 1; continue }
             list.append(s)
             added += 1
             if let p = r.passwords[s.id] { pw[s.id] = p }
         }
         return (list, added, skipped, pw)
+    }
+
+    /// Kilka kont na jednym serwerze to osobne połączenia, więc login jest częścią klucza.
+    /// Host bez prefiksu ftp:// / sftp:// (FileZilla bywa zapisana z nim) i bez rozróżniania wielkości liter.
+    static func duplicateKey(_ s: Server) -> String {
+        var host = s.host.lowercased()
+        for scheme in ["ftp://", "sftp://"] where host.hasPrefix(scheme) { host.removeFirst(scheme.count) }
+        return host + ":" + String(s.port) + ":" + s.username.lowercased()
     }
 
     // MARK: mRemoteNG

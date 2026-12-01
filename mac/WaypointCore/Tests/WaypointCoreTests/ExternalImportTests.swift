@@ -142,10 +142,147 @@ import Testing
 
     @Test func scalanieBezDuplikatow() throws {
         let r = try parse(Self.fz, .fileZilla)
-        let existing = [Server(host: "FTP.example.com", port: 21, proto: .ftp)]
+        // Duplikat = host:port:login, więc istniejący wpis musi mieć ten sam login co „Prod FTP”.
+        let existing = [Server(host: "FTP.example.com", port: 21, username: "alice", proto: .ftp)]
         let m = ExternalImport.merge(existing, r)
         #expect(m.added == 2 && m.skipped == 1 && m.servers.count == 3)
         #expect(m.passwords.count == 1)   // hasło „secret" należało do pominiętego duplikatu
+    }
+
+    // MARK: Klucz duplikatu host:port:login (oba systemy, odpowiedniki w ExternalImportTests.cs)
+
+    static let fzMulti = #"""
+<?xml version='1.0'?>
+<FileZilla3 version='3.66.1' platform='windows'>
+  <Servers>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user1</User><Pass encoding='base64'>cGFzczE=</Pass><Logontype>1</Logontype><Name>Konto 1</Name>
+    </Server>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user2</User><Pass encoding='base64'>cGFzczI=</Pass><Logontype>1</Logontype><Name>Konto 2</Name>
+    </Server>
+    <Server>
+      <Host>ftp.example.com</Host><Port>21</Port><Protocol>0</Protocol>
+      <User>user3</User><Pass encoding='base64'>cGFzczM=</Pass><Logontype>1</Logontype><Name>Konto 3</Name>
+    </Server>
+  </Servers>
+</FileZilla3>
+"""#
+
+    func ftp(_ host: String, _ user: String, port: Int = 21, proto: RemoteProtocol = .ftp) -> Server {
+        Server(name: "\(user)@\(host)", host: host, port: port, username: user, proto: proto)
+    }
+
+    func result(_ servers: [Server]) -> ExternalImport.Result {
+        var r = ExternalImport.Result()
+        r.servers = servers
+        for s in servers { r.passwords[s.id] = "pw-" + s.username }
+        return r
+    }
+
+    @Test func R1_sameHostPort_differentUsername_isAdded() {
+        let incoming = ftp("ftp.example.com", "user2")
+        let m = ExternalImport.merge([ftp("ftp.example.com", "user1")], result([incoming]))
+        #expect(m.added == 1 && m.skipped == 0 && m.servers.count == 2)
+        #expect(m.servers.contains { $0.id == incoming.id })
+        #expect(m.passwords[incoming.id] == "pw-user2")
+    }
+
+    @Test func R1_emptyUsername_vsNamedUser_isAdded() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "")], result([ftp("ftp.example.com", "user1")]))
+        #expect(m.added == 1 && m.skipped == 0 && m.servers.count == 2)
+    }
+
+    @Test func R1_differentPort_sameUser_isAdded() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "user1")], result([ftp("ftp.example.com", "user1", port: 2121)]))
+        #expect(m.added == 1 && m.skipped == 0)
+    }
+
+    @Test func R2_sameHostPortUsername_isSkipped() {
+        let existing = ftp("ftp.example.com", "user1")
+        let incoming = ftp("ftp.example.com", "user1")
+        let m = ExternalImport.merge([existing], result([incoming]))
+        #expect(m.added == 0 && m.skipped == 1 && m.servers.count == 1)
+        #expect(m.servers.first?.id == existing.id)
+        #expect(m.passwords.isEmpty)   // hasło pominiętego duplikatu nie wraca
+    }
+
+    @Test func R3_usernameDifferingOnlyByCase_isSkipped() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "user1")], result([ftp("ftp.example.com", "USER1")]))
+        #expect(m.added == 0 && m.skipped == 1 && m.servers.count == 1)
+    }
+
+    @Test func R3_polishUsernameDifferingByCase_isSkipped() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "łukasz")], result([ftp("ftp.example.com", "ŁUKASZ")]))
+        #expect(m.added == 0 && m.skipped == 1)
+    }
+
+    @Test func R3_hostDifferingOnlyByCase_isSkipped() {
+        let m = ExternalImport.merge([ftp("FTP.Example.COM", "user1")], result([ftp("ftp.example.com", "user1")]))
+        #expect(m.added == 0 && m.skipped == 1)
+    }
+
+    @Test func R4_ftpPrefixOnImported_isSkipped() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "user1")], result([ftp("ftp://ftp.example.com", "user1")]))
+        #expect(m.added == 0 && m.skipped == 1 && m.servers.count == 1)
+    }
+
+    @Test func R4_ftpPrefixOnExisting_isSkipped() {
+        let m = ExternalImport.merge([ftp("ftp://ftp.example.com", "user1")], result([ftp("ftp.example.com", "user1")]))
+        #expect(m.added == 0 && m.skipped == 1 && m.servers.count == 1)
+    }
+
+    @Test func R4_sftpPrefix_isSkipped() {
+        let existing = ftp("sftp.example.com", "user1", port: 22, proto: .sftp)
+        let m1 = ExternalImport.merge([existing], result([ftp("sftp://sftp.example.com", "user1", port: 22, proto: .sftp)]))
+        #expect(m1.added == 0 && m1.skipped == 1)
+        let prefixed = ftp("sftp://sftp.example.com", "user1", port: 22, proto: .sftp)
+        let m2 = ExternalImport.merge([prefixed], result([ftp("sftp.example.com", "user1", port: 22, proto: .sftp)]))
+        #expect(m2.added == 0 && m2.skipped == 1)
+    }
+
+    @Test func R4_ftpPrefix_differentUsername_isAdded() {
+        let m = ExternalImport.merge([ftp("ftp.example.com", "user1")], result([ftp("ftp://ftp.example.com", "user2")]))
+        #expect(m.added == 1 && m.skipped == 0)
+    }
+
+    @Test func R5_reimportFileZilla_addsOnlyMissingAccounts() throws {
+        let first = try parse(Self.fzMulti, .fileZilla)
+        #expect(first.servers.count == 3)
+        // Na liście jest już user1 (i user2 zapisany z innym rozmiarem liter).
+        let existing = [ftp("ftp.example.com", "user1"), ftp("ftp.example.com", "User2")]
+        let m = ExternalImport.merge(existing, first)
+        #expect(m.added == 1 && m.skipped == 2 && m.servers.count == 3)
+        let user3 = m.servers.filter { $0.username.lowercased() == "user3" }
+        #expect(user3.count == 1)
+        #expect(m.passwords.count == 1 && m.passwords[user3.first?.id ?? ""] == "pass3")
+
+        // Drugi pełny import tego samego pliku nic nie dodaje.
+        let again = try parse(Self.fzMulti, .fileZilla)
+        let m2 = ExternalImport.merge(m.servers, again)
+        #expect(m2.added == 0 && m2.skipped == 3 && m2.servers.count == 3 && m2.passwords.isEmpty)
+    }
+
+    @Test func R5_importFileZilla_intoEmptyList_keepsAllAccountsOnOneHost() throws {
+        let r = try parse(Self.fzMulti, .fileZilla)
+        let m = ExternalImport.merge([], r)
+        #expect(m.added == 3 && m.skipped == 0 && m.servers.count == 3)
+        #expect(Set(m.servers.map(\.username)) == ["user1", "user2", "user3"])
+        #expect(m.passwords.count == 3)
+        let m2 = ExternalImport.merge(m.servers, try parse(Self.fzMulti, .fileZilla))
+        #expect(m2.added == 0 && m2.skipped == 3 && m2.servers.count == 3)
+    }
+
+    @Test func batch_duplicatesInsideOneImport_areSkipped() {
+        let a = ftp("ftp.example.com", "user1")
+        let b = ftp("ftp://FTP.example.com", "USER1")   // ten sam klucz po normalizacji
+        let c = ftp("ftp.example.com", "user2")
+        let m = ExternalImport.merge([], result([a, b, c]))
+        #expect(m.added == 2 && m.skipped == 1 && m.servers.count == 2)
+        #expect(m.servers.contains { $0.id == a.id } && !m.servers.contains { $0.id == b.id })
+        #expect(Set(m.passwords.keys) == [a.id, c.id])
     }
 
     @Test func hostIPort() {
