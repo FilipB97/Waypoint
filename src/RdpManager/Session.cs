@@ -51,6 +51,9 @@ namespace RdpManager
         /// <summary>Czy sesja doszła do pełnego zalogowania (odróżnia błąd połączenia od zwykłego rozłączenia).</summary>
         public bool LoggedIn { get; set; }
 
+        /// <summary>Ostatnie połączenie skończyło się przed zalogowaniem (np. złe albo zmienione hasło).</summary>
+        public bool LoginFailed { get; private set; }
+
         public string Status { get; set; } = LocalizationManager.S("S.st.disconnectedShort");
         public StatusKind StatusKind { get; set; } = StatusKind.Info;
 
@@ -112,6 +115,7 @@ namespace RdpManager
         {
             Connected = false;
             LoggedIn = false;
+            LoginFailed = !wasLoggedIn;
             ConnectionLog.Append(wasLoggedIn ? "DISCONNECTED" : "FAILED", Server);
             if (!Server.SavePassword) Password = "";
         }
