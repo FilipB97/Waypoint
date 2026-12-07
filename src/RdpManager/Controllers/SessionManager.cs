@@ -186,8 +186,7 @@ namespace RdpManager.Controllers
                 var focusTarget = session;
                 host.GotKeyboardFocus += (s, e) => OnPaneFocused(focusTarget);
             }
-            if (_owner.EffSavedPw(server) && CredentialStore.TryRead(_owner.EffCredTarget(server), out var savedPw))
-                session.Password = savedPw;
+            LoadSavedPassword(session);
 
             _owner._sessions.Add(session);
             session.TabButton = _owner._tabs.BuildTab(session);
@@ -238,6 +237,14 @@ namespace RdpManager.Controllers
             SetStatus(session.Status, session.StatusKind);
             _owner.FsName.Text = session.Server.Name + " · " + session.Server.Host;
             _owner.UpdateImmersive();
+            // Klik w kartę zostawiał fokus na jej przycisku — pisanie wymagało jeszcze kliknięcia w sesję (#273).
+            // Po układzie (Input), bo kontrolka RDP dopiero co stała się widoczna.
+            if (session.Server.Protocol == RemoteProtocol.Rdp && session.LoggedIn)
+                _owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (_owner._active != session || !_owner.IsActive) return;   // nie wyciągaj managera nad inne okno
+                    try { session.Host?.Focus(); session.Rdp.Focus(); } catch { /* kontrolka w trakcie zamykania */ }
+                }));
         }
 
         // ---------- Podział ekranu (split-screen) ----------
@@ -377,9 +384,12 @@ namespace RdpManager.Controllers
         {
             // Nie przez Connect_Click: pasek z hasłem bywa ukryty (tryb skupienia) — działaj na modelu
             // sesji i dopytaj dialogiem, gdy brakuje poświadczeń.
-            if (_owner._active == null) return;
-            if (CanAuto(_owner._active)) ConnectSession(_owner._active);
-            else PromptAndConnect(_owner._active, null);
+            var s = _owner._active;
+            if (s == null) return;
+            // Po nieudanym logowaniu zapisane hasło mogło się zmienić: pytaj (pole wypełnione zapisanym hasłem),
+            // zamiast w kółko próbować tego samego. Po zwykłym rozłączeniu łącz od razu (#274).
+            if (s.LoginFailed) { LoadSavedPassword(s); PromptAndConnect(s, null); }
+            else BeginConnect(s);
         }
 
         internal void LoadToolbar(Session s)
@@ -392,6 +402,7 @@ namespace RdpManager.Controllers
             // Konto Windows tylko dla RDP; Telnet/Serial nie mają pól poświadczeń w ogóle.
             _owner.WinAuthCheck.Visibility = s.Server.Protocol == RemoteProtocol.Rdp ? Visibility.Visible : Visibility.Collapsed;
             _owner.WinAuthCheck.IsChecked = s.Server.UseWindowsAccount;
+            LoadSavedPassword(s);   // po rozłączeniu przycisk „Połącz" na pasku też ma mieć zapisane hasło (#274)
             _owner.PassBox.Password = s.Password ?? "";
             UpdatePassVisibility();
         }
@@ -518,10 +529,21 @@ namespace RdpManager.Controllers
             ConnectSession(s);
         }
 
+        /// <summary>Hasło zapisane w Credential Managerze (serwera albo jego profilu poświadczeń). Przy otwarciu
+        /// karty i przy ponownym łączeniu: MarkDisconnected czyści hasło serwerów bez SavePassword, także tych,
+        /// które biorą je z profilu — „Połącz ponownie" pytało wtedy o hasło (#274).</summary>
+        private void LoadSavedPassword(Session s)
+        {
+            if (string.IsNullOrEmpty(s.Password) && _owner.EffSavedPw(s.Server)
+                && CredentialStore.TryRead(_owner.EffCredTarget(s.Server), out var saved))
+                s.Password = saved;
+        }
+
         /// <summary>Łączy sesję; gdy brak poświadczeń (i nie konto Windows) — pyta o nie promptem.</summary>
         internal void BeginConnect(Session s)
         {
             if (s.IsRest) return;   // REST: narzędzie bez cyklu łączenia (wysyłka per żądanie w konsoli)
+            LoadSavedPassword(s);
             if (CanAuto(s)) ConnectSession(s);
             else PromptAndConnect(s, null);
         }

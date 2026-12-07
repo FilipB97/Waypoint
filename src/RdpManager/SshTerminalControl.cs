@@ -20,6 +20,7 @@ namespace RdpManager
     {
         private SshClient _client;
         private ShellStream _shell;
+        private System.Threading.Timer _watchdog;
         private readonly Decoder _utf8 = Encoding.UTF8.GetDecoder();   // stanowy — skleja rozcięte znaki wielobajtowe
 
         /// <summary>
@@ -139,6 +140,19 @@ namespace RdpManager
 
                 _client = client;
                 _shell = shell;
+                // SSH.NET nie zgłasza rozłączenia wiadomością DISCONNECT od serwera (np. timeout bezczynności
+                // switcha, #282): ani ErrorOccurred, ani Closed, tylko IsConnected = false, a zapis do powłoki
+                // rzuca wyjątkiem. Bez tego karta wisiała jako połączona.
+                _watchdog = new System.Threading.Timer(_ =>
+                {
+                    try
+                    {
+                        if (_client != client || client.IsConnected) return;
+                        _watchdog?.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+                        RaiseDisconnected(null);
+                    }
+                    catch (ObjectDisposedException) { /* karta zamknięta albo rekonekt w trakcie tego sprawdzenia */ }
+                }, null, 2000, 2000);
                 RaiseConnected();
             });
         }
@@ -209,6 +223,8 @@ namespace RdpManager
         {
             var sh = _shell; var c = _client;
             _shell = null; _client = null;
+            _watchdog?.Dispose();
+            _watchdog = null;
             ForwardedPortLocal[] fws;
             lock (_forwards) { fws = _forwards.ToArray(); _forwards.Clear(); }
             foreach (var f in fws) { try { f.Stop(); f.Dispose(); } catch { } }
