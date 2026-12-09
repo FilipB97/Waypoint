@@ -12,6 +12,10 @@ namespace RdpManager
         // Trzymane przez cały czas życia procesu — zwolnienie mutexa = wpuszczenie drugiej instancji.
         private static Mutex _singleInstance;
 
+        /// <summary>Ustawienia, z których nałożono wygląd przed powstaniem okna (null, gdy odczyt się nie udał).
+        /// Okno główne porównuje je z ostatecznie wczytanymi (#285).</summary>
+        internal static AppSettings StartupAppearance { get; private set; }
+
         [DllImport("user32.dll")] private static extern IntPtr FindWindow(string className, string windowName);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -86,7 +90,7 @@ namespace RdpManager
                 LogCrash("AppDomain", args.ExceptionObject as Exception);
 
             // Zastosuj zapisany motyw, obwódkę i język ZANIM powstanie okno (bez mignięcia).
-            try { var s = SettingsStore.Load(); ThemeManager.Apply(s.Theme, s.AccentColor, s.ThemeVariantDark, s.ThemeVariantLight); WindowBorder.SetSpec(s.WindowBorderColor); LocalizationManager.Apply(s.Language); } catch { }
+            try { var s = SettingsStore.Load(); StartupAppearance = s; ThemeManager.Apply(s.Theme, s.AccentColor, s.ThemeVariantDark, s.ThemeVariantLight); WindowBorder.SetSpec(s.WindowBorderColor); LocalizationManager.Apply(s.Language); } catch { }
 
             // Nałóż wybraną obwódkę (z ustawień; domyślnie „brak") na KAŻDE okno FluentWindow — jednym
             // class-handlerem, zanim StartupUri utworzy MainWindow. Keep dobija ją po wyrenderowaniu i przy

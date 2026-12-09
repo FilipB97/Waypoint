@@ -162,6 +162,7 @@ namespace RdpManager.Controllers
             // Wpisy REST NIE żyją na liście serwerów — mają własny moduł w railu (przypięcie sortuje je TAM).
             var pinned = _owner._vm.Servers.Where(s => s.Pinned && s.Protocol != RemoteProtocol.Rest
                 && RdpUtils.MatchesFilter(s, filter) && RdpUtils.MatchesProtocol(s, _protocolFilter)).ToList();
+            pinned = Sorted(pinned);
             if (pinned.Count > 0)
             {
                 bool pinCollapsed = _owner._settings.CollapsedGroups.Contains(PinnedGroupKey);
@@ -184,6 +185,7 @@ namespace RdpManager.Controllers
             foreach (var g in order)
             {
                 bool collapsed = _owner._settings.CollapsedGroups.Contains(g);
+                byGroup[g] = Sorted(byGroup[g]);
                 EmitSection(g, byGroup[g], collapsed, isPinned: false);
             }
             UpdateActiveRows();
@@ -209,6 +211,10 @@ namespace RdpManager.Controllers
             _owner.Dispatcher.BeginInvoke(new System.Action(UpdateStickyHeader),
                                           System.Windows.Threading.DispatcherPriority.Loaded);
         }
+
+        // Kolejność wierszy w sekcji wg ustawienia (ręczna / alfabetyczna / ostatnio używane, #286).
+        private List<ServerInfo> Sorted(List<ServerInfo> servers)
+            => Core.ServerSort.Apply(servers, _owner._settings.ServerSort, _owner._vm.RecentIds);
 
         // Nagłówki sekcji w kolejności renderowania — potrzebne do przyklejania nagłówka przy
         // przewijaniu (układ płaski). Element, bo pozycję liczymy dopiero po ułożeniu.

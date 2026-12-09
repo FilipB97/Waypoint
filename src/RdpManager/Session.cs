@@ -51,7 +51,8 @@ namespace RdpManager
         /// <summary>Czy sesja doszła do pełnego zalogowania (odróżnia błąd połączenia od zwykłego rozłączenia).</summary>
         public bool LoggedIn { get; set; }
 
-        /// <summary>Ostatnie połączenie skończyło się przed zalogowaniem (np. złe albo zmienione hasło).</summary>
+        /// <summary>Ostatnie połączenie odrzuciło poświadczenia (złe albo zmienione hasło, konto zablokowane).
+        /// Błąd sieci przed zalogowaniem (serwer jeszcze się restartuje) się nie liczy (#284).</summary>
         public bool LoginFailed { get; private set; }
 
         public string Status { get; set; } = LocalizationManager.S("S.st.disconnectedShort");
@@ -111,11 +112,11 @@ namespace RdpManager
         /// <summary>Wspólny stan „rozłączono" (dedup B3/B4): wyzeruj flagi, zaloguj DISCONNECTED/FAILED wg
         /// tego, czy zdążono się zalogować, i wyczyść hasło z pamięci, gdy nie jest zapisane w Credential
         /// Managerze (ponowne łączenie wymusi jego wpisanie).</summary>
-        public void MarkDisconnected(bool wasLoggedIn)
+        public void MarkDisconnected(bool wasLoggedIn, bool credentialError = false)
         {
             Connected = false;
             LoggedIn = false;
-            LoginFailed = !wasLoggedIn;
+            LoginFailed = !wasLoggedIn && credentialError;
             ConnectionLog.Append(wasLoggedIn ? "DISCONNECTED" : "FAILED", Server);
             if (!Server.SavePassword) Password = "";
         }

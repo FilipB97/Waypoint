@@ -104,6 +104,11 @@
     <sys:String x:Key="S.grouplayout.indent">Wcięcie</sys:String>
     <sys:String x:Key="S.grouplayout.rail">Pas koloru</sys:String>
     <sys:String x:Key="S.grouplayout.flat">Płaskie sekcje</sys:String>
+    <sys:String x:Key="S.set.serversort">Sortowanie listy</sys:String>
+    <sys:String x:Key="S.set.serversort.sub">Kolejność serwerów w każdej grupie</sys:String>
+    <sys:String x:Key="S.serversort.manual">Ręcznie</sys:String>
+    <sys:String x:Key="S.serversort.name">Alfabetycznie</sys:String>
+    <sys:String x:Key="S.serversort.recent">Ostatnio używane</sys:String>
     <sys:String x:Key="S.set.tabstyle">Kształt kart</sys:String>
     <sys:String x:Key="S.set.tabstyle.sub">Jak wygląda karta aktywnej sesji na pasku u góry</sys:String>
     <sys:String x:Key="S.tabstyle.default">Zaokrąglony</sys:String>
