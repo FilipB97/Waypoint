@@ -135,6 +135,10 @@ namespace RdpManager
         /// </summary>
         public string GroupLayout { get; set; } = "Indent";
 
+        /// <summary>Kolejność serwerów w grupie: „Manual" (przeciąganie, dotychczas) | „Name" (alfabetycznie)
+        /// | „Recent" (ostatnio używane na górze). Patrz <see cref="Core.ServerSort"/> (#286).</summary>
+        public string ServerSort { get; set; } = "Manual";
+
         /// <summary>
         /// Kształt karty na pasku kart: „Default" (zaokrąglona z podkreśleniem) | „Block" (kanciasta,
         /// karty stykają się bokami, akcent u góry) | „Marker" (jak domyślna, akcent to pionowy pasek
@@ -165,6 +169,18 @@ namespace RdpManager
         /// domyślna baza. Id z <see cref="ThemePresets"/>. Akcent (AccentColor) nakłada się na wierzch presetu.</summary>
         public string ThemeVariantDark { get; set; } = "Waypoint";
         public string ThemeVariantLight { get; set; } = "Waypoint";
+
+        /// <summary>Czy wygląd (motyw, preset palety, akcent, obwódka, język) jest taki sam. App nakłada go przed
+        /// powstaniem okna z settings.json, a okno główne może potem przywrócić migawkę sprzed aktualizacji —
+        /// bez porównania paleta zostawała domyślna, choć Ustawienia pokazywały wybraną (#285).</summary>
+        public static bool SameAppearance(AppSettings a, AppSettings b)
+        {
+            if (a == null || b == null) return false;
+            static bool Eq(string x, string y) => string.Equals(x ?? "", y ?? "", System.StringComparison.Ordinal);
+            return Eq(a.Theme, b.Theme) && Eq(a.AccentColor, b.AccentColor)
+                && Eq(a.ThemeVariantDark, b.ThemeVariantDark) && Eq(a.ThemeVariantLight, b.ThemeVariantLight)
+                && Eq(a.WindowBorderColor, b.WindowBorderColor) && Eq(a.Language, b.Language);
+        }
 
         /// <summary>Zachowuje pola zapisane przez NOWSZĄ wersję aplikacji, których ta (starsza) wersja
         /// jeszcze nie zna: [JsonExtensionData] wczytuje nieznane właściwości tutaj i zapisuje je z powrotem.

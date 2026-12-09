@@ -104,6 +104,14 @@ namespace RdpManager
         {
             _settings = SettingsStore.Load();
             _settings = SettingsStore.ConsumeUpdateSnapshot(_settings);   // po aktualizacji: przywróć stan sprzed update (migawka)
+            // Wygląd nałożono w App przed powstaniem okna, z settings.json. Po aktualizacji ustawienia mogły właśnie
+            // wrócić z migawki z innym presetem palety (albo odczyt w App się nie udał) — nałóż je jeszcze raz (#285).
+            if (!AppSettings.SameAppearance(App.StartupAppearance, _settings))
+            {
+                WindowBorder.SetSpec(_settings.WindowBorderColor);
+                ThemeManager.Apply(_settings.Theme, _settings.AccentColor, _settings.ThemeVariantDark, _settings.ThemeVariantLight);
+                LocalizationManager.Apply(_settings.Language);
+            }
             ConnectionLog.Enabled = _settings.ConnectionLogEnabled;
             _tree = new Controllers.ServerTreeController(this);   // drzewo serwerów (PR 3); przed _reach — SetRowStatus
             _tabs = new Controllers.TabStripController(this);   // pasek kart + grupy (PR 4)
@@ -1110,6 +1118,7 @@ namespace RdpManager
             SetLanguage.SelectedIndex = _settings.Language == "en" ? 1 : 0;
             SegSet(ListStyleSeg, _settings.ListStyle);
             SegSet(GroupLayoutSeg, _settings.GroupLayout);
+            SegSet(ServerSortSeg, _settings.ServerSort);
             SegSet(TabStyleSeg, _settings.TabStyle);
             SetShowLatency.IsChecked = _settings.ShowLatency;
             BuildThemePresets();
@@ -1398,6 +1407,7 @@ namespace RdpManager
             _settings.Language = (SetLanguage.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "pl";
             _settings.ListStyle = SegTag(ListStyleSeg) ?? "Default";
             _settings.GroupLayout = SegTag(GroupLayoutSeg) ?? "Indent";
+            _settings.ServerSort = SegTag(ServerSortSeg) ?? "Manual";
             _settings.TabStyle = SegTag(TabStyleSeg) ?? "Default";
             _settings.WindowBorderColor = SegTag(BorderSeg) ?? "";
             _settings.ShowLatency = SetShowLatency.IsChecked == true;
@@ -1531,6 +1541,7 @@ namespace RdpManager
             _settings.Language = (SetLanguage.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "pl";
             _settings.ListStyle = SegTag(ListStyleSeg) ?? "Default";
             _settings.GroupLayout = SegTag(GroupLayoutSeg) ?? "Indent";
+            _settings.ServerSort = SegTag(ServerSortSeg) ?? "Manual";
             _settings.TabStyle = SegTag(TabStyleSeg) ?? "Default";
             _settings.WindowBorderColor = SegTag(BorderSeg) ?? "";
             WindowBorder.SetSpec(_settings.WindowBorderColor);
@@ -1678,8 +1689,11 @@ namespace RdpManager
         internal void RecordRecent(ServerInfo server)
         {
             if (string.IsNullOrEmpty(server?.Id)) return;
+            bool moved = _vm.RecentIds.Count == 0 || _vm.RecentIds[0] != server.Id;
             _vm.RecordRecent(server.Id);
             SettingsStore.Save(_settings);   // RecentIds jest współdzielone z _settings
+            // Lista sortowana „Ostatnio używane": serwer, z którym właśnie się połączono, idzie na górę grupy (#286).
+            if (moved && _settings.ServerSort == Core.ServerSort.Recent) RenderTree(SearchBox.Text);
         }
 
         private void BuildRecent()

@@ -104,6 +104,11 @@
     <sys:String x:Key="S.grouplayout.indent">Indent</sys:String>
     <sys:String x:Key="S.grouplayout.rail">Colour rail</sys:String>
     <sys:String x:Key="S.grouplayout.flat">Flat sections</sys:String>
+    <sys:String x:Key="S.set.serversort">List sorting</sys:String>
+    <sys:String x:Key="S.set.serversort.sub">Order of servers within each group</sys:String>
+    <sys:String x:Key="S.serversort.manual">Manual</sys:String>
+    <sys:String x:Key="S.serversort.name">Alphabetical</sys:String>
+    <sys:String x:Key="S.serversort.recent">Recently used</sys:String>
     <sys:String x:Key="S.set.tabstyle">Tab shape</sys:String>
     <sys:String x:Key="S.set.tabstyle.sub">How the active session's tab looks in the strip at the top</sys:String>
     <sys:String x:Key="S.tabstyle.default">Rounded</sys:String>

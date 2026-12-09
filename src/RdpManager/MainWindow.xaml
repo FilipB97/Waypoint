@@ -895,6 +895,23 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource S.set.serversort}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock Text="{DynamicResource S.set.serversort.sub}" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{DynamicResource SegBar}">
+                                        <StackPanel x:Name="ServerSortSeg" Orientation="Horizontal">
+                                            <RadioButton Style="{DynamicResource Seg}" Tag="Manual" Content="{DynamicResource S.serversort.manual}" Checked="SegSetting_Changed"/>
+                                            <RadioButton Style="{DynamicResource Seg}" Tag="Name" Content="{DynamicResource S.serversort.name}" Checked="SegSetting_Changed"/>
+                                            <RadioButton Style="{DynamicResource Seg}" Tag="Recent" Content="{DynamicResource S.serversort.recent}" Checked="SegSetting_Changed"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{DynamicResource SetRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S.set.tabstyle}" Style="{DynamicResource SetLbl}"/>
                                         <TextBlock Text="{DynamicResource S.set.tabstyle.sub}" Style="{DynamicResource SetSub}"/>
                                     </StackPanel>

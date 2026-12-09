@@ -386,8 +386,9 @@ namespace RdpManager.Controllers
             // sesji i dopytaj dialogiem, gdy brakuje poświadczeń.
             var s = _owner._active;
             if (s == null) return;
-            // Po nieudanym logowaniu zapisane hasło mogło się zmienić: pytaj (pole wypełnione zapisanym hasłem),
-            // zamiast w kółko próbować tego samego. Po zwykłym rozłączeniu łącz od razu (#274).
+            // Po odrzuconych poświadczeniach zapisane hasło mogło się zmienić: pytaj (pole wypełnione zapisanym
+            // hasłem), zamiast w kółko próbować tego samego. Po zwykłym rozłączeniu albo błędzie sieci (serwer
+            // jeszcze się restartuje) łącz od razu z zapisanym hasłem (#274, #284).
             if (s.LoginFailed) { LoadSavedPassword(s); PromptAndConnect(s, null); }
             else BeginConnect(s);
         }
@@ -935,7 +936,7 @@ namespace RdpManager.Controllers
                 if (_owner._closing) return;   // zamykanie aplikacji — UI zamykanego okna nie jest już przebudowywane (#238)
                 bool wasLoggedIn = s.LoggedIn;
                 // dedup B3/B4: Connected/LoggedIn=false + log DISCONNECTED/FAILED + wyczyść hasło (gdy nie zapisane w CredMan)
-                s.MarkDisconnected(wasLoggedIn);
+                s.MarkDisconnected(wasLoggedIn, Core.RdpLogonFailure.IsCredentialError(a.discReason));
                 _owner.SetTabStatus(s, wasLoggedIn ? SessionState.Disconnected : SessionState.Failed);
 
                 string msg = string.Format(L("S.st.disconnected"), DescribeDisconnect(s.Rdp, a.discReason));
