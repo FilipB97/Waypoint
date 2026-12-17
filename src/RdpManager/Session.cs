@@ -20,8 +20,8 @@ namespace RdpManager
         public XtermControl Term { get; }
         public bool IsTerm => Term != null;
 
-        /// <summary>Kontrolka VNC (RemoteViewing, WinForms w Host) — null dla RDP/terminala.</summary>
-        public RemoteViewing.Windows.Forms.VncControl Vnc { get; }
+        /// <summary>Widok VNC (WPF, protokół z RemoteViewing) — null dla pozostałych protokołów.</summary>
+        public VncView Vnc { get; }
         public bool IsVnc => Vnc != null;
 
         /// <summary>Terminal SSH, jeśli to sesja SSH (skrót dla ścieżek SSH-owych: SFTP, tunele).</summary>
@@ -39,10 +39,11 @@ namespace RdpManager
         public RestConsole Rest { get; }
         public bool IsRest => Rest != null;
 
-        /// <summary>Element wizualny sesji w kontenerze (host RDP/VNC, terminal, panel plików albo konsola REST).</summary>
+        /// <summary>Element wizualny sesji w kontenerze (host RDP, widok VNC, terminal, panel plików albo konsola REST).</summary>
         public FrameworkElement View => IsTerm ? (FrameworkElement)Term
                                       : IsFiles ? (FrameworkElement)Files
                                       : IsRest ? (FrameworkElement)Rest
+                                      : IsVnc ? (FrameworkElement)Vnc
                                       : Host;
 
         public FrameworkElement TabButton { get; set; }
@@ -78,12 +79,11 @@ namespace RdpManager
             Term = term;
         }
 
-        /// <summary>Sesja VNC — kontrolka RemoteViewing (WinForms) w hoście WPF, jak RDP.</summary>
-        public Session(ServerInfo server, RemoteViewing.Windows.Forms.VncControl vnc, WindowsFormsHost host)
+        /// <summary>Sesja VNC — widok WPF zamiast hosta WinForms.</summary>
+        public Session(ServerInfo server, VncView vnc)
         {
             Server = server;
             Vnc = vnc;
-            Host = host;
         }
 
         /// <summary>Sesja plikowa (SFTP/FTP) — panel plików zamiast kontrolki/terminala; łączy się leniwie.</summary>

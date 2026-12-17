@@ -153,12 +153,10 @@ namespace RdpManager.Controllers
             }
             else if (server.Protocol == RemoteProtocol.Vnc)
             {
-                // VNC (RemoteViewing) — kontrolka WinForms w hoście WPF, jak RDP. Zdarzenia wiążemy przy połączeniu.
-                var vnc = VncView.Create();
-                var host = new WindowsFormsHost { Child = vnc };
-                _owner.SessionContainer.Children.Add(host);
-                host.UpdateLayout();
-                session = new Session(server, vnc, host);
+                // VNC — widok WPF (protokół z RemoteViewing). Klienta podpinamy przy połączeniu.
+                var vnc = new VncView();
+                _owner.SessionContainer.Children.Add(vnc);
+                session = new Session(server, vnc);
             }
             else
             {
@@ -239,6 +237,11 @@ namespace RdpManager.Controllers
                 {
                     if (_owner._active != session || !_owner.IsActive) return;   // nie wyciągaj managera nad inne okno
                     try { session.Host?.Focus(); session.Rdp.Focus(); } catch { /* kontrolka w trakcie zamykania */ }
+                }));
+            else if (session.IsVnc && session.Connected)
+                _owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (_owner._active == session && _owner.IsActive) session.Vnc.Focus();
                 }));
         }
 
@@ -464,8 +467,7 @@ namespace RdpManager.Controllers
                 var vc = session.Vnc.Client;
                 session.Vnc.Client = null;
                 try { vc?.Close(); } catch { }
-                _owner.SessionContainer.Children.Remove(session.Host);
-                try { session.Host.Dispose(); } catch { }
+                _owner.SessionContainer.Children.Remove(session.Vnc);
             }
             else if (session.IsFiles)
             {

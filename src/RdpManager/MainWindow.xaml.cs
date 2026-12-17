@@ -1089,7 +1089,7 @@ namespace RdpManager
             foreach (var s in _sessions)
             {
                 if (s.IsTerm) { try { s.Term.DisposeTerminal(); } catch { } continue; }
-                if (s.IsVnc) { var vc = s.Vnc.Client; s.Vnc.Client = null; try { vc?.Close(); } catch { } try { s.Host.Dispose(); } catch { } continue; }
+                if (s.IsVnc) { var vc = s.Vnc.Client; s.Vnc.Client = null; try { vc?.Close(); } catch { } continue; }
                 try { s.Resizer?.Dispose(); } catch { }
                 RdpShutdown.Release(s.Rdp);
             }
