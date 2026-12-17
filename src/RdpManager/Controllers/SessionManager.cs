@@ -154,12 +154,7 @@ namespace RdpManager.Controllers
             else if (server.Protocol == RemoteProtocol.Vnc)
             {
                 // VNC (RemoteViewing) — kontrolka WinForms w hoście WPF, jak RDP. Zdarzenia wiążemy przy połączeniu.
-                var vnc = new RemoteViewing.Windows.Forms.VncControl
-                {
-                    AllowInput = true,
-                    Dock = System.Windows.Forms.DockStyle.Fill,
-                    AllowRemoteCursor = true
-                };
+                var vnc = VncView.Create();
                 var host = new WindowsFormsHost { Child = vnc };
                 _owner.SessionContainer.Children.Add(host);
                 host.UpdateLayout();
