@@ -30,7 +30,9 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
   level, RD Gateway / jump-host and admin session.
 - **SSH** — embedded **xterm.js** terminal: password and private-key auth (including
   **passphrase-protected keys**), host-key verification (trust-on-first-use with fingerprint prompt),
-  local **port-forwarding tunnels**, copy-on-select, Ctrl+Shift+C/V, Ctrl+wheel font size.
+  local **port-forwarding tunnels**, copy-on-select, Ctrl+Shift+C/V, Ctrl+wheel font size. Sign in with keys
+  from an **SSH agent** (OpenSSH service, Pageant, 1Password, KeePassXC), connect **through a jump server**
+  picked from your list (chains work too), and optionally **save every session to a text file**.
 - **VNC** — connect to any VNC server in a tab, next to your RDP and SSH sessions: the remote cursor,
   lossless compression (ZRLE), a shared text clipboard, a pixel-for-pixel **sharp text** mode, and
   automatic recovery when the remote resolution changes. Can run **through SSH** using one of your saved
@@ -81,7 +83,11 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
   for retrying with other credentials.
 - **One-click migration** — import from **mstsc history**, **`.rdp` files**, **mRemoteNG**
   (`confCons.xml`), **RDCMan** (`.rdg`) and **FileZilla** sites; export back to `.rdp` or a full profile.
-- **Diagnostics & audit** — per-server TCP port test and an optional connection log.
+- **Diagnostics & audit** — *Check connection* tests the name, ping, port and the service's reply and says what
+  to do next; optional connection log.
+- **Shared server list** — the same servers on all your Windows and macOS computers through a folder you
+  already sync (OneDrive, iCloud Drive, Dropbox). Changes merge entry by entry; passwords never leave the
+  computer. Format and rules: [docs/specs/sync.md](docs/specs/sync.md).
 
 ## Known limitations
 

@@ -34,7 +34,12 @@ notaryzacji, więc Gatekeeper ją blokuje. Prawy klik na `Waypoint.app` → **Ot
 
 **Ustawienia** (⌘,): karty Ogólne, Pulpit zdalny (rozdzielczość,
 skalowanie), Start („Połącz na starcie" — serwery łączone po uruchomieniu, w kolejności; też w menu
-serwera na liście) i Hasła.
+serwera na liście), Hasła i Dane (wspólna lista serwerów, zapis sesji terminala do plików).
+
+**Wspólna lista serwerów** (Ustawienia → Dane): te same serwery na Macu i w Windows przez folder w iCloud
+Drive, OneDrive lub podobny, bez haseł. Zasady i format: [docs/specs/sync.md](../docs/specs/sync.md).
+
+**Sprawdź połączenie…** (menu serwera): nazwa w DNS, ping, port i odpowiedź usługi, z podpowiedzią, co dalej.
 
 **Hasła i pytanie o hasło systemu:** wszystkie hasła są w jednym wpisie Pęku kluczy („Waypoint —
 hasła"). Po każdej aktualizacji macOS raz pyta o hasło systemu — „Zawsze pozwalaj" wycisza je do
@@ -115,6 +120,8 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 
 Karta uruchamia systemowe `/usr/bin/ssh` w pseudo-terminalu (SwiftTerm). Dzięki temu działa
 wszystko, co działa w Terminalu: `~/.ssh/config` (aliasy, ProxyJump), agent i klucze, `known_hosts`.
+Serwer pośredni można też wybrać w edycji serwera („Połącz przez"); Waypoint uruchamia wtedy `ssh` z
+`ProxyCommand`, a hasło podaje tylko temu serwerowi, który o nie pyta.
 
 Hasła: ssh pyta o nie Waypointa przez `SSH_ASKPASS` (ten sam plik wykonywalny w trybie askpass,
 gniazdo Unix 0600 w prywatnym katalogu + losowy token). Pierwsza prośba o hasło dostaje hasło
