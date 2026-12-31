@@ -12,6 +12,8 @@ struct PendingPrompt: Identifiable {
     let isRetry: Bool
     /// Dlaczego trzeba wpisać hasło ręcznie, np. menedżer haseł go nie oddał.
     var problem: String? = nil
+    /// Własny nagłówek karty (hasło główne menedżera haseł).
+    var title: String? = nil
     let answer: (String?, Bool) -> Void   // (odpowiedź albo nil = anuluj, zapisać w Pęku kluczy?)
     /// Serwer bez loginu: karta pyta też o login (`DOMENA\user`, na start `login`), podany tu przed `answer`.
     var onLogin: ((String) -> Void)? = nil
@@ -126,7 +128,16 @@ final class AuthBroker {
         let started = run
         waiting = ManagedPasswords.waiting(ref)
         Task {
-            let r = await ManagedPasswords.read(ref)
+            let r = await ManagedPasswords.read(ref) { [weak self] wrong, answer in
+                guard let self, self.run == started else { answer(nil); return }   // kartę zamknięto, zanim padło pytanie
+                self.waiting = nil
+                self.prompt = ManagedPasswords.prompt(ref.kind, wrong: wrong) { value in
+                    self.prompt = nil
+                    self.waiting = value == nil ? nil : ManagedPasswords.waiting(ref)
+                    answer(value)
+                }
+                AppModel.shared.reveal(self)
+            }
             guard run == started else { done(nil, nil); return }
             waiting = nil
             switch r {

@@ -485,6 +485,7 @@ enum Smoke {
         note(impOK ? "OK: import z FileZilli — 2 serwery, hasło w Pęku kluczy" : "FAIL: import z FileZilli \(String(describing: imp)) hasło=\(pwOK)", out)
         ok = ok && impOK
         if env["WAYPOINT_SMOKE_SSHCONFIG"] != nil {
+            try? await Task.sleep(for: .seconds(1))   // poprzedni komunikat musi zdążyć zniknąć
             model.importSshConfig()
             try? await Task.sleep(for: .seconds(1))
             snapshot(window, out.appendingPathComponent("25a-import-ssh-config.png"))
@@ -506,33 +507,53 @@ enum Smoke {
         if let id = env["WAYPOINT_SMOKE_MANAGER_SERVER"], let s = model.servers.first(where: { $0.id == id }),
            let master = env["WAYPOINT_SMOKE_MASTER"], let database = env["WAYPOINT_SMOKE_KDBX"] {
             model.settings.keePassDatabase = database
-            model.connect(s)
-            let tab = model.activeSession!, session = tab.terminal!
+            // „Sprawdź" w edycji serwera: arkusz nad arkuszem, złe hasło, rezygnacja.
+            model.beginEdit(s)
+            let editor = await waitFor(8, { window.attachedSheet })
+            try? await Task.sleep(for: .seconds(1))
+            let ref = PasswordRef(s.passwordRef)!
+            let test = Task { await ManagedPasswords.read(ref, ask: ManagedPasswords.askInSheet(ref.kind)) }
             var last: NSWindow?
             var asked = 0
-            for (text, shot) in [("zle", "28-haslo-glowne.png"), (master, "29-haslo-glowne-ponownie.png")] {
-                guard let sheet = await waitFor(25, { window.attachedSheet.flatMap { $0 === last ? nil : $0 } }),
-                      let field: NSSecureTextField = find(in: sheet.contentView), let button = unlockButton(in: sheet.contentView) else { break }
+            for (text, button) in [("zle", "pm.unlock"), ("", "btn.cancel")] {
+                guard let sheet = await waitFor(20, { editor?.attachedSheet.flatMap { $0 === last ? nil : $0 } }) else { break }
                 try? await Task.sleep(for: .seconds(0.7))
-                snapshot(sheet, out.appendingPathComponent(shot))
+                snapshot(sheet, out.appendingPathComponent("31\(asked == 0 ? "a" : "b")-sprawdz-haslo-glowne.png"))
                 last = sheet
+                guard let field: NSSecureTextField = find(in: sheet.contentView, where: { _ in true }),
+                      let press: NSButton = find(in: sheet.contentView, where: { $0.title == L(button) }) else {
+                    note("arkusz bez pola albo przycisku: \(tree(sheet.contentView))", out)
+                    break
+                }
                 field.stringValue = text
-                button.performClick(nil)
+                press.performClick(nil)
                 asked += 1
+            }
+            var cancelled = false
+            if asked == 2, case .failure(let f) = await test.value { cancelled = f.problem == .cancelled }
+            note(cancelled ? "OK: „Sprawdź” pyta o hasło główne w arkuszu" : "FAIL: „Sprawdź” — pytań \(asked)", out)
+            ok = ok && cancelled
+            if let editor { snapshot(editor, out.appendingPathComponent("31-edytor-keepassxc.png")) }
+            model.editing = nil
+            // Bez czekania na zamknięcie arkusza, jak przy wyborze serwera z palety poleceń: pytanie musi pojawić się w karcie.
+            model.connect(s)
+            let tab = model.activeSession!, session = tab.terminal!
+            var questions = 0
+            for (text, wrong) in [("zle", false), (master, true)] {
+                guard let p = await waitFor(25, { session.auth.prompt.flatMap { $0.title != nil && $0.isRetry == wrong ? $0 : nil } }) else { break }
+                try? await Task.sleep(for: .seconds(0.8))
+                snapshot(window, out.appendingPathComponent("30\(wrong ? "b" : "a")-haslo-glowne.png"))
+                p.answer(text, false)
+                questions += 1
             }
             session.view.send(txt: "echo WAYPOINT_KP_$((40+2))\r")
             let done = await waitFor(20, { bufferText(session).contains("WAYPOINT_KP_42") ? true : nil })
             try? await Task.sleep(for: .seconds(0.7))
             snapshot(window, out.appendingPathComponent("30-po-keepassxc.png"))
-            let kpOK = asked == 2 && done == true && session.auth.prompt == nil && !Keychain.hasPassword(for: id)
+            let kpOK = questions == 2 && done == true && session.auth.prompt == nil && !Keychain.hasPassword(for: id)
             note(kpOK ? "OK: logowanie hasłem z KeePassXC"
-                      : "FAIL: KeePassXC — pytań \(asked), zalogowano \(done == true), pytanie w karcie: \(session.auth.prompt?.problem ?? "brak")", out)
+                      : "FAIL: KeePassXC — pytań \(questions), zalogowano \(done == true), pytanie w karcie: \(session.auth.prompt?.problem ?? "brak")", out)
             ok = ok && kpOK
-            model.beginEdit(s)
-            try? await Task.sleep(for: .seconds(1.5))
-            if let sheet = window.attachedSheet { snapshot(sheet, out.appendingPathComponent("31-edytor-keepassxc.png")) }
-            model.editing = nil
-            try? await Task.sleep(for: .seconds(0.8))
             model.close(tab, confirm: false)
         }
 
@@ -734,18 +755,16 @@ enum Smoke {
         return t.contains("$ ") || t.contains("% ")
     }
 
-    private static func find<T: NSView>(in view: NSView?) -> T? {
+    private static func find<T: NSView>(in view: NSView?, where match: (T) -> Bool) -> T? {
         guard let view else { return nil }
-        if let v = view as? T { return v }
-        for sub in view.subviews { if let v: T = find(in: sub) { return v } }
+        if let v = view as? T, match(v) { return v }
+        for sub in view.subviews { if let v: T = find(in: sub, where: match) { return v } }
         return nil
     }
 
-    private static func unlockButton(in view: NSView?) -> NSButton? {
-        guard let view else { return nil }
-        if let b = view as? NSButton, b.title == L("pm.unlock") { return b }
-        for sub in view.subviews { if let b = unlockButton(in: sub) { return b } }
-        return nil
+    private static func tree(_ view: NSView?) -> String {
+        guard let view else { return "-" }
+        return "\(type(of: view))" + (view.subviews.isEmpty ? "" : "(" + view.subviews.map(tree).joined(separator: ", ") + ")")
     }
 
     static func bufferText(_ s: TerminalSession) -> String {

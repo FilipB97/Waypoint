@@ -40,6 +40,8 @@ final class RdpSession: Identifiable {
     @ObservationIgnored private var connection: RdpConnection?
     @ObservationIgnored private var password: String?
     @ObservationIgnored private var passwordRejected = false
+    /// Trwający odczyt hasła z menedżera haseł; wynik poprzedniego połączenia nie może uruchomić drugiego.
+    @ObservationIgnored private var fetch: UUID?
     @ObservationIgnored var onEnded: ((Bool) -> Void)?   // true = błąd (do dziennika: FAILED)
     @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
     /// Schowek: licznik zmian NSPasteboard — nowy tekst z Maca idzie do sesji, nasz zapis nie wraca.
@@ -62,10 +64,16 @@ final class RdpSession: Identifiable {
         let s = server
         if password == nil, let ref = PasswordRef(s.passwordRef) {
             waiting = ManagedPasswords.waiting(ref)
+            let started = UUID()
+            fetch = started
             Task {
-                let r = await ManagedPasswords.read(ref)
+                let r = await ManagedPasswords.read(ref) { [weak self] wrong, answer in
+                    guard let self, self.fetch == started, self.state == .connecting else { answer(nil); return }
+                    self.prompt = ManagedPasswords.prompt(ref.kind, wrong: wrong) { value in self.prompt = nil; answer(value) }
+                    AppModel.shared.reveal(self.id)
+                }
+                guard fetch == started, state == .connecting else { return }   // kartę zamknięto w trakcie
                 waiting = nil
-                guard state == .connecting else { return }   // kartę zamknięto w trakcie
                 switch r {
                 case .success(let p): password = p; start(password: p)
                 case .failure(let f): askPassword(retry: false, problem: ManagedPasswords.describe(f))

@@ -11,15 +11,35 @@ enum ManagedPasswords {
     /// Jedna kolejka: kilka kart naraz to nadal jedno pytanie o odblokowanie.
     nonisolated private static let queue = DispatchQueue(label: "waypoint.password-managers", qos: .userInitiated)
 
-    static func read(_ ref: PasswordRef) async -> Result<String, PasswordManagers.Failure> {
+    /// Odpowiedź przechodząca z wątku głównego na kolejkę odczytu (kolejność zapewnia semafor).
+    private final class Reply: @unchecked Sendable { var value: String? }
+
+    /// Pytanie o hasło główne: (poprzednie było złe, odpowiedź). Odpowiedź musi przyjść zawsze, nil = rezygnacja; do tego czasu
+    /// czekają też pozostałe karty.
+    typealias Ask = @MainActor (Bool, @escaping (String?) -> Void) -> Void
+
+    static func read(_ ref: PasswordRef, ask: @escaping Ask) async -> Result<String, PasswordManagers.Failure> {
         let database = AppModel.shared.settings.keePassDatabase
         return await withCheckedContinuation { c in
             queue.async {
-                do { c.resume(returning: .success(try managers.read(ref, database: database, ask: ask))) }
+                do {
+                    c.resume(returning: .success(try managers.read(ref, database: database) { _, wrong in
+                        let done = DispatchSemaphore(value: 0)
+                        let reply = Reply()
+                        DispatchQueue.main.async { MainActor.assumeIsolated { ask(wrong) { reply.value = $0; done.signal() } } }
+                        done.wait()
+                        return reply.value
+                    }))
+                }
                 catch let f as PasswordManagers.Failure { c.resume(returning: .failure(f)) }
                 catch { c.resume(returning: .failure(.init(problem: .failed, kind: ref.kind, detail: error.localizedDescription))) }
             }
         }
+    }
+
+    /// Pytanie w karcie sesji, tak jak pytania ssh. Zamknięcie karty odpowiada nil.
+    static func prompt(_ kind: PasswordManagerKind, wrong: Bool, answer: @escaping (String?) -> Void) -> PendingPrompt {
+        PendingPrompt(kind: .passphrase, text: L("pm.master.info"), isRetry: wrong, title: String(format: L("pm.master"), kind.displayName)) { value, _ in answer(value) }
     }
 
     static func waiting(_ ref: PasswordRef) -> String { String(format: L("pm.waiting"), ref.kind.displayName) }
@@ -33,31 +53,22 @@ enum ManagedPasswords {
         }
     }
 
-    /// Wołane z kolejki odczytu; czeka na odpowiedź użytkownika. Arkusz, a nie okno modalne: pozostałe sesje działają dalej.
-    nonisolated private static func ask(_ kind: PasswordManagerKind, wrong: Bool) -> String? {
-        let done = DispatchSemaphore(value: 0)
-        var answer: String?
-        RunLoop.main.perform(inModes: [.common]) {
-            MainActor.assumeIsolated { showQuestion(kind, wrong) { answer = $0; done.signal() } }
+    /// Pytanie w arkuszu nad otwartą edycją serwera albo profilu („Sprawdź"). Przy łączeniu się nie nadaje: arkusz przyczepiony do
+    /// okienka, które właśnie się zamyka (np. palety poleceń), znika razem z nim i odpowiedź nigdy nie przychodzi.
+    static func askInSheet(_ kind: PasswordManagerKind) -> Ask {
+        { wrong, answer in
+            let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+            let a = NSAlert()
+            a.messageText = String(format: L(wrong ? "pm.master.wrong" : "pm.master"), kind.displayName)
+            a.informativeText = L("pm.master.info")
+            a.accessoryView = field
+            a.addButton(withTitle: L("pm.unlock"))
+            a.addButton(withTitle: L("btn.cancel"))
+            a.window.initialFirstResponder = field
+            guard var window = AppModel.mainWindow else { answer(nil); return }
+            while let sheet = window.attachedSheet { window = sheet }
+            a.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn ? field.stringValue : nil) }
         }
-        done.wait()
-        return answer
-    }
-
-    private static func showQuestion(_ kind: PasswordManagerKind, _ wrong: Bool, _ finish: @escaping (String?) -> Void) {
-        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        let a = NSAlert()
-        a.messageText = String(format: L(wrong ? "pm.master.wrong" : "pm.master"), kind.displayName)
-        a.informativeText = L("pm.master.info")
-        a.accessoryView = field
-        a.addButton(withTitle: L("pm.unlock"))
-        a.addButton(withTitle: L("btn.cancel"))
-        a.window.initialFirstResponder = field
-        let answered = { (r: NSApplication.ModalResponse) in finish(r == .alertFirstButtonReturn ? field.stringValue : nil) }
-        guard var window = NSApp.mainWindow ?? AppModel.mainWindow, window.isVisible else { answered(a.runModal()); return }
-        while let sheet = window.attachedSheet { window = sheet }   // np. „Sprawdź" w edycji serwera
-        NSApp.activate(ignoringOtherApps: true)
-        a.beginSheetModal(for: window, completionHandler: answered)
     }
 }
 
@@ -129,7 +140,7 @@ struct PasswordSourceFields: View {
         testing = true
         result = nil
         Task {
-            switch await ManagedPasswords.read(ref) {
+            switch await ManagedPasswords.read(ref, ask: ManagedPasswords.askInSheet(ref.kind)) {
             case .success: result = (L("pm.test.ok"), true)
             case .failure(let f): result = (ManagedPasswords.describe(f), false)
             }
