@@ -770,7 +770,7 @@
 
                         <StackPanel x:Name="LoginPane" Margin="0,20,0,0">
                             <TextBlock x:Name="LoginNote" Foreground="{DynamicResource TextSec}" TextWrapping="Wrap" Margin="0,0,0,14"/>
-                            <CheckBox x:Name="LoginWinAuth" Content="{DynamicResource S.login.windows}" Margin="0,0,0,8" Click="LoginWinAuth_Click"/>
+                            <CheckBox x:Name="LoginWinAuth" Content="{DynamicResource S.login.windows}" Padding="0,5" Margin="0,0,0,4" Click="LoginWinAuth_Click"/>
                             <StackPanel x:Name="LoginFields">
                                 <StackPanel x:Name="LoginUserRow">
                                     <TextBlock Text="{DynamicResource S.se.user}" Style="{DynamicResource FormLbl}"/>
@@ -782,7 +782,7 @@
                                 </StackPanel>
                                 <TextBlock Text="{DynamicResource S.pass}" Style="{DynamicResource FormLbl}"/>
                                 <PasswordBox x:Name="LoginPass" KeyDown="Login_KeyDown" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.pass}"/>
-                                <CheckBox x:Name="LoginSave" Content="{DynamicResource S.login.remember}" Margin="0,8,0,0"/>
+                                <CheckBox x:Name="LoginSave" Content="{DynamicResource S.login.remember}" Padding="0,5" Margin="0,8,0,0"/>
                             </StackPanel>
                             <TextBlock x:Name="LoginError" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
                             <ui:Button x:Name="LoginBtn" Content="{DynamicResource S.connect}" Appearance="Primary" HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="Login_Click"/>

@@ -738,7 +738,20 @@ namespace RdpManager.Controllers
             if (s.IsGlass) { ConnectGlass(s); return; }
             if (s.IsFiles) { ConnectFiles(s); return; }
 
-            try { s.Rdp.Disconnect(); } catch { /* nie połączona */ }
+            // Kontrolka rozłącza się asynchronicznie: Connect zaraz po Disconnect ginął razem ze starą sesją („Połącz jako…"
+            // kończyło się błędem 1). Łączymy dopiero, gdy OnDisconnected potwierdzi koniec.
+            bool busy = false;
+            try { busy = s.Rdp.Connected != 0; } catch { /* kontrolka jeszcze niegotowa */ }
+            if (busy)
+            {
+                s.ConnectWhenClosed = true;
+                SetSessionStatus(s, string.Format(L("S.st.connecting"), s.Server.Host), StatusKind.Connecting);
+                s.Connected = false;
+                _owner.SetTabStatus(s, SessionState.Connecting);
+                RefreshIfActive(s);
+                try { s.Rdp.Disconnect(); return; }
+                catch { s.ConnectWhenClosed = false; }
+            }
             s.LoggedIn = false;
 
             try
@@ -1225,6 +1238,15 @@ namespace RdpManager.Controllers
             {
                 if (_owner._closing) return;   // zamykanie aplikacji — UI zamykanego okna nie jest już przebudowywane (#238)
                 bool wasLoggedIn = s.LoggedIn;
+                if (s.ConnectWhenClosed)
+                {
+                    s.ConnectWhenClosed = false;
+                    string password = s.Password;   // MarkDisconnected czyści niezapisane hasło, a to jest już nowe
+                    s.MarkDisconnected(wasLoggedIn);
+                    s.Password = password;
+                    _owner.Dispatcher.BeginInvoke(new Action(() => { if (_owner._sessions.Contains(s)) ConnectSession(s); }));
+                    return;
+                }
                 // dedup B3/B4: Connected/LoggedIn=false + log DISCONNECTED/FAILED + wyczyść hasło (gdy nie zapisane w CredMan)
                 s.MarkDisconnected(wasLoggedIn, Core.RdpLogonFailure.IsCredentialError(a.discReason));
                 _owner.SetTabStatus(s, wasLoggedIn ? SessionState.Disconnected : SessionState.Failed);

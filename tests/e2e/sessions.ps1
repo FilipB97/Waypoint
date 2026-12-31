@@ -108,6 +108,8 @@ $pass = "Aa1!" + [guid]::NewGuid().ToString("N").Substring(0, 14)   # tylko na c
 foreach ($u in $users) {
   New-LocalUser $u -Password (ConvertTo-SecureString $pass -AsPlainText -Force) -PasswordNeverExpires | Out-Null
   Add-LocalGroupMember Administrators $u
+  # Pierwsze logowanie zakłada profil i trwa kilkadziesiąt sekund; niech nie zjada czasu połączenia.
+  Start-Process cmd "/c exit" -Credential ([pscredential]::new($u, (ConvertTo-SecureString $pass -AsPlainText -Force))) -LoadUserProfile -WorkingDirectory C:\ -Wait
 }
 Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
 Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
@@ -143,7 +145,9 @@ Scenario "logowanie" "RDP: złe hasło, poprawne, zapamiętanie, rozłączenie" 
   WaitFor { Visible "DisconnectBtn" } 60 "ponowne połączenie bez pytania o hasło"
   Start-Sleep 5; Shot "rdp-ponownie"
 
-  logoff (SessionId "wpjeden")
+  # „Wyloguj" z wnętrza sesji (nie z zewnątrz: to byłoby zakończenie przez administratora).
+  schtasks /create /tn wyloguj /tr "shutdown /l" /sc once /st 23:59 /ru wpjeden /it /f | Out-Null
+  schtasks /run /tn wyloguj | Out-Null
   WaitFor { (Visible "EndReconnect") -and (HasText "Rozłączono") } 60 "zwykły koniec po wylogowaniu"
   Shot "rdp-wylogowany"
   ClickId "EndReconnect"
@@ -207,18 +211,23 @@ Scenario "podzial" "RDP: podział ekranu, karty" {
   Mouse (Center (TabOf "Pulpit A")) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2
   $kept = (Get-One $AE::AutomationIdProperty "LoginUser").GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
   if ($kept -ne "wpjeden") { throw "przełączenie karty skasowało wpisany login ('$kept')" }
-  Submit $null $pass $true
-  WaitFor { LoggedOn "wpjeden" } 120 "sesja A"
-  Start-Sleep 8
-  RightClick (TabOf "Pulpit B"); Shot "menu-karty"; ClickName "Podziel ekran z tą sesją"
-  Start-Sleep 8; Shot "podzial"
-  tsdiscon (SessionId "wpdwa")
-  WaitFor { Visible "BarText" } 60 "pasek o rozłączonej połowie"
-  Shot "podzial-rozlaczony"
+
+  # Trzy sesje naraz (konsola i dwie zdalne) to za dużo dla tego Windows, więc obie połowy logują to samo konto:
+  # druga przejmuje sesję pierwszej i dokładnie jedna połowa jest rozłączona.
+  Type-Into "LoginUser" "wpdwa"
+  RightClick (TabOf "Pulpit A"); Shot "menu-karty"; ClickName "Podziel ekran z tą sesją"
+  WaitFor { Visible "BarText" } 20 "pasek: połowa czeka na login"
+  Shot "podzial-czeka-na-login"
   ClickName "Połącz ponownie"
-  WaitFor { LoggedOn "wpdwa" } 60 "ponowne połączenie połowy"
-  WaitFor { -not (Visible "BarText") } 20 "zniknięcie paska"
-  Start-Sleep 4; Shot "podzial-ponownie"
+  Submit "wpdwa" $pass $true
+  WaitFor { Visible "DisconnectBtn" } 90 "sesja A"
+  Start-Sleep 6
+  RightClick (TabOf "Pulpit B"); ClickName "Podziel ekran z tą sesją"
+  WaitFor { Visible "BarText" } 20 "pasek o rozłączonej połowie"
+  Shot "podzial"
+  ClickName "Połącz ponownie"; Start-Sleep 12
+  WaitFor { Visible "BarText" } 30 "teraz rozłączona jest druga połowa"
+  Shot "podzial-zamiana"
 
   # Przeciągnięcie karty na środek drugiej grupuje je.
   $from = Center (TabOf "Pulpit B"); $to = Center (TabOf "Pulpit A")
@@ -248,6 +257,12 @@ if (Get-Service sshd -ErrorAction SilentlyContinue) {
     Submit $null $pass
     WaitFor { Visible "DisconnectBtn" } 60 "ponownie połączony terminal"
     Start-Sleep 3
+    # „Połącz jako…" przy działającym terminalu.
+    RightClick (RowOf "Terminal"); ClickName "Połącz jako…"
+    Submit "wpdwa" $pass
+    WaitFor { Visible "DisconnectBtn" } 60 "terminal drugiego użytkownika"
+    Start-Sleep 4; Shot "ssh-polacz-jako"
+    if (Visible "BarText") { throw "koniec starej sesji rozłączył nową" }
     Restart-Service sshd -Force; Get-Process sshd -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne (Get-CimInstance Win32_Service -Filter "Name='sshd'").ProcessId } | Stop-Process -Force -ErrorAction SilentlyContinue
     WaitFor { Visible "BarText" } 60 "pasek nad rozłączonym terminalem"
     Shot "ssh-przerwane"
