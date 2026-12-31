@@ -40,6 +40,7 @@ namespace RdpManager.Services
         private static int _probeTimeoutMs = 1500;
 
         private static string L(string key) => LocalizationManager.S(key);
+        private static string F(string key, params object[] args) => string.Format(L(key), args);
 
         public ReachabilityService(MainWindow owner) => _owner = owner;
 
@@ -159,28 +160,24 @@ namespace RdpManager.Services
             }
         }
 
-        internal async void DiagnoseServer(ServerInfo server)
+        internal void DiagnoseServer(ServerInfo server)
         {
-            string host = server.Host;
-            int port = server.Port;
-            if (string.IsNullOrWhiteSpace(host))
+            // Adres za serwerem pośrednim jest stąd niewidoczny, więc sprawdzamy to, z czym łączymy się naprawdę: pierwszy serwer na trasie.
+            var first = server;
+            for (int hop = 0; first.IsOverSsh && hop < 10; hop++)
+                first = _owner._vm.Servers.FirstOrDefault(x => x.Id == first.SshServerId) ?? first;
+            if (first.IsOverSsh)
             {
-                AppMessage.Show(L("S.msg.diag.nohost"), L("S.msg.diag.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(L("S.vnc.err.nossh"), F("S.check.title", server.Name), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-
-            _owner.SetStatus(string.Format(L("S.st.diagnosing"), host, port), StatusKind.Connecting);
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            var probe = await ProbeAsync(host, port, CancellationToken.None);
-            sw.Stop();
-            bool ok = probe.status == ServerStatus.Online;
-            long elapsed = ok && probe.rttMs >= 0 ? probe.rttMs : sw.ElapsedMilliseconds;
-
-            string msg = RdpUtils.FormatDiagnostics(host, port, ok, elapsed,
-                L("S.diag.open"), L("S.diag.closed"));
-            _owner.HideToast();   // „Sprawdzam…" zastępuje wynik w oknie
-            AppMessage.Show(msg, string.Format(L("S.msg.diag.titlefmt"), server.Name ?? host),
-                MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            if (string.IsNullOrWhiteSpace(first.Host))
+            {
+                AppMessage.Show(L("S.check.nohost"), F("S.check.title", server.Name), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            string name = string.IsNullOrWhiteSpace(server.Name) ? server.Host : server.Name;
+            new ConnectionCheckWindow(first, name, first == server ? null : F("S.check.via", first.Name)) { Owner = _owner, Topmost = _owner.Topmost }.ShowDialog();
         }
 
         // Zwraca status oraz zmierzone opóźnienie połączenia TCP (ms); rttMs = -1 gdy nieosiągalny/nieznany.

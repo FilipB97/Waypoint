@@ -164,17 +164,5 @@ namespace RdpManager.Core
                 if (char.IsControl(chars[i])) chars[i] = ' ';
             return new string(chars);
         }
-
-        /// <summary>
-        /// Czytelny wynik diagnostyki osiągalności portu RDP. Szablony (zlokalizowane) podaje wołający:
-        /// <paramref name="openFormat"/> dostaje {0}=host, {1}=port, {2}=ms; <paramref name="closedFormat"/> {0}=host, {1}=port.
-        /// </summary>
-        public static string FormatDiagnostics(string host, int port, bool reachable, long elapsedMs,
-                                               string openFormat, string closedFormat)
-        {
-            return reachable
-                ? string.Format(CultureInfo.InvariantCulture, openFormat, host, port, elapsedMs)
-                : string.Format(CultureInfo.InvariantCulture, closedFormat, host, port);
-        }
     }
 }
