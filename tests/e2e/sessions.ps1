@@ -178,6 +178,14 @@ Scenario "jako" "RDP: Połącz jako… przy działającej sesji" {
   WaitFor { LoggedOn "wpdwa" } 120 "sesja wpdwa"
   WaitFor { Visible "DisconnectBtn" } 30 "połączona karta"
   Start-Sleep 10; Shot "polacz-jako-drugi-uzytkownik"
+  # Anulowanie zaraz po wysłaniu formularza: ani stara, ani nowa sesja nie ma prawa wrócić.
+  RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
+  Submit "wpjeden" $pass
+  ClickId "ConnectCancel"
+  WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
+  Start-Sleep 8
+  if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
+  Shot "polacz-jako-anulowane-w-trakcie"
 }
 
 Scenario "ekran" "RDP: pełny ekran i tryb skupienia" {
@@ -218,14 +226,15 @@ Scenario "podzial" "RDP: podział ekranu, karty" {
   RightClick (TabOf "Pulpit A"); Shot "menu-karty"; ClickName "Podziel ekran z tą sesją"
   WaitFor { Visible "BarText" } 20 "pasek: połowa czeka na login"
   Shot "podzial-czeka-na-login"
-  ClickName "Połącz ponownie"
+  ClickId "BarReconnect"
   Submit "wpdwa" $pass $true
   WaitFor { Visible "DisconnectBtn" } 90 "sesja A"
   Start-Sleep 6
   RightClick (TabOf "Pulpit B"); ClickName "Podziel ekran z tą sesją"
   WaitFor { Visible "BarText" } 20 "pasek o rozłączonej połowie"
   Shot "podzial"
-  ClickName "Połącz ponownie"; Start-Sleep 12
+  Start-Sleep 5; Shot "podzial-po-chwili"
+  ClickId "BarReconnect"; Start-Sleep 12
   WaitFor { Visible "BarText" } 30 "teraz rozłączona jest druga połowa"
   Shot "podzial-zamiana"
 
@@ -253,7 +262,7 @@ if (Get-Service sshd -ErrorAction SilentlyContinue) {
     Type-Terminal "exit"
     WaitFor { (Visible "BarText") -and (HasText "Rozłączono") } 30 "zwykły koniec po exit"
     Shot "ssh-exit"
-    ClickName "Połącz ponownie"
+    ClickId "BarReconnect"
     Submit $null $pass
     WaitFor { Visible "DisconnectBtn" } 60 "ponownie połączony terminal"
     Start-Sleep 3

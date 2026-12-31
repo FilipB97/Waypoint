@@ -717,7 +717,7 @@
                 <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}" Visibility="Collapsed"
                         BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,8,12,8">
                     <DockPanel>
-                        <ui:Button DockPanel.Dock="Right" Content="{DynamicResource S.reconnect}" Appearance="Primary" Click="Reconnect_Click"/>
+                        <ui:Button x:Name="BarReconnect" DockPanel.Dock="Right" Content="{DynamicResource S.reconnect}" Appearance="Primary" Click="Reconnect_Click"/>
                         <ui:SymbolIcon x:Name="BarIcon" Symbol="PlugDisconnected24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBlock x:Name="BarText" Foreground="{DynamicResource TextPrim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"/>
                     </DockPanel>

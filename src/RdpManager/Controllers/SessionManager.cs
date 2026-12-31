@@ -379,10 +379,12 @@ namespace RdpManager.Controllers
             _barSession = s;
             _owner.SessionToolbar.Visibility = s != null && !_owner._isFullscreen ? Visibility.Visible : Visibility.Collapsed;
             if (s == null) return;
-            string text = s.AskLogin ? s.LoginNote ?? L("S.st.ready") : EndTitle(s) + (s.ClosedByUser ? "" : ": " + (s.EndReason ?? s.Status));
+            bool idle = s.EndedAt == null && s.StatusKind != StatusKind.Error && s.LoginNote == null;   // karta jeszcze się nie łączyła
+            string text = s.AskLogin ? s.LoginNote ?? L("S.st.ready") : EndTitle(s) + (s.ClosedByUser || idle ? "" : ": " + (s.EndReason ?? s.Status));
             _owner.BarText.Text = _owner._paneLeft != null ? s.Server.Name + ". " + text : text;
             _owner.BarText.ToolTip = _owner.BarText.Text;
-            _owner.BarIcon.Foreground = _owner.Res(s.ClosedByUser ? "TextSec" : "Danger");
+            _owner.BarIcon.Foreground = _owner.Res(s.ClosedByUser || idle ? "TextSec" : "Danger");
+            _owner.BarReconnect.Content = L(idle ? "S.connect" : "S.reconnect");
         }
 
         private static string EndTitle(Session s)
@@ -1029,6 +1031,8 @@ namespace RdpManager.Controllers
             if (_owner._active == null) return;
             if (_owner._active.IsRest) return;   // REST: brak połączenia do zerwania
             _owner._active.ClosedByUser = true;
+            // Anulowanie w chwili, gdy stara sesja RDP dopiero się zamyka: rozłączanie już trwa, tylko nie łącz potem na nowo.
+            if (_owner._active.ConnectWhenClosed) { _owner._active.ConnectWhenClosed = false; return; }
             if (_owner._active.IsTerm) { _owner._active.Term.Disconnect(); return; }
             if (_owner._active.IsVnc) { try { _owner._active.Vnc.Client?.Close(); } catch { } return; }
             if (_owner._active.IsGlass) { StopGlass(_owner._active); return; }
@@ -1148,9 +1152,10 @@ namespace RdpManager.Controllers
                 s.MarkDisconnected(was);   // Connected/LoggedIn=false + log + wyczyść hasło (dedup B3/B4)
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
 
-                string msg = string.Format(L("S.st.disconnected"),
-                    string.IsNullOrWhiteSpace(reason) ? s.Server.Protocol.ToString().ToLowerInvariant() : reason);
-                s.Term.WriteLocal("\r\n\x1b[91m" + msg + "\x1b[0m\r\n");
+                // Zwykły koniec (exit) szaro i bez powodu, awaria na czerwono.
+                bool plain = string.IsNullOrWhiteSpace(reason);
+                string msg = !plain ? string.Format(L("S.st.disconnected"), reason) : L(was ? "S.st.disconnectedShort" : "S.end.failed");
+                s.Term.WriteLocal("\r\n\x1b[" + (plain && was ? "90" : "91") + "m" + msg + "\x1b[0m\r\n");
                 if (was && string.IsNullOrWhiteSpace(reason)) s.ClosedByUser = true;   // „exit" w powłoce to nie awaria
                 SetEnded(s, string.IsNullOrWhiteSpace(reason) ? null : reason);
             }));
@@ -1349,7 +1354,7 @@ namespace RdpManager.Controllers
         private void SetEnded(Session s, string reason)
         {
             s.EndReason = reason ?? L("S.st.disconnectedShort");
-            SetSessionStatus(s, string.Format(L("S.st.disconnected"), s.EndReason), StatusKind.Error);
+            SetSessionStatus(s, reason == null ? s.EndReason : string.Format(L("S.st.disconnected"), reason), StatusKind.Error);
             if (s.LoginFailed && !s.ClosedByUser) PromptAndConnect(s, L("S.login.failed"));
             RefreshIfActive(s);
         }
