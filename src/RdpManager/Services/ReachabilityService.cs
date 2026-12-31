@@ -177,7 +177,7 @@ namespace RdpManager.Services
                 return;
             }
             string name = string.IsNullOrWhiteSpace(server.Name) ? server.Host : server.Name;
-            new ConnectionCheckWindow(first, name, first == server ? null : F("S.check.via", first.Name)) { Owner = _owner, Topmost = _owner.Topmost }.ShowDialog();
+            new ConnectionCheckWindow(first, name, first == server ? null : F("S.check.via", first.Name), () => _owner.Tailscale.GetAsync(force: true)) { Owner = _owner, Topmost = _owner.Topmost }.ShowDialog();
         }
 
         // Zwraca status oraz zmierzone opóźnienie połączenia TCP (ms); rttMs = -1 gdy nieosiągalny/nieznany.

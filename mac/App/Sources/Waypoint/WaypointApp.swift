@@ -45,6 +45,7 @@ struct WaypointApp: App {
                 Button(L("menu.importpw")) { model.inMainWindow { model.importPasswords() } }
                 Button(L("rdp.import")) { model.inMainWindow { model.importRdp() } }
                 Menu(L("migr.menu")) {
+                    Button(L("sshcfg.item")) { model.inMainWindow { model.importSshConfig() } }
                     ForEach(ExternalImport.Source.allCases, id: \.self) { src in
                         Button(L("migr.item." + src.rawValue)) { model.inMainWindow { model.importExternal(src) } }
                     }

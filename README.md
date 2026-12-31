@@ -81,8 +81,14 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
 - **Shared credential profiles** — one login reused across many servers.
 - Built-in **password / token / key generator**; credential prompt at connect time and "connect as"
   for retrying with other credentials.
+- **Password managers** — keep the password in **1Password**, **Bitwarden** or **KeePassXC** and only store a
+  reference to the entry with the server or profile. Waypoint reads it through the manager's own command-line
+  tool when you connect. References are not secret, so they work with the shared server list.
 - **One-click migration** — import from **mstsc history**, **`.rdp` files**, **mRemoteNG**
-  (`confCons.xml`), **RDCMan** (`.rdg`) and **FileZilla** sites; export back to `.rdp` or a full profile.
+  (`confCons.xml`), **RDCMan** (`.rdg`), **FileZilla** sites and **`~/.ssh/config`** (keys, tunnels,
+  jump servers); export back to `.rdp` or a full profile.
+- **Tailscale** — computers from your tailnet show up on the Dashboard, ready to connect or add, and *Check
+  connection* says when Tailscale is off or the other computer is offline.
 - **Diagnostics & audit** — *Check connection* tests the name, ping, port and the service's reply and says what
   to do next; optional connection log.
 - **Shared server list** — the same servers on all your Windows and macOS computers through a folder you
@@ -170,6 +176,8 @@ UI and RDP-control behavior require a real Windows desktop session and are verif
 - **Server list** (`%APPDATA%\RdpManager\servers.json`) and **settings**
   (`%APPDATA%\RdpManager\settings.json`) contain only non-secret metadata (host, port,
   username, redirection flags). The password field is `[JsonIgnore]`.
+- **Password-manager entries** are read with `op`, `bw` or `keepassxc-cli`. The master password goes to them through
+  standard input or the process environment, never on the command line, and stays in memory until the app closes.
 - In-memory session passwords are cleared on disconnect when they are not saved.
 - **Server identity verification** is configurable per server and defaults to *warn on failure*
   (RDP `AuthenticationLevel = 2`) to mitigate man-in-the-middle attacks. You can raise it to

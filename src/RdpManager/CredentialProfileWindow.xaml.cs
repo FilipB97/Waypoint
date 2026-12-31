@@ -20,6 +20,8 @@ namespace RdpManager
             DomainBox.Text = profile.Domain ?? "";
             UserBox.Text = profile.Username ?? "";
             PassBox.Password = currentPassword ?? "";
+            PassSource.SourceChanged += () => PassBox.Visibility = PassSource.UsesManager ? Visibility.Collapsed : Visibility.Visible;
+            PassSource.Reference = profile.PasswordRef;
         }
 
         private void Ok_Click(object sender, RoutedEventArgs e)
@@ -30,10 +32,17 @@ namespace RdpManager
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+            if (PassSource.Reference == null)
+            {
+                AppMessage.Show(LocalizationManager.S("S.pm.badref"), LocalizationManager.S("S.prof.edit.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                PassSource.EntryBox.Focus();
+                return;
+            }
+            _profile.PasswordRef = PassSource.Reference;
             _profile.Name = NameBox.Text.Trim();
             _profile.Domain = DomainBox.Text.Trim();
             _profile.Username = UserBox.Text.Trim();
-            EnteredPassword = PassBox.Password;
+            EnteredPassword = _profile.PasswordRef.Length == 0 ? PassBox.Password : "";
             DialogResult = true;
         }
 

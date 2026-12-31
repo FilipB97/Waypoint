@@ -23,13 +23,16 @@ namespace RdpManager
         private readonly TextBlock _verdict, _hint;
         private readonly Border _result;
         private readonly Wpf.Ui.Controls.Button _again, _copy;
+        private readonly Func<System.Threading.Tasks.Task<TailscaleStatus>> _tailscale;
         private ConnectionCheck _check;
         private CancellationTokenSource _cts;
 
         /// <param name="server">Komputer, który sprawdzamy (przy połączeniu przez inny serwer: ten pierwszy na trasie).</param>
         /// <param name="note">Dodatkowe zdanie pod tytułem albo null.</param>
-        public ConnectionCheckWindow(ServerInfo server, string name, string note)
+        /// <param name="tailscale">Pyta o stan Tailscale, gdy adres może do niego należeć; null = bez podpowiedzi.</param>
+        public ConnectionCheckWindow(ServerInfo server, string name, string note, Func<System.Threading.Tasks.Task<TailscaleStatus>> tailscale = null)
         {
+            _tailscale = tailscale;
             _server = server;
             _title = F("S.check.title", name);
             Title = _title;
@@ -69,6 +72,7 @@ namespace RdpManager
             System.Windows.Automation.AutomationProperties.SetAutomationId(_verdict, "CheckVerdict");
             _hint = Text("", "TextSec", 13);
             _hint.Margin = new Thickness(0, 3, 0, 0);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(_hint, "CheckHint");
             _result = new Border
             {
                 Background = Res("Elevated"), CornerRadius = Radii.Xs, Padding = new Thickness(14, 11, 14, 11), Margin = new Thickness(0, 12, 0, 0),
@@ -112,6 +116,8 @@ namespace RdpManager
                 if (cts.IsCancellationRequested) return;
                 _verdict.Text = F("S.check." + check.Verdict, check.Port, MainWindow.ProtocolLabel(check.Protocol));
                 _hint.Text = F("S.check." + check.Verdict + ".hint", check.Port, MainWindow.ProtocolLabel(check.Protocol));
+                if (await TailscaleHintAsync(check) is { } better) _hint.Text = better;
+                if (cts.IsCancellationRequested) return;
                 _hint.Visibility = Visibility.Visible;
                 _again.IsEnabled = _copy.IsEnabled = true;
             }
@@ -121,6 +127,16 @@ namespace RdpManager
                 _verdict.Text = ex.Message;
                 _again.IsEnabled = true;
             }
+        }
+
+        // Komputer z sieci Tailscale nie odpowiada: wiemy więcej niż „sprawdź VPN".
+        private async System.Threading.Tasks.Task<string> TailscaleHintAsync(ConnectionCheck c)
+        {
+            if (_tailscale == null || c.Verdict is not (CheckVerdict.NameUnknown or CheckVerdict.HostSilent or CheckVerdict.Unreachable or CheckVerdict.PortFiltered)) return null;
+            var status = await _tailscale();
+            var advice = TailscaleStatus.Advise(c.Host, status);
+            if (advice == TailscaleAdvice.None) return null;
+            return F("S.ts.advice." + advice, c.Port, status?.Find(c.Host)?.LastSeen?.ToLocalTime().ToString("g", LocalizationManager.Culture) ?? "?");
         }
 
         private void Show(ConnectionCheck c)

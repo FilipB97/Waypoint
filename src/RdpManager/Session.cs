@@ -88,6 +88,9 @@ namespace RdpManager
         /// <summary>Trwa rozłączanie starej sesji RDP, a zaraz po nim ma ruszyć nowe połączenie.</summary>
         public bool ConnectWhenClosed { get; set; }
 
+        /// <summary>Trwa odczyt hasła z menedżera haseł; anulowanie kończy próbę połączenia.</summary>
+        public System.Threading.CancellationTokenSource PasswordFetch { get; set; }
+
         /// <summary>Karta pokazuje formularz logowania; <see cref="LoginNote"/> mówi dlaczego.</summary>
         public bool AskLogin { get; set; }
         public string LoginNote { get; set; }

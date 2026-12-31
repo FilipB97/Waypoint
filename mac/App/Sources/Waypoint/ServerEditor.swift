@@ -92,7 +92,8 @@ struct ServerEditor: View {
                         if draft.proto == .rdp {
                             TextField(L("f.domain"), text: $draft.domain)
                         }
-                        if draft.proto != .serial {
+                        if draft.offersPasswordManager { PasswordSourceFields(reference: $draft.passwordRef) }
+                        if draft.proto != .serial && !(draft.offersPasswordManager && !draft.passwordRef.isEmpty) {
                             SecureField(L("f.password"), text: $password,
                                         prompt: Text(L(hasPassword ? "f.password.saved" : "f.password.none")))
                         }
@@ -125,7 +126,9 @@ struct ServerEditor: View {
                 } header: {
                     Text(L("edit.sec.login"))
                 } footer: {
-                    Text(L(model.profile(for: draft) == nil ? "f.password.hint" : "f.profile.hint")).foregroundStyle(.secondary)
+                    if model.profile(for: draft) != nil || !draft.offersPasswordManager || draft.passwordRef.isEmpty {
+                        Text(L(model.profile(for: draft) == nil ? "f.password.hint" : "f.profile.hint")).foregroundStyle(.secondary)
+                    }
                 }
                 }
                 if draft.proto == .rdp {
@@ -217,7 +220,11 @@ struct ServerEditor: View {
     private func save() {
         let s = result
         // Hasło serwera (nie profilu — to ustawia się w profilu) prosto do Pęku kluczy.
-        if !password.isEmpty, s.credentialProfileId.isEmpty, s.usesCredentials {
+        if s.credentialProfileId.isEmpty, PasswordRef(s.passwordRef) != nil {
+            // Hasło trzyma teraz menedżer haseł, więc kopia w Pęku kluczy ma zniknąć.
+            if hasPassword { Keychain.delete(for: s.keychainAccount) }
+            SessionPasswords.clear(s)
+        } else if !password.isEmpty, s.credentialProfileId.isEmpty, s.usesCredentials {
             _ = Keychain.save(password, for: s.keychainAccount, label: SessionPasswords.label(s))
             SessionPasswords.clear(s)
         }

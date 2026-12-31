@@ -11,6 +11,7 @@ public enum ServerValidation {
         if !s.macAddress.isEmpty && WakeOnLan.parseMac(s.macAddress) == nil { out.append("edit.err.mac") }
         if s.proto == .serial { if s.port <= 0 { out.append("edit.err.baud") } }
         else if s.proto != .http && s.proto != .glass && s.proto != .rest && !(1...65535).contains(s.port) { out.append("edit.err.port") }
+        if s.offersPasswordManager && s.credentialProfileId.isEmpty && !s.passwordRef.isEmpty && PasswordRef(s.passwordRef) == nil { out.append("pm.badref") }
         return out
     }
 
@@ -22,6 +23,8 @@ public enum ServerValidation {
         if s.proto == .glass { r.host = ExternalLinks.glassAddress(r.host) }   // bez tokenu w pliku serwerów
         r.username = s.username.trimmingCharacters(in: .whitespacesAndNewlines)
         r.group = s.group.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !s.credentialProfileId.isEmpty { r.passwordRef = "" }   // hasło bierze się z profilu
+        r.passwordRef = r.passwordRef.trimmingCharacters(in: .whitespaces)
         var seen = Set<String>()
         r.tags = s.tags.map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }

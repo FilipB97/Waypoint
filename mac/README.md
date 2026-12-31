@@ -99,6 +99,7 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 | Dziennik połączeń (`connections.log`, ten sam format) | ✅ | ✅ |
 | Profile poświadczeń (ten sam `credprofiles.json`, hasło w Pęku kluczy) | ✅ | ✅ (Narzędzia → Profile poświadczeń, edytor serwera) |
 | Hasło serwera w edytorze | ✅ | ✅ (Pęk kluczy) |
+| Hasło z 1Password, Bitwardena, KeePassXC | ✅ | ✅ (edytor serwera, profil) |
 | RDP w karcie | mstscax | FreeRDP (albo Microsoft Windows App — wybór w edycji serwera) |
 | „Połącz jako…" | ✅ | ✅ |
 | Generator haseł / tokenów / GUID | ✅ | ✅ (⌥⌘G) |
@@ -107,6 +108,8 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 | Glass | w karcie | przeglądarka |
 | Strony WWW | przeglądarka | przeglądarka |
 | Import: mRemoteNG, RDCMan, RDM, FileZilla | ✅ | ✅ (Plik → Importuj z innego programu) |
+| Import z `~/.ssh/config` | ✅ | ✅ (Plik → Importuj z innego programu) |
+| Komputery z Tailscale na Pulpicie | ✅ | ✅ |
 | Eksport profilu | ✅ | ✅ (format Windows, bez haseł) |
 | Dwa panele plików (lokalny + zdalny) | ✅ | ✅ |
 | Wake-on-LAN | ✅ | ✅ |
@@ -129,6 +132,10 @@ z Pęku kluczy bez okna; kolejna (odrzucone hasło) albo brak zapisanego → pyt
 z opcją „Zapisz w Pęku kluczy". Ten sam kanał obsługuje passphrase klucza, potwierdzenie
 nieznanego klucza hosta i pytania 2FA. Monit wypisany przez serwer po zalogowaniu (np. `sudo`)
 nigdy nie trafia do askpass, więc zapisanego hasła nie da się wyłudzić.
+
+Zamiast hasła serwer albo profil może mieć wskazanie wpisu w menedżerze haseł (`PasswordRef`, np.
+`op://Praca/Serwer/password`). Waypoint czyta je wtedy programem `op`, `bw` albo `keepassxc-cli`
+(`PasswordRef.swift`). Hasło główne idzie na wejście albo do zmiennej procesu, nigdy do linii poleceń.
 
 Skróty: Enter / dwuklik na serwerze — połącz, ⌘W — zamknij kartę, ⌘1…⌘9 — karta, ⌘⇧[ / ⌘⇧] —
 poprzednia/następna.
@@ -249,5 +256,5 @@ rozdzielczości, wejście, schowek w obie strony (tekst i pliki), udostępniony 
 
 `scripts/smoke-test.sh` (tylko runner CI — tworzy konto): konto testowe, własny `sshd` na
 127.0.0.1:2222, hasło w Pęku kluczy; aplikacja w trybie testu (`WAYPOINT_SMOKE_DIR`, `Smoke.swift`)
-loguje się raz z Pęku kluczy, raz przez pytanie w karcie, wykonuje komendy i zapisuje zrzuty okna.
+loguje się raz z Pęku kluczy, raz przez pytanie w karcie, raz hasłem z KeePassXC, wykonuje komendy i zapisuje zrzuty okna.
 Zrzuty i logi są w artefakcie **Waypoint-mac-smoke**.

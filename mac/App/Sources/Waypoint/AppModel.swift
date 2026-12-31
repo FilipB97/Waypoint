@@ -39,6 +39,7 @@ final class AppModel {
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
     var checkTarget: CheckTarget?
+    let tailscale = TailscaleModel()
     /// Wspólna lista serwerów (folder w chmurze).
     @ObservationIgnored private(set) lazy var sync = SyncModel(model: self)
     /// Serwer czekający na potwierdzenie usunięcia.
@@ -237,6 +238,15 @@ final class AppModel {
         catch JumpHosts.Problem.loop(let name) { alert = AppAlert(title: s.displayName, message: String(format: L("jump.loop"), name)) }
         catch { alert = AppAlert(title: s.displayName, message: L("jump.missing")) }
         return nil
+    }
+
+    /// Karta, która o coś pyta, na wierzch: na jej odpowiedź mogą czekać pozostałe. Karta w osobnym oknie zostaje tam, gdzie jest.
+    func reveal(_ id: SessionTab.ID) {
+        if sessions.contains(where: { $0.id == id }) { activeSessionID = id }
+    }
+
+    func reveal(_ auth: AuthBroker) {
+        if let tab = sessions.first(where: { $0.terminal?.auth === auth || $0.files?.auth === auth }) { activeSessionID = tab.id }
     }
 
     func connect(_ server: Server) {

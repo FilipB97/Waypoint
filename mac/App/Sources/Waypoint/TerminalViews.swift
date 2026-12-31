@@ -244,8 +244,14 @@ struct PromptCard: View {
                     .foregroundStyle(.red)
                     .font(.callout)
             }
+            if let problem = prompt.problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(prompt.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                .font(.system(.callout, design: .monospaced))
+                .font(.system(.callout, design: prompt.title == nil ? .monospaced : .default))
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -283,7 +289,7 @@ struct PromptCard: View {
                     Spacer()
                     Button(L("btn.cancel")) { prompt.answer(nil, false) }
                         .keyboardShortcut(.cancelAction)
-                    Button(L("prompt.login"), action: submit)
+                    Button(L(prompt.title == nil ? "prompt.login" : "pm.unlock"), action: submit)
                         .keyboardShortcut(.defaultAction)
                         .disabled(missingLogin)
                 }
@@ -310,6 +316,7 @@ struct PromptCard: View {
     }
 
     private var heading: String {
+        if let title = prompt.title { return title }
         switch prompt.kind {
         case .password: return String(format: L("prompt.password"), serverName)
         case .passphrase: return L("prompt.passphrase")
@@ -356,7 +363,12 @@ struct NoticeBadge: View {
     let auth: AuthBroker
 
     var body: some View {
-        if let n = auth.notice {
+        if let w = auth.waiting {
+            HStack(spacing: 8) { ProgressView().controlSize(.small); Text(w).font(.callout) }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.top, 10)
+        } else if let n = auth.notice {
             Text(n)
                 .font(.callout)
                 .padding(.horizontal, 12).padding(.vertical, 6)

@@ -17,6 +17,7 @@ USER_NAME=wptest
 PW="Wp-$(openssl rand -hex 8)"
 ID_KEYCHAIN=5a0e0000000000000000000000000001
 ID_PROMPT=5a0e0000000000000000000000000002
+ID_MANAGER=5a0e000000000000000000000000000c
 mkdir -p "$OUT"
 
 echo "== konto testowe"
@@ -65,9 +66,25 @@ cat > "$WORK/data/servers.json" <<JSON
   {"Id":"5a0e0000000000000000000000000008","Name":"Telnet (nc)","Host":"127.0.0.1","Port":2323,"Protocol":"Telnet","Group":"Testy"},
   {"Id":"5a0e0000000000000000000000000009","Name":"Konsola COM","Host":"/dev/cu.waypoint-brak","Port":115200,"Protocol":"Serial","Group":"Sprzęt"},
   {"Id":"5a0e000000000000000000000000000a","Name":"Mac mini (VNC)","Host":"10.0.0.9","Port":5900,"Username":"admin","Protocol":"Vnc","Group":"Sprzęt"},
-  {"Id":"5a0e000000000000000000000000000b","Name":"Grafana","Host":"grafana.example.com/d/abc","Protocol":"Http","Group":"Sprzęt"}
+  {"Id":"5a0e000000000000000000000000000b","Name":"Grafana","Host":"grafana.example.com/d/abc","Protocol":"Http","Group":"Sprzęt"},
+  {"Id":"$ID_MANAGER","Name":"Lokalny sshd (KeePassXC)","Host":"127.0.0.1","Port":2222,"Username":"$USER_NAME","Protocol":"Ssh","Group":"Testy","PasswordRef":"keepassxc://Serwery/sshd żółty"}
 ]
 JSON
+
+echo "== baza KeePassXC z hasłem konta testowego"
+KP=/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli
+KDBX="$WORK/hasła testowe.kdbx"
+MASTER="Główne-$(openssl rand -hex 6)"
+printf '%s\n%s\n' "$MASTER" "$MASTER" | LANG=pl_PL.UTF-8 "$KP" db-create -q -p "$KDBX"
+printf '%s\n' "$MASTER" | LANG=pl_PL.UTF-8 "$KP" mkdir -q "$KDBX" Serwery
+printf '%s\n%s\n' "$MASTER" "$PW" | LANG=pl_PL.UTF-8 "$KP" add -q -p -u "$USER_NAME" "$KDBX" "Serwery/sshd żółty"
+
+echo "== podstawiony tailscale i ~/.ssh/config"
+sudo mkdir -p /usr/local/bin
+printf '#!/bin/sh\n[ "$*" = "status --json" ] && exec cat "%s"\nexit 2\n' "$(cd "$MAC_DIR/.." && pwd)/tests/shared/tailscale-status.json" \
+    | sudo tee /usr/local/bin/tailscale >/dev/null
+sudo chmod 755 /usr/local/bin/tailscale
+printf 'Host smoke-brama\n  HostName 10.9.9.1\n  User ops\nHost smoke-baza\n  HostName 10.9.9.2\n  ProxyJump smoke-brama\nHost github.com\n  User git\n' >> ~/.ssh/config
 
 echo "== udawany serwer telnet"
 # Każde połączenie dostaje baner, a to, co przyśle, ląduje w pliku. Wiele połączeń (nc obsłużyłby jedno —
@@ -120,11 +137,13 @@ echo "== aplikacja w trybie testu"
 set +e
 WAYPOINT_DATA_DIR="$WORK/data" WAYPOINT_SMOKE_DIR="$OUT" \
 WAYPOINT_SMOKE_KEYCHAIN_SERVER="$ID_KEYCHAIN" WAYPOINT_SMOKE_PROMPT_SERVER="$ID_PROMPT" \
+WAYPOINT_SMOKE_MANAGER_SERVER="$ID_MANAGER" WAYPOINT_SMOKE_MASTER="$MASTER" WAYPOINT_SMOKE_KDBX="$KDBX" \
+WAYPOINT_SMOKE_TAILSCALE=1 WAYPOINT_SMOKE_SSHCONFIG=1 \
 WAYPOINT_SMOKE_PASSWORD="$PW" WAYPOINT_SMOKE_TELNET_IN="$WORK/telnet-in.txt" "$APP_BIN" > "$OUT/app-stdout.log" 2>&1 &
 APP_PID=$!
 # Zrzuty całego ekranu co kilka sekund — pokazują też okna systemowe, których zrzut okna aplikacji nie obejmie.
 ( for i in 1 2 3 4 5; do sleep 8; screencapture -x "$OUT/ekran-$i.png" 2>/dev/null; done ) &
-for i in $(seq 120); do kill -0 $APP_PID 2>/dev/null || break; sleep 1; done
+for i in $(seq 180); do kill -0 $APP_PID 2>/dev/null || break; sleep 1; done
 if kill -0 $APP_PID 2>/dev/null; then echo "przekroczony czas — zatrzymuję"; kill $APP_PID; fi
 wait $APP_PID
 CODE=$?
@@ -138,7 +157,7 @@ cp "$WORK/sshd.log" "$OUT/sshd.log" 2>/dev/null || sudo cat "$WORK/sshd.log" > "
 ls -la "$OUT"
 
 echo "--- root-owned.conf po teście:"; sudo ls -l "/Users/$USER_NAME/root-owned.conf"; sudo cat "/Users/$USER_NAME/root-owned.conf"
-sudo rm -f /etc/sudoers.d/wptest
+sudo rm -f /etc/sudoers.d/wptest /usr/local/bin/tailscale
 sudo kill "$(cat "$WORK/sshd.pid")" 2>/dev/null || true
 security delete-generic-password -s Waypoint -a "$ID_KEYCHAIN" >/dev/null 2>&1 || true   # gdyby test przerwano
 security delete-generic-password -s Waypoint -a __waypoint_vault__ >/dev/null 2>&1 || true   # sejf haseł testu

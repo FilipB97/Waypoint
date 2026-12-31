@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:local="clr-namespace:RdpManager"
         Title="{DynamicResource S.se.title}" Width="580" Height="590"
         Icon="pack://application:,,,/Assets/app.ico"
         UseLayoutRounding="True"
@@ -180,6 +181,8 @@
 
                         <TextBlock x:Name="PassLabel" Style="{StaticResource SeLbl}" Text="{DynamicResource S.pass}"/>
                         <StackPanel x:Name="PassPanel">
+                            <local:PasswordSourcePicker x:Name="PassSource" Margin="0,0,0,8"/>
+                            <StackPanel x:Name="OwnPassword">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -195,6 +198,7 @@
                             <CheckBox x:Name="SavePassCheck" Margin="0,8,0,0">
                                 <TextBlock Text="{DynamicResource S.se.savepass}" TextWrapping="Wrap"/>
                             </CheckBox>
+                            </StackPanel>
                             <TextBlock x:Name="GlassHint" Style="{StaticResource SeSub}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="Collapsed" Text="{DynamicResource S.se.glass.hint}"/>
                             <CheckBox x:Name="VncClipCheck" Margin="0,8,0,0" Visibility="Collapsed">

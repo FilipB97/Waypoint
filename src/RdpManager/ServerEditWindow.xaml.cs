@@ -74,6 +74,8 @@ namespace RdpManager
                 server.Protocol == RemoteProtocol.Glass ? 9 : 0;
             KeyPathBox.Text = server.PrivateKeyPath ?? "";
             AgentCheck.IsChecked = server.SshAgent;
+            PassSource.Reference = server.PasswordRef;
+            PassSource.SourceChanged += ShowOwnPassword;
             TunnelsBox.Text = server.Tunnels == null ? "" : string.Join(Environment.NewLine, server.Tunnels);
             FtpTlsCombo.SelectedIndex = Math.Clamp(server.FtpEncryption, 0, 3);
             FtpAnonCheck.IsChecked = server.FtpAnonymous;
@@ -250,6 +252,8 @@ namespace RdpManager
             PassLabel.Visibility = passVis;
             PassPanel.Visibility = passVis;
             PassLabel.Text = LocalizationManager.S(glass ? "S.se.glass.token" : "S.pass");
+            PassSource.Visibility = glass ? Visibility.Collapsed : Visibility.Visible;   // token Glass trzyma Waypoint
+            ShowOwnPassword();
             GlassHint.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
             JumpPanel.Visibility = (vnc || ssh || sftp) ? Visibility.Visible : Visibility.Collapsed;
             JumpLabel.Text = LocalizationManager.S(vnc ? "S.se.vnc.ssh" : "S.se.jump");
@@ -266,6 +270,9 @@ namespace RdpManager
             PortLabel.Text = serial ? LocalizationManager.S("S.se.baud") : "Port";
             HostBox.PlaceholderText = serial ? "COM3" : glass ? "https://mac-studio.tailnet.ts.net" : urlMode ? "https://…" : "";
         }
+
+        private void ShowOwnPassword()
+            => OwnPassword.Visibility = PassSource.Visibility == Visibility.Visible && PassSource.UsesManager ? Visibility.Collapsed : Visibility.Visible;
 
         // Zapisane serwery SSH, przez które może iść połączenie. Usunięty serwer zostaje widoczny: ciche przejście na
         // połączenie bezpośrednie wyłączyłoby szyfrowanie bez wiedzy użytkownika.
@@ -318,6 +325,7 @@ namespace RdpManager
                 PassPlain.IsEnabled = false;
                 RevealBtn.IsEnabled = false;
                 SavePassCheck.IsEnabled = false;
+                PassSource.IsEnabled = false;
             }
             else
             {
@@ -325,6 +333,7 @@ namespace RdpManager
                 UserBox.Text = _server.Username ?? "";
                 DomainBox.Text = _server.Domain ?? "";
                 WinAuthCheck.IsEnabled = true;
+                PassSource.IsEnabled = true;
                 ApplyWinAuthState();   // przywróć stan pól wg „Konto Windows"
             }
         }
@@ -446,6 +455,13 @@ namespace RdpManager
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+            bool manager = passProto && !glass && PassSource.IsEnabled && PassSource.UsesManager;
+            if (manager && PassSource.Reference == null)
+            {
+                FocusInvalid(PassSource.EntryBox, TabAuth);
+                AppMessage.Show(LocalizationManager.S("S.pm.badref"), LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             // Klucz SSH: informacja (nie blokada) gdy podany plik nie istnieje — ścieżka bywa środowiskowa/sieciowa.
             if ((ssh || sftp) && KeyPathBox.Text.Trim().Length > 0 && !System.IO.File.Exists(KeyPathBox.Text.Trim()))
                 AppMessage.Show(string.Format(LocalizationManager.S("S.se.keypath.missing"), KeyPathBox.Text.Trim()),
@@ -475,7 +491,8 @@ namespace RdpManager
             _server.UseWindowsAccount = !useProfile && rdp && WinAuthCheck.IsChecked == true;
             _server.Username = (useProfile || !creds || _server.UseWindowsAccount) ? "" : UserBox.Text.Trim();
             _server.Domain = (!useProfile && rdp && !_server.UseWindowsAccount) ? DomainBox.Text.Trim() : "";
-            _server.SavePassword = !useProfile && passProto && !_server.UseWindowsAccount && !anon && SavePassCheck.IsChecked == true;
+            _server.PasswordRef = manager && !useProfile && !_server.UseWindowsAccount && !anon ? PassSource.Reference : "";
+            _server.SavePassword = _server.PasswordRef.Length == 0 && !useProfile && passProto && !_server.UseWindowsAccount && !anon && SavePassCheck.IsChecked == true;
 
             _server.RedirectClipboard = (vnc ? VncClipCheck : EdClipboard).IsChecked == true;
             _server.RedirectDrives = EdDrives.IsChecked == true;
@@ -495,7 +512,7 @@ namespace RdpManager
             _server.AvatarColor = _avatarColor ?? "";
             _server.Initials = RdpUtils.MakeInitials(_server.Name);   // zawsze z nazwy (leczy stare inicjały z IP)
 
-            EnteredPassword = (!useProfile && passProto && !_server.UseWindowsAccount && !anon) ? CurrentPassword() : "";
+            EnteredPassword = (_server.PasswordRef.Length == 0 && !useProfile && passProto && !_server.UseWindowsAccount && !anon) ? CurrentPassword() : "";
             if (glassSecret.Length > 0) { EnteredPassword = glassSecret; _server.SavePassword = true; }
             DialogResult = true;
         }

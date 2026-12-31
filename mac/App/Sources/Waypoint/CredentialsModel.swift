@@ -17,8 +17,9 @@ extension AppModel {
             Keychain.delete(for: p.keychainAccount)
         }
         if !removed.isEmpty { persist() }
+        for p in list where !p.passwordRef.isEmpty && Keychain.hasPassword(for: p.keychainAccount) { Keychain.delete(for: p.keychainAccount) }
         for (id, pw) in passwords {
-            guard let p = list.first(where: { $0.id == id }) else { continue }
+            guard let p = list.first(where: { $0.id == id }), p.passwordRef.isEmpty else { continue }
             if pw.isEmpty { Keychain.delete(for: p.keychainAccount) }
             else { Keychain.save(pw, for: p.keychainAccount, label: "Waypoint — profil \(p.displayName)") }
         }

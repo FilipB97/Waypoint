@@ -170,6 +170,7 @@ namespace RdpManager
                 if (dragged != null) EnterSplit(dragged);
             };
 
+            Tailscale.Changed += () => _pages.OnProbed();   // odśwież Pulpit, jeśli jest na ekranie
             _sync = new Services.SyncService(this);
             _sync.StatusChanged += ShowSyncState;
             _sync.Start();     // wspólna lista serwerów, jeśli włączona
@@ -1244,6 +1245,8 @@ namespace RdpManager
             SetConfirmClose.IsChecked = _settings.ConfirmCloseConnected;
             SetConnLog.IsChecked = _settings.ConnectionLogEnabled;
             SetTermLog.IsChecked = _settings.TermLogEnabled;
+            SetTailscale.IsChecked = _settings.TailscaleOnHome;
+            TailscaleRow.Visibility = Tailscale.Installed ? Visibility.Visible : Visibility.Collapsed;
             ShowTermLogFolder();
             ShowSyncState();
             SetOpenNewWindow.IsChecked = _settings.OpenInNewWindowByDefault;
@@ -1554,6 +1557,7 @@ namespace RdpManager
             _settings.ConfirmCloseConnected = SetConfirmClose.IsChecked == true;
             _settings.ConnectionLogEnabled = SetConnLog.IsChecked == true;
             _settings.TermLogEnabled = SetTermLog.IsChecked == true;
+            _settings.TailscaleOnHome = SetTailscale.IsChecked == true;
             ShowTermLogFolder();
             _settings.OpenInNewWindowByDefault = SetOpenNewWindow.IsChecked == true;
             _settings.ImmersiveOnMaximize = SetImmersive.IsChecked == true;
@@ -1877,6 +1881,7 @@ namespace RdpManager
 
             if (data.Settings != null)
             {
+                data.Settings.KeePassDatabase = _settings.KeePassDatabase;
                 data.Settings.SyncFolder = _settings.SyncFolder;   // folder należy do tego komputera, nie do profilu
                 _settings = data.Settings;
                 SettingsStore.Save(_settings);
@@ -3000,6 +3005,12 @@ namespace RdpManager
                 RedirectDrives = _settings.DefaultRedirectDrives,
                 RedirectPrinters = _settings.DefaultRedirectDrives
             };
+            AddServer(server);
+        }
+
+        /// <summary>Okno nowego serwera z podanymi danymi na start (pusty albo np. urządzenie z Tailscale).</summary>
+        internal void AddServer(ServerInfo server)
+        {
             var dlg = new ServerEditWindow(server, "", _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
@@ -3023,6 +3034,7 @@ namespace RdpManager
             switch (w.Selected)
             {
                 case "mstsc": ImportMstsc_Click(this, null); break;
+                case "sshconfig": ImportSshConfig(); break;
                 case "rdp": ImportRdp_Click(this, null); break;
                 case "mrng": ImportMrng_Click(this, null); break;
                 case "rdcman": ImportRdg_Click(this, null); break;
@@ -3198,6 +3210,58 @@ namespace RdpManager
                 + "\n\n" + (withPass > 0 ? string.Format(L("S.msg.import.withpass"), withPass) : L("S.msg.import.nopass")),
                 title, MessageBoxButton.OK,
                 added > 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+
+        private sealed class DiskFiles : Core.SshConfig.IFiles
+        {
+            public string Home { get; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace('\\', '/');
+            public bool Exists(string path) => System.IO.File.Exists(path);
+            public string Read(string path)
+            {
+                try { return System.IO.File.ReadAllText(path); }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+            }
+            public IEnumerable<string> Glob(string pattern)
+            {
+                try
+                {
+                    string dir = System.IO.Path.GetDirectoryName(pattern);
+                    return System.IO.Directory.Exists(dir) ? System.IO.Directory.GetFiles(dir, System.IO.Path.GetFileName(pattern)).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+                }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { return new List<string>(); }
+            }
+        }
+
+        // Plik jest zwykle w stałym miejscu, więc pytamy o niego dopiero, gdy go tam nie ma.
+        private void ImportSshConfig()
+        {
+            var files = new DiskFiles();
+            string path = files.Home + "/.ssh/config";
+            if (!files.Exists(path))
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("S.sshcfg.title") };
+                if (dlg.ShowDialog(this) != true) return;
+                path = dlg.FileName;
+            }
+            var r = Core.SshConfig.Import(files, path, _vm.Servers, defaultKeys: true);
+            foreach (var s in r?.Servers ?? new List<ServerInfo>())
+            {
+                s.PrivateKeyPath = s.PrivateKeyPath.Replace('/', '\\');
+                s.Initials = RdpUtils.MakeInitials(s.Name);
+                _vm.Add(s);
+            }
+            bool any = r?.Servers.Count > 0;
+            if (any)
+            {
+                PersistServers();
+                RenderTree(SearchBox.Text);
+                CheckReachabilityAsync();
+            }
+            var lines = new List<string> { any ? string.Format(L("S.st.imported"), r.Servers.Count) : L("S.sshcfg.none") };
+            if (r?.AlreadyOnList > 0) lines.Add(string.Format(L("S.sshcfg.already"), r.AlreadyOnList));
+            if (r?.Git > 0) lines.Add(string.Format(L("S.sshcfg.git"), r.Git));
+            if (r?.ProxyCommands.Count > 0) lines.Add(string.Format(L("S.sshcfg.proxy"), string.Join(", ", r.ProxyCommands)));
+            AppMessage.Show(string.Join("\n", lines), L("S.sshcfg.title"), MessageBoxButton.OK, any ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
         private void ImportRdp_Click(object sender, RoutedEventArgs e)
@@ -3706,6 +3770,8 @@ namespace RdpManager
         internal string EffUser(ServerInfo s)       { var p = ProfileFor(s); return p != null ? p.Username : s.Username; }
         internal string EffDomain(ServerInfo s)     { var p = ProfileFor(s); return p != null ? p.Domain   : s.Domain; }
         internal string EffCredTarget(ServerInfo s) { var p = ProfileFor(s); return p != null ? p.CredTarget : s.CredTarget; }
+        /// <summary>Wskazanie hasła w menedżerze haseł: z profilu, jeśli serwer go używa, inaczej własne.</summary>
+        internal string EffPasswordRef(ServerInfo s) => Core.PasswordRef.Parse(ProfileFor(s) is { } p ? p.PasswordRef : s.PasswordRef)?.ToString() ?? "";
         internal bool   EffSavedPw(ServerInfo s)    { var p = ProfileFor(s); return p != null || s.SavePassword; }
 
         // Tożsamość do łączenia: kontrolka SSH czyta server.Username WEWNĘTRZNIE (auth + SFTP), więc gdy jest
@@ -3805,6 +3871,11 @@ namespace RdpManager
         internal void WakeServer(ServerInfo server) => _reach?.WakeServer(server);
 
         internal void DiagnoseServer(ServerInfo server) => _reach?.DiagnoseServer(server);
+
+        private Services.PasswordManagerService _passwords;
+        internal Services.PasswordManagerService Passwords => _passwords ??= new Services.PasswordManagerService(this);
+
+        internal Services.TailscaleService Tailscale { get; } = new Services.TailscaleService();
 
     }
 }

@@ -96,6 +96,7 @@ private struct GeneralSettings: View {
                 Toggle(L("set.notify"), isOn: $model.settings.notificationsEnabled)
                 Toggle(L("set.spotlight"), isOn: $model.settings.spotlightEnabled)
                 Toggle(L("set.menubar"), isOn: $model.settings.menuBarEnabled)
+                if TailscaleModel.installed { Toggle(L("set.tailscale"), isOn: $model.settings.tailscaleOnHome) }
             } header: {
                 Text(L("set.system"))
             } footer: {

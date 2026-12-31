@@ -18,6 +18,7 @@ struct Dashboard: View {
                 counters
                 quickConnect
                 if !model.recentServers.isEmpty { recents }
+                if model.settings.tailscaleOnHome { TailscaleSection() }
                 if let stats, stats.totalConnects > 0 { activity(stats) }
             }
             .padding(24)

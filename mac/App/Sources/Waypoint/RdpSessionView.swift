@@ -20,7 +20,7 @@ struct RdpSessionView: View {
             } else if session.state == .connecting {
                 VStack(spacing: 10) {
                     ProgressView()
-                    Text(String(format: L("rdp.connecting"), session.server.host))
+                    Text(session.waiting ?? String(format: L("rdp.connecting"), session.server.host))
                         .foregroundStyle(.secondary)
                 }
                 .padding(18)

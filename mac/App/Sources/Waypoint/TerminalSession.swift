@@ -10,6 +10,10 @@ struct PendingPrompt: Identifiable {
     let text: String
     /// Poprzednia próba (zapisane albo wpisane hasło) została odrzucona.
     let isRetry: Bool
+    /// Dlaczego trzeba wpisać hasło ręcznie, np. menedżer haseł go nie oddał.
+    var problem: String? = nil
+    /// Własny nagłówek karty (hasło główne menedżera haseł).
+    var title: String? = nil
     let answer: (String?, Bool) -> Void   // (odpowiedź albo nil = anuluj, zapisać w Pęku kluczy?)
     /// Serwer bez loginu: karta pyta też o login (`DOMENA\user`, na start `login`), podany tu przed `answer`.
     var onLogin: ((String) -> Void)? = nil
@@ -45,12 +49,16 @@ final class AuthBroker {
     var prompt: PendingPrompt?
     /// Krótka informacja nad kartą („Hasło zapisane w Pęku kluczy").
     var notice: String?
+    /// Trwa odczyt hasła z menedżera haseł („Czekam na hasło z 1Password…").
+    var waiting: String?
     /// Wołane po odpowiedzi na pytanie — karta oddaje fokus terminalowi.
     @ObservationIgnored var onAnswered: (() -> Void)?
 
     @ObservationIgnored private var channel: AskpassServer?
     /// Pytania o hasło w tym logowaniu, osobno dla każdego serwera (id → ile razy).
     @ObservationIgnored private var passwordAttempts: [String: Int] = [:]
+    /// Zmienia się przy każdym starcie i końcu: hasło odczytane za późno nie może trafić do następnego logowania.
+    @ObservationIgnored private var run = UUID()
 
     init(server: Server, jumps: [Server]) {
         self.server = server
@@ -78,6 +86,8 @@ final class AuthBroker {
     }
 
     func stop() {
+        run = UUID()
+        waiting = nil
         prompt?.answer(nil, false)
         prompt = nil
         channel?.stop()
@@ -92,13 +102,53 @@ final class AuthBroker {
         if kind == .password {
             passwordAttempts[asking?.id ?? ""] = attempt
             // Pierwsza prośba o hasło: zapisane w Pęku kluczy idzie od razu, bez okna.
-            if attempt == 1, let asking, let saved = SessionPasswords.get(asking) ?? Keychain.password(for: asking.keychainAccount) {
-                reply(saved)
-                return
+            if attempt == 1, let asking {
+                if let ref = PasswordRef(asking.passwordRef) {
+                    fetch(ref) { [weak self] password, problem in
+                        if let password {
+                            SessionPasswords.set(password, for: asking)   // dla zapisu przez sudo w edytorze
+                            reply(password)
+                        } else if let self, let problem {
+                            self.ask(req, kind, asking, retry: false, problem: problem, reply: reply)
+                        } else { reply(nil) }
+                    }
+                    return
+                }
+                if let saved = SessionPasswords.get(asking) ?? Keychain.password(for: asking.keychainAccount) {
+                    reply(saved)
+                    return
+                }
             }
         }
-        let retry = kind == .password && attempt > 1
-        prompt = PendingPrompt(kind: kind, text: req.prompt, isRetry: retry) { [weak self] value, save in
+        ask(req, kind, asking, retry: kind == .password && attempt > 1, problem: nil, reply: reply)
+    }
+
+    /// Hasło z menedżera haseł albo powód, dla którego go nie ma. (nil, nil) = logowanie w międzyczasie zakończono.
+    func fetch(_ ref: PasswordRef, done: @escaping @MainActor (String?, String?) -> Void) {
+        let started = run
+        waiting = ManagedPasswords.waiting(ref)
+        Task {
+            let r = await ManagedPasswords.read(ref) { [weak self] wrong, answer in
+                guard let self, self.run == started else { answer(nil); return }   // kartę zamknięto, zanim padło pytanie
+                self.waiting = nil
+                self.prompt = ManagedPasswords.prompt(ref.kind, wrong: wrong) { value in
+                    self.prompt = nil
+                    self.waiting = value == nil ? nil : ManagedPasswords.waiting(ref)
+                    answer(value)
+                }
+                AppModel.shared.reveal(self)
+            }
+            guard run == started else { done(nil, nil); return }
+            waiting = nil
+            switch r {
+            case .success(let p): done(p, nil)
+            case .failure(let f): done(nil, ManagedPasswords.describe(f))
+            }
+        }
+    }
+
+    private func ask(_ req: Askpass.Request, _ kind: Askpass.Kind, _ asking: Server?, retry: Bool, problem: String?, reply: @escaping (String?) -> Void) {
+        prompt = PendingPrompt(kind: kind, text: req.prompt, isRetry: retry, problem: problem) { [weak self] value, save in
             reply(value)
             guard let self else { return }
             self.prompt = nil

@@ -100,7 +100,9 @@ struct ServerDetail: View {
                 if !server.domain.isEmpty { row(L("f.domain"), server.domain) }
             }
             if !server.privateKeyPath.isEmpty { row(L("f.key"), server.privateKeyPath) }
-            if hasPassword {
+            if let ref = PasswordRef(model.resolved(server).passwordRef) {
+                row(L("detail.password"), String(format: L("detail.password.manager"), ref.kind.displayName))
+            } else if hasPassword {
                 LabeledContent(L("detail.password")) {
                     Text(L(model.profile(for: server) == nil ? "detail.password.saved" : "detail.password.profile"))
                     Button(L("detail.password.forget")) {

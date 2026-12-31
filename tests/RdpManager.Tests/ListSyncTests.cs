@@ -13,15 +13,7 @@ namespace RdpManager.Tests
     /// <summary>Przypadki z tests/shared/sync-cases.json; te same sprawdza Mac (ListSyncTests.swift).</summary>
     public class ListSyncTests
     {
-        private static string CasesPath()
-        {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            {
-                string p = Path.Combine(dir.FullName, "tests", "shared", "sync-cases.json");
-                if (File.Exists(p)) return p;
-            }
-            return Path.Combine(Environment.GetEnvironmentVariable("WAYPOINT_REPO") ?? "", "tests", "shared", "sync-cases.json");
-        }
+        private static string CasesPath() => SharedFile.Path("sync-cases.json");
 
         private static JsonArray Cases() => (JsonArray)JsonNode.Parse(File.ReadAllText(CasesPath()));
         public static IEnumerable<object[]> Names() => Cases().Select(c => new object[] { (string)c["name"] });
