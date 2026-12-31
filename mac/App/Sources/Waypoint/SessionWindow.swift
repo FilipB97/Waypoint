@@ -38,7 +38,7 @@ final class SessionWindowController: NSWindowController, NSWindowDelegate {
     func reattach() {
         reattaching = true
         AppModel.shared.add(tab)
-        NSApp.windows.first { $0.isVisible && AppModel.isMainWindow($0) && $0 !== window }?.makeKeyAndOrderFront(nil)
+        AppModel.shared.showMainWindow()
         close()
     }
 
@@ -57,7 +57,7 @@ final class SessionWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        if !reattaching { tab.close() }
+        if !reattaching { AppModel.shared.end(tab) }
         Self.open.removeAll { $0 === self }
     }
 }

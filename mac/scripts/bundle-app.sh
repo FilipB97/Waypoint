@@ -20,15 +20,22 @@ APP="$DIST/Waypoint.app"
 
 # Każda architektura osobno, potem lipo. `--arch arm64 --arch x86_64` naraz przełącza SwiftPM na
 # system budowania Xcode, który nie obsługuje wtyczki budowania z pakietu SwiftTerm.
+# Każdy plik dostaje prawdziwą wersję SDK: SwiftPM z Xcode 27 wpisuje tam minimalny system (14.0),
+# a macOS włącza wtedy stary wygląd okien zamiast obecnego (Liquid Glass od macOS 26).
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+THIN="$(mktemp -d)"
 BINS=()
 for TRIPLE in arm64-apple-macosx14.0 x86_64-apple-macosx14.0; do
     swift build --package-path "$MAC_DIR/App" -c release --triple "$TRIPLE"
-    BINS+=("$(swift build --package-path "$MAC_DIR/App" -c release --triple "$TRIPLE" --show-bin-path)/Waypoint")
+    BIN="$(swift build --package-path "$MAC_DIR/App" -c release --triple "$TRIPLE" --show-bin-path)/Waypoint"
+    vtool -set-build-version macos 14.0 "$SDK_VERSION" -replace -output "$THIN/$TRIPLE" "$BIN"
+    BINS+=("$THIN/$TRIPLE")
 done
 
 rm -rf "$DIST"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/Waypoint"
+rm -rf "$THIN"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

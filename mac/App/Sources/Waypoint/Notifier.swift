@@ -27,7 +27,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Czy użytkownik widzi tę kartę (aplikacja na wierzchu i karta aktywna).
     static func isVisible(_ sessionID: UUID?) -> Bool {
-        NSApp.isActive && (sessionID == nil || AppModel.shared.activeSessionID == sessionID)
+        NSApp.isActive && AppModel.mainWindow?.isVisible == true && (sessionID == nil || AppModel.shared.activeSessionID == sessionID)
     }
 
     func post(_ title: String, _ body: String, session: UUID?) {
@@ -56,7 +56,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let id = (response.notification.request.content.userInfo[Self.sessionKey] as? String).flatMap(UUID.init(uuidString:))
         DispatchQueue.main.async {
-            NSApp.activate(ignoringOtherApps: true)
+            if let wc = SessionWindowController.open.first(where: { $0.tab.id == id }) {   // karta w osobnym oknie
+                NSApp.activate(ignoringOtherApps: true)
+                wc.window?.makeKeyAndOrderFront(nil)
+                completionHandler()
+                return
+            }
+            AppModel.shared.showMainWindow()
             if let id, AppModel.shared.sessions.contains(where: { $0.id == id }) { AppModel.shared.activeSessionID = id }
             completionHandler()
         }

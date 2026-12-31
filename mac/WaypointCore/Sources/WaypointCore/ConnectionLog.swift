@@ -41,6 +41,56 @@ public enum ConnectionLog {
         return String(decoding: d, as: UTF8.self).split(whereSeparator: \.isNewline).map(String.init)
     }
 
+    /// Jedno połączenie z dziennika. `end` = nil, gdy trwa albo gdy końca nie da się przypisać na pewno.
+    public struct Visit: Equatable, Sendable {
+        public var start: Date
+        public var end: Date?
+        public var failed: Bool
+
+        public init(start: Date, end: Date?, failed: Bool) {
+            (self.start, self.end, self.failed) = (start, end, failed)
+        }
+    }
+
+    /// Ostatnie połączenia serwera (po nazwie i adresie, jak w dzienniku), od najnowszego.
+    /// `stillOpen` = ile połączeń z nim trwa teraz. Dziennik nie mówi, którego połączenia dotyczy koniec,
+    /// więc dostaje go tylko połączenie, które w tym czasie było jedyne.
+    public static func recent(_ lines: [String], server: Server, limit: Int, stillOpen: Int = 0) -> [Visit] {
+        let events = events(lines, of: server)
+        var visits: [Visit] = []
+        var open = stillOpen                       // ile połączeń trwało tuż po zdarzeniu (idąc wstecz)
+        var end: (date: Date, failed: Bool)?       // koniec zaraz po zdarzeniu, po którym nic już nie trwało
+        for i in events.indices.reversed() where visits.count < limit {
+            let e = events[i]
+            if e.name == "CONNECTED" {
+                let alone = i == 0 || events[i - 1].name != "CONNECTED"
+                visits.append(Visit(start: e.date, end: alone ? end?.date : nil, failed: alone && end?.failed == true))
+                end = nil
+                open = max(0, open - 1)
+            } else {
+                end = open == 0 ? (e.date, e.name == "FAILED") : nil
+                open += 1
+            }
+        }
+        return visits
+    }
+
+    private static func events(_ lines: [String], of server: Server) -> [(date: Date, name: String)] {
+        let target = "\(sanitize(server.name)) (\(sanitize(server.host)):\(server.port)) user="
+        var open = 0
+        return lines.compactMap { line in
+            guard line.contains(target), let ts = parseTimestamp(line.prefix(19)) else { return nil }
+            let rest = line.dropFirst(19).drop(while: { $0 == " " })
+            let name = String(rest.prefix(while: { $0 != " " }))
+            guard ["CONNECTED", "DISCONNECTED", "FAILED"].contains(name),
+                  rest.dropFirst(name.count).drop(while: { $0 == " " }).hasPrefix(target) else { return nil }
+            // Koniec bez początku (np. kolejna próba po złym haśle w RDP) nie kończy żadnego połączenia.
+            if name != "CONNECTED" && open == 0 { return nil }
+            open += name == "CONNECTED" ? 1 : -1
+            return (ts, name)
+        }
+    }
+
     static func timestamp(_ d: Date) -> String {
         let c = Calendar(identifier: .gregorian).dateComponents(in: .current, from: d)
         return String(format: "%04d-%02d-%02d %02d:%02d:%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0,

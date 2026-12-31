@@ -100,10 +100,10 @@ public final class FtpClient: RemoteFS, @unchecked Sendable {
         _ = wp_set_long(h, CURLOPT_FTP_USE_EPSV, 1)
         _ = wp_set_long(h, CURLOPT_NOSIGNAL, 1)
         switch encryption {
-        case .explicitTLS: _ = wp_set_long(h, CURLOPT_USE_SSL, Int(CURLUSESSL_ALL.rawValue))
+        case .explicitTLS: _ = wp_set_long(h, CURLOPT_USE_SSL, WP_USESSL_ALL)
         case .implicitTLS: break   // ftps:// — TLS od pierwszego bajtu
-        case .none: _ = wp_set_long(h, CURLOPT_USE_SSL, Int(CURLUSESSL_NONE.rawValue))
-        case .auto: _ = wp_set_long(h, CURLOPT_USE_SSL, Int(CURLUSESSL_TRY.rawValue))
+        case .none: _ = wp_set_long(h, CURLOPT_USE_SSL, WP_USESSL_NONE)
+        case .auto: _ = wp_set_long(h, CURLOPT_USE_SSL, WP_USESSL_TRY)
         }
         if encryption != .none {
             // TLS 1.2: serwery FTPS wymagające wznowienia sesji TLS na kanale danych (vsftpd, proftpd)

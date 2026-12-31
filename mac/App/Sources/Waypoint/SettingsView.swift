@@ -88,11 +88,12 @@ private struct GeneralSettings: View {
             Section(L("set.app")) {
                 Toggle(L("set.updates"), isOn: $model.settings.checkUpdates)
                 LabeledContent(L("set.version"), value: AppModel.currentVersion)
-                Button(L("upd.menu")) { model.checkForUpdates(manual: true) }
+                Button(L("upd.menu")) { model.inMainWindow { model.checkForUpdates(manual: true) } }
             }
             Section {
                 Toggle(L("set.notify"), isOn: $model.settings.notificationsEnabled)
                 Toggle(L("set.spotlight"), isOn: $model.settings.spotlightEnabled)
+                Toggle(L("set.menubar"), isOn: $model.settings.menuBarEnabled)
             } header: {
                 Text(L("set.system"))
             } footer: {

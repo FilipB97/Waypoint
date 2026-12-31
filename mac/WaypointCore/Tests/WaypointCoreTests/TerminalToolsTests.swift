@@ -79,6 +79,14 @@ import Testing
 }
 
 @Suite struct QuickConnectTests {
+    /// W szybkim łączeniu adres idzie na górę wyników, a zwykły tekst („prod") najpierw szuka serwera.
+    @Test func wygladaJakAdres() {
+        for a in ["root@web01", "10.0.0.5", "web01:3389", "db.example.com", "CORP\\jan@pc", "[::1]"] {
+            #expect(QuickConnect.looksLikeAddress(a), "\(a)")
+        }
+        for t in ["prod", "", "  ", "baza danych", "web-01"] { #expect(!QuickConnect.looksLikeAddress(t), "\(t)") }
+    }
+
     @Test(arguments: [
         ("10.0.0.5", "10.0.0.5", 3389, "", ""), ("10.0.0.5:3390", "10.0.0.5", 3390, "", ""),
         ("adam@srv1", "srv1", 3389, "adam", ""), ("adam@srv1:3390", "srv1", 3390, "adam", ""),

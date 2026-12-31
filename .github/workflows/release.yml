@@ -231,7 +231,7 @@ jobs:
   # utworzeniu wydania — nieudana budowa Maca nie blokuje wydania Windows.
   mac:
     needs: release
-    runs-on: macos-15
+    runs-on: macos-26   # Xcode 26+: dopiero z tym SDK macOS daje aplikacji obecny wygląd (szkło)
     steps:
       - name: Checkout
         uses: actions/checkout@v7

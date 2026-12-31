@@ -48,6 +48,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var notificationsEnabled: Bool = true
     /// Serwery w wynikach Spotlight (wybranie = połączenie).
     public var spotlightEnabled: Bool = true
+    /// Ikona na pasku menu z połączonymi i przypiętymi serwerami; z nią aplikacja działa po zamknięciu okna.
+    public var menuBarEnabled: Bool = true
 
     public init() {}
 
@@ -65,6 +67,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         case rdpOptionAsAlt = "MacRdpOptionAsAlt"
         case rdpRightCommandAltGr = "MacRdpRightCommandAltGr"
         case notificationsEnabled = "MacNotifications", spotlightEnabled = "MacSpotlight"
+        case menuBarEnabled = "MacMenuBar"
     }
 
     public init(from decoder: Decoder) throws {
@@ -96,6 +99,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         rdpRightCommandAltGr = (try? c.decode(Bool.self, forKey: .rdpRightCommandAltGr)) ?? true
         notificationsEnabled = (try? c.decode(Bool.self, forKey: .notificationsEnabled)) ?? true
         spotlightEnabled = (try? c.decode(Bool.self, forKey: .spotlightEnabled)) ?? true
+        menuBarEnabled = (try? c.decode(Bool.self, forKey: .menuBarEnabled)) ?? true
     }
 
     /// Zakresy jak w Windows: interwał sondy 5–3600 s, limit czasu 1–60 s.

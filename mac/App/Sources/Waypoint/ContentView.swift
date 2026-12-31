@@ -15,7 +15,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 if !model.sessions.isEmpty { SessionTabBar() }
                 if let session = model.activeSession {
-                    SessionContent(tab: session).id(session.id)
+                    SessionContent(tab: session).id(session.id).toolbar { sessionToolbar(session) }
                 } else if let s = model.selected {
                     ServerDetail(server: s)
                 } else {
@@ -28,9 +28,14 @@ struct ContentView: View {
         .onOpenURL { model.openLink($0) }
         .onContinueUserActivity(CSSearchableItemActionType) { model.openSpotlight($0) }
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-        // Klik w serwer na liście pokazuje jego szczegóły (karty zostają na pasku i działają dalej).
+        // Klik w inny serwer na liście pokazuje jego szczegóły (karty zostają na pasku i działają dalej),
+        // a zmiana karty zaznacza na liście jej serwer.
         .onChange(of: model.selection) { _, new in
-            if new != nil { model.activeSessionID = nil }
+            if new != nil, new != model.activeSession?.server.id { model.activeSessionID = nil }
+        }
+        .onChange(of: model.activeSessionID) {
+            guard let tab = model.activeSession else { return }
+            model.selection = model.servers.first { $0.id == tab.server.id }?.id
         }
         .sheet(item: $model.editing) { s in
             ServerEditor(server: s, isNew: model.editingIsNew)
@@ -42,6 +47,13 @@ struct ContentView: View {
         .sheet(isPresented: $model.generatorOpen) { PasswordGeneratorView() }
         .sheet(item: $model.connectAsTarget) { s in
             ConnectAsView(server: s, login: model.resolved(s).loginText)
+        }
+        .confirmationDialog(L("del.title"), isPresented: Binding(get: { model.pendingDelete != nil },
+                                                                 set: { if !$0 { model.pendingDelete = nil } }),
+                            presenting: model.pendingDelete) { s in
+            Button(L("del.confirm"), role: .destructive) { model.delete(s) }
+        } message: { s in
+            Text(String(format: L("del.msg"), s.displayName))
         }
         .alert(model.alert?.title ?? "", isPresented: Binding(get: { model.alert != nil },
                                                                set: { if !$0 { model.alert = nil } }),
@@ -68,6 +80,23 @@ struct ContentView: View {
                         try? await Task.sleep(for: .seconds(3))
                         withAnimation { model.toast = nil }
                     }
+            }
+        }
+    }
+}
+
+extension ContentView {
+    /// Z otwartej karty: pliki tego serwera i powrót do jego szczegółów (karta zostaje na pasku).
+    @ToolbarContentBuilder
+    fileprivate func sessionToolbar(_ tab: SessionTab) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            if tab.server.proto == .ssh && tab.files == nil {
+                Button { model.openFiles(tab.server) } label: { Label(L("act.files"), systemImage: "folder") }
+                    .help(L("act.files"))
+            }
+            if model.servers.contains(where: { $0.id == tab.server.id }) {
+                Button { model.showDetails(tab.server) } label: { Label(L("act.details"), systemImage: "info.circle") }
+                    .help(L("act.details"))
             }
         }
     }

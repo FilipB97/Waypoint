@@ -22,6 +22,9 @@ mac/scripts/bundle-app.sh                      # Waypoint.app (wymaga Xcode albo
 open mac/dist/Waypoint.app
 ```
 
+Xcode 27 wymaga jednorazowo `xcodebuild -downloadComponent MetalToolchain` (shader w SwiftTerm).
+Obecny wygląd okien (Liquid Glass) daje dopiero budowa z SDK macOS 26 lub nowszym.
+
 CI (`.github/workflows/mac.yml`) uruchamia się przy zmianach w `mac/`: testy logiki na Linuksie
 i macOS, potem budowa `.app`. Gotowa paczka jest w artefakcie **Waypoint-mac** przebiegu.
 
@@ -29,7 +32,7 @@ i macOS, potem budowa `.app`. Gotowa paczka jest w artefakcie **Waypoint-mac** p
 notaryzacji, więc Gatekeeper ją blokuje. Prawy klik na `Waypoint.app` → **Otwórz** → Otwórz
 (albo `xattr -dr com.apple.quarantine Waypoint.app`).
 
-**Ustawienia** (⌘, albo zębatka na pasku nad listą): karty Ogólne, Pulpit zdalny (rozdzielczość,
+**Ustawienia** (⌘,): karty Ogólne, Pulpit zdalny (rozdzielczość,
 skalowanie), Start („Połącz na starcie" — serwery łączone po uruchomieniu, w kolejności; też w menu
 serwera na liście) i Hasła.
 
@@ -80,16 +83,16 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 |---|---|---|
 | Zapis przez sudo w edytorze | ✅ | ✅ |
 | Snippety komend (zmienne serwera, ten sam `snippets.json`) | Ctrl+Shift+K, Ctrl+Shift+1…9 | ⇧⌘K, ⌥⌘1…9 (⇧⌘3/4/5 to zrzuty ekranu w macOS) |
-| Paleta poleceń | Ctrl+P | ⌘K |
+| Paleta poleceń i szybkie łączenie | Ctrl+P | ⌘K (jedno pole w stylu Spotlight) |
 | Szybkie połączenie (`user@host:port`, `DOMENA\user@host`) | ✅ | w palecie (⇧⌘N) |
 | Szukanie w terminalu, rozmiar czcionki | ✅ | ⌘F, ⌘+ / ⌘− / ⌘0 |
 | Duplikowanie i przestawianie kart | ✅ | ✅ (menu karty, przeciąganie) |
 | Kropki osiągalności + opóźnienie (sonda TCP w tle) | ✅ | ✅ (Ustawienia ⌘,) |
 | Zwijanie grup, zmiana nazwy grupy, przenoszenie do grupy | ✅ | ✅ (menu nagłówka i serwera) |
 | Kolejność serwerów przeciąganiem | ✅ | ✅ (w obrębie sekcji) |
-| Pulpit: liczniki, ostatnio używane, szybkie połączenie, aktywność | ✅ | ✅ (⇧⌘D, ikona domku) |
+| Pulpit: liczniki, ostatnio używane, szybkie połączenie, aktywność | ✅ | ✅ (⇧⌘D, menu Przejdź) |
 | Dziennik połączeń (`connections.log`, ten sam format) | ✅ | ✅ |
-| Profile poświadczeń (ten sam `credprofiles.json`, hasło w Pęku kluczy) | ✅ | ✅ (ikona klucza na pasku, Narzędzia → Profile poświadczeń, edytor serwera) |
+| Profile poświadczeń (ten sam `credprofiles.json`, hasło w Pęku kluczy) | ✅ | ✅ (Narzędzia → Profile poświadczeń, edytor serwera) |
 | Hasło serwera w edytorze | ✅ | ✅ (Pęk kluczy) |
 | RDP w karcie | mstscax | FreeRDP (albo Microsoft Windows App — wybór w edycji serwera) |
 | „Połącz jako…" | ✅ | ✅ |
@@ -126,7 +129,7 @@ poprzednia/następna.
 ## Lista serwerów i pulpit
 
 Osiągalność: co `ReachabilityIntervalSec` (5–3600 s, domyślnie 30) nieblokujące TCP connect do
-host:port każdego serwera (najwyżej 32 naraz, limit czasu 1–60 s) — kropka na awatarze i, po
+host:port każdego serwera (najwyżej 32 naraz, limit czasu 1–60 s) — na liście napis „offline" i, po
 włączeniu, opóźnienie w ms. Serwery COM/WWW/REST są pomijane, jak w Windows. Grupy zwija się
 strzałką nagłówka (stan zapamiętany), menu nagłówka zmienia nazwę grupy we wszystkich jej
 serwerach, menu serwera przenosi go do innej grupy. Kolejność zmienia się przeciąganiem w obrębie
@@ -134,6 +137,15 @@ sekcji. Pulpit (bez zaznaczonego serwera, ⇧⌘D) pokazuje liczniki, ostatnio u
 pole szybkiego połączenia i aktywność z `connections.log` (ten sam format linii co w Windows,
 tylko metadane — bez haseł; wyłączalny w Ustawieniach). Ustawienia zapisują się w `settings.json`
 pod tymi samymi nazwami pól co w Windows.
+
+Szczegóły zaznaczonego serwera: „Połącz", „Pliki", „Edytuj" i „Więcej" (to samo menu co na liście,
+`ServerMenu`) są na pasku okna. „Ostatnie połączenia" pochodzą z `connections.log`; czas trwania jest
+tylko tam, gdzie koniec da się przypisać jednoznacznie (`ConnectionLog.recent`).
+
+**Ikona na pasku menu** (`MenuBarMenu`, wyłączana w Ustawieniach → Ogólne): połączone i przypięte serwery
+(bez przypiętych — ostatnio używane), szybkie łączenie i otwarcie okna. Z ikoną zamknięcie okna nie kończy
+aplikacji ani połączeń; kończy ją ⌘Q. Okno główne pokazuje zawsze `AppModel.showMainWindow` — macOS po
+zakończeniu z paska „przywraca" stan bez okien, więc start sam je otwiera.
 
 ## Telnet, port szeregowy, VNC, WWW
 

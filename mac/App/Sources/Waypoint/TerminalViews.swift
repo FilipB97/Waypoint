@@ -2,22 +2,41 @@ import AppKit
 import SwiftUI
 import WaypointCore
 
-/// Pasek kart sesji nad terminalem.
+/// Pasek kart sesji w stylu kart okien macOS: karty równej szerokości we wspólnej kapsule,
+/// a gdy się nie mieszczą — przewijane.
 struct SessionTabBar: View {
     @Environment(AppModel.self) private var model
+    @State private var visibleTab: SessionTab.ID?
+    private static let minTabWidth: CGFloat = 130
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(Array(model.sessions.enumerated()), id: \.element.id) { index, s in
-                    SessionTabView(session: s, index: index, active: model.activeSessionID == s.id)
+        HStack(spacing: 8) {
+            GeometryReader { geo in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 2) {
+                        ForEach(Array(model.sessions.enumerated()), id: \.element.id) { index, s in
+                            SessionTabView(session: s, index: index, active: model.activeSessionID == s.id)
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .frame(width: max(geo.size.width, CGFloat(model.sessions.count) * Self.minTabWidth))
                 }
+                // Aktywna karta zawsze w widoku, gdy karty się nie mieszczą.
+                .scrollPosition(id: $visibleTab, anchor: .center)
+                .onChange(of: model.activeSessionID, initial: true) { _, id in visibleTab = id }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
+            .clipShape(Capsule())
+            .padding(2)
+            .background(.quaternary.opacity(0.6), in: Capsule())
+            Button { model.openPalette() } label: { Label(L("tab.new"), systemImage: "plus") }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help(L("tab.new") + " (⌘K)")
         }
+        .frame(height: 30)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
     }
 }
 
@@ -30,32 +49,33 @@ private struct SessionTabView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(session.isRunning ? Color.green : Color.secondary)
-                .frame(width: 7, height: 7)
-            Image(systemName: session.systemImage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(session.title)
-                .lineLimit(1)
-                .frame(maxWidth: 180, alignment: .leading)
-            Button { model.close(session) } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+            // Po najechaniu ikona ustępuje przyciskowi zamykania. Zerwane połączenie: inny symbol
+            // i tekst w podpowiedzi, nie sam kolor.
+            ZStack {
+                Image(systemName: session.isDisconnected ? "bolt.slash" : session.systemImage).opacity(hover ? 0 : 1)
+                Button { model.close(session) } label: {
+                    Image(systemName: "xmark").font(.caption.bold()).frame(width: 18, height: 18).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .opacity(hover ? 1 : 0)
+                .help(L("tab.close") + " (⌘W)")
             }
-            .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .opacity(hover || active ? 1 : 0)
-            .help(L("tab.close"))
+            Text(session.title).fontWeight(active ? .semibold : .regular).lineLimit(1)
         }
-        .font(.callout)
+        .foregroundStyle(active ? .primary : .secondary)
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 6)
-            .fill(active ? Color.accentColor.opacity(0.18) : (hover ? Color.primary.opacity(0.06) : .clear)))
-        .contentShape(Rectangle())
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(TabBackground(active: active, hover: hover))
+        .contentShape(Capsule())
         .onTapGesture { model.activeSessionID = session.id }
         .onHover { hover = $0 }
-        .help(index < 9 ? "\(session.server.host)  ⌘\(index + 1)" : session.server.host)
+        .help(helpText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(session.title)
+        .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.activeSessionID = session.id }
+        .accessibilityAction(named: L("tab.close")) { model.close(session) }
         .contextMenu {
             Button(L("tab.reconnect")) { session.reconnect() }.disabled(session.isRunning)
             Button(L("tab.duplicate")) { model.duplicate(session) }
@@ -70,6 +90,37 @@ private struct SessionTabView: View {
             model.moveTab(id, before: session.id)
             return true
         }
+    }
+
+    private var helpText: String {
+        let shortcut = index < 9 ? "  ⌘\(index + 1)" : ""
+        return session.server.loginAddress + shortcut + (session.isDisconnected ? "\n" + L("tab.disconnected") : "")
+    }
+}
+
+/// Aktywna karta „uniesiona" nad pasek: szkło w macOS 26, wcześniej zwykłe tło z cieniem.
+private struct TabBackground: ViewModifier {
+    let active: Bool
+    let hover: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            #if compiler(>=6.2)   // glassEffect jest w SDK od Xcode 26
+            if #available(macOS 26, *) {
+                content.glassEffect(.regular, in: .capsule)
+            } else {
+                raised(content)
+            }
+            #else
+            raised(content)
+            #endif
+        } else {
+            content.background(hover ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: Capsule())
+        }
+    }
+
+    private func raised(_ content: Content) -> some View {
+        content.background(Capsule().fill(Color(nsColor: .controlBackgroundColor)).shadow(color: .black.opacity(0.2), radius: 1, y: 0.5))
     }
 }
 
