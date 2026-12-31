@@ -233,6 +233,7 @@ namespace RdpManager.Controllers
             // Zwinięta grupa pokazuje aktywną kartę — po zmianie aktywnej trzeba przebudować pasek.
             if (_owner._tabs.HasCollapsedGroups) _owner.RebuildTabStrip();
             _owner.RefreshTabStyles();
+            _owner._tabs.ScrollToActive();
             _owner.UpdateActiveRows();
             LoadToolbar(session);
             UpdateToolbarEnabled();
@@ -1174,7 +1175,7 @@ namespace RdpManager.Controllers
             string sizeTip = L(_owner._settings.VncActualSize ? "S.vnc.fit" : "S.vnc.actual");
             _owner.VncSizeBtn.ToolTip = sizeTip;
             System.Windows.Automation.AutomationProperties.SetName(_owner.VncSizeBtn, sizeTip);
-            _owner.VncSizeIcon.Foreground = _owner.Res(_owner._settings.VncActualSize ? "Accent" : "TextSec");
+            _owner._tabs.RefreshTitleIcons();
         }
 
         internal void UpdateToolbarEnabled()

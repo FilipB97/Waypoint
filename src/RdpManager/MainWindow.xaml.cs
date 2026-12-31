@@ -153,6 +153,7 @@ namespace RdpManager
             // Karty i akcje skalują się z interfejsem, przyciski systemowe nie.
             TabStripHost.LayoutTransform = SessionActions.LayoutTransform = RootScale;
             Sidebar.SizeChanged += (_, __) => UpdateTitleBarLayout();
+            TabScroller.SizeChanged += (_, __) => _tabs.ScrollToActive();   // węższe okno albo nowe przyciski akcji
             // Pasek tytułu WPF-UI pokazuje na prawy klik menu systemowe okna, także nad kartą. Przejmujemy klik,
             // ale „obsłużony" blokuje też menu kontekstowe WPF, więc menu karty otwieramy sami.
             TabStripHost.MouseRightButtonUp += OpenTitleBarMenu;

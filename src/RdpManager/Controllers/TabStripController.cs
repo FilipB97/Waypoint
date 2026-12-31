@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using RdpManager.Core;
 using RdpManager.Models;
 
@@ -493,16 +494,31 @@ namespace RdpManager.Controllers
             var m = Metrics();
             _owner.UpdateTitleBarLayout();
             foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
-            {
                 b.Width = b.Height = m.ButtonSize;
-                // Kolor z kodu: w treści paska tytułu WPF-UI kolory ikon podane w XAML przez DynamicResource nie
-                // działają (ikony były czarne). Zmiana motywu przebudowuje pasek, więc trafia tu ponownie.
-                if (b.Content is Wpf.Ui.Controls.SymbolIcon icon && icon != _owner.VncSizeIcon)
-                    icon.Foreground = _owner.Res(b == _owner.DisconnectBtn ? "Danger" : "TextSec");
-            }
+            RefreshTitleIcons();
             foreach (var s in _owner._sessions)
                 if (s.TabButton is Border tab) ApplyTabShape(tab, m);
         }
+
+        /// <summary>
+        /// Koloruje ikony w pasku tytułu. Glif w SymbolIcon dziedziczy kolor po ikonie, a w treści paska tytułu nie
+        /// dostaje koloru ustawionego przed pierwszym narysowaniem i zostaje czarny. Dlatego dopiero po układzie
+        /// i przez ClearValue: ponowne wpisanie tej samej wartości nie wywołałoby dziedziczenia.
+        /// </summary>
+        internal void RefreshTitleIcons() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
+            {
+                if (!b.IsVisible || !(b.Content is Wpf.Ui.Controls.SymbolIcon icon)) continue;
+                icon.ClearValue(Wpf.Ui.Controls.IconElement.ForegroundProperty);
+                icon.Foreground = _owner.Res(b == _owner.DisconnectBtn ? "Danger"
+                    : b == _owner.VncSizeBtn && _owner._settings.VncActualSize ? "Accent" : "TextSec");
+            }
+        }));
+
+        /// <summary>Przewija pasek tak, żeby aktywna karta była widoczna w całości.</summary>
+        internal void ScrollToActive() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,
+            new Action(() => (_owner._active?.TabButton as FrameworkElement)?.BringIntoView()));
 
         private void ShowTabDropIndicator(Border tab, bool group, bool after)
         {

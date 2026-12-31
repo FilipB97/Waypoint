@@ -120,7 +120,7 @@ jobs:
             $p = Start-Process publish/Waypoint.exe -PassThru
             for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
             [W.Api]::MoveWindow($p.MainWindowHandle, 0, 0, 1020, 720, $true) | Out-Null
-            Start-Sleep 7
+            Start-Sleep 8
             if ($do) { & $do }
             Start-Sleep 2
             $p.Refresh()
