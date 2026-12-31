@@ -919,7 +919,7 @@ namespace RdpManager
 
         private DispatcherTimer _settingsSaveTimer;
 
-        private void QueueSettingsSave()
+        internal void QueueSettingsSave()
         {
             if (_settingsSaveTimer == null)
             {
@@ -1089,6 +1089,7 @@ namespace RdpManager
             foreach (var s in _sessions)
             {
                 if (s.IsTerm) { try { s.Term.DisposeTerminal(); } catch { } continue; }
+                if (s.IsGlass) { s.Glass.DisposeView(); continue; }
                 if (s.IsVnc) { var vc = s.Vnc.Client; s.Vnc.Client = null; try { vc?.Close(); } catch { } continue; }
                 try { s.Resizer?.Dispose(); } catch { }
                 RdpShutdown.Release(s.Rdp);
@@ -1201,6 +1202,7 @@ namespace RdpManager
             RemoteProtocol.Serial => 6,
             RemoteProtocol.Http => 7,
             RemoteProtocol.Rest => 8,
+            RemoteProtocol.Glass => 4,
             _ => 9
         };
 
@@ -1848,6 +1850,7 @@ namespace RdpManager
             RemoteProtocol.Sftp => "SFTP",
             RemoteProtocol.Ftp => "FTP",
             RemoteProtocol.Rest => "REST",
+            RemoteProtocol.Glass => "Glass",
             _ => p.ToString()
         };
 
@@ -1869,6 +1872,7 @@ namespace RdpManager
         {
             RemoteProtocol.Rdp => Wpf.Ui.Controls.SymbolRegular.Desktop24,
             RemoteProtocol.Vnc => Wpf.Ui.Controls.SymbolRegular.Desktop24,
+            RemoteProtocol.Glass => Wpf.Ui.Controls.SymbolRegular.Desktop24,
             RemoteProtocol.Ssh => Wpf.Ui.Controls.SymbolRegular.Keyboard24,
             RemoteProtocol.Telnet => Wpf.Ui.Controls.SymbolRegular.Keyboard24,
             RemoteProtocol.Serial => Wpf.Ui.Controls.SymbolRegular.Keyboard24,
@@ -1885,6 +1889,7 @@ namespace RdpManager
         {
             RemoteProtocol.Rdp => Res("ProtoRdp"),
             RemoteProtocol.Vnc => Res("ProtoRdp"),
+            RemoteProtocol.Glass => Res("ProtoRdp"),
             RemoteProtocol.Ssh => Res("ProtoSsh"),
             RemoteProtocol.Sftp => Res("ProtoSftp"),
             RemoteProtocol.Ftp => Res("ProtoSftp"),
@@ -1969,6 +1974,8 @@ namespace RdpManager
         private void PassBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) => _sm.PassBox_KeyDown(sender, e);
         private void Files_Click(object sender, RoutedEventArgs e) => _sm.Files_Click(sender, e);
         private void Disconnect_Click(object sender, RoutedEventArgs e) => _sm.Disconnect_Click(sender, e);
+        private void RemoteRefresh_Click(object sender, RoutedEventArgs e) => _sm.RemoteRefresh_Click(sender, e);
+        private void VncActualSize_Click(object sender, RoutedEventArgs e) => _sm.VncActualSize_Click(sender, e);
         private void SendCtrlAltDel_Click(object sender, RoutedEventArgs e) => _sm.SendCtrlAltDel_Click(sender, e);
         private void WinAuth_Changed(object sender, RoutedEventArgs e) => _sm.WinAuth_Changed(sender, e);
         internal void OpenServer(ServerInfo server, bool autoConnect = false, bool forceNew = false) => _sm.OpenServer(server, autoConnect, forceNew);

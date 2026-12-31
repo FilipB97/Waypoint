@@ -106,7 +106,7 @@ extension RemoteProtocol {
     /// Czy sonda TCP host:port ma sens: COM, WWW i REST (adres URL) — nie (jak w Windows).
     public var probeable: Bool {
         switch self {
-        case .serial, .http, .rest: return false
+        case .serial, .http, .rest, .glass: return false
         default: return true
         }
     }

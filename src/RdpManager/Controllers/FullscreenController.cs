@@ -342,6 +342,7 @@ namespace RdpManager.Controllers
 
         private void ExitFullscreen()
         {
+            _owner._active?.Glass?.LeaveFullscreen();   // strona Glass ma własny pełny ekran: oba mają się skończyć razem
             _fsCursorPoll.Stop();
             _fsBarDelay.Stop();
             _owner.RootScale.ScaleX = _owner.RootScale.ScaleY = _prevScale;

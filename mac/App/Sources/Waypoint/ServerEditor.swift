@@ -61,6 +61,8 @@ struct ServerEditor: View {
                         }
                     case .http?:
                         TextField(L("f.url"), text: $draft.host, prompt: Text("https://grafana.example.com"))
+                    case .glass?:
+                        TextField(L("f.url"), text: $draft.host, prompt: Text("https://mac-studio.tailnet.ts.net"))
                     case .rest?:
                         TextField(L("rest.baseurl"), text: $draft.host, prompt: Text("https://api.example.com"))
                     default:

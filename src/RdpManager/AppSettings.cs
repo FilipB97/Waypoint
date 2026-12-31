@@ -79,6 +79,9 @@ namespace RdpManager
         /// <summary>Pokazano już jednorazowe ostrzeżenie o braku szyfrowania: Telnet / VNC / zwykły FTP.</summary>
         public bool TelnetWarned { get; set; }
         public bool VncWarned { get; set; }
+
+        /// <summary>VNC piksel w piksel zamiast dopasowania do okna (przycisk przy karcie, wspólny dla sesji VNC).</summary>
+        public bool VncActualSize { get; set; }
         public bool FtpWarned { get; set; }
 
         /// <summary>Id serwerów w kolejności ostatnich połączeń (najnowsze pierwsze).</summary>

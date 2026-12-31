@@ -19,6 +19,7 @@ using System.Windows.Threading;
 using AxMSTSCLib;
 using MSTSCLib;
 using RdpManager.Core;
+using RdpManager.Core.Rfb;
 using RdpManager.Models;
 using RdpManager.ViewModels;
 
@@ -153,10 +154,19 @@ namespace RdpManager.Controllers
             }
             else if (server.Protocol == RemoteProtocol.Vnc)
             {
-                // VNC — widok WPF (protokół z RemoteViewing). Klienta podpinamy przy połączeniu.
+                // VNC — widok WPF (protokół w Core/Rfb). Klienta podpinamy przy połączeniu.
                 var vnc = new VncView();
                 _owner.SessionContainer.Children.Add(vnc);
                 session = new Session(server, vnc);
+                var vncSession = session;
+                vnc.DrawFailed += ex => SetSessionStatus(vncSession, string.Format(L("S.vnc.err.draw"), ex.Message), StatusKind.Error);
+            }
+            else if (server.Protocol == RemoteProtocol.Glass)
+            {
+                var glass = new GlassView();
+                _owner.SessionContainer.Children.Add(glass);
+                session = new Session(server, glass);
+                WireGlassEvents(session);
             }
             else
             {
@@ -198,6 +208,7 @@ namespace RdpManager.Controllers
             {
                 case RemoteProtocol.Telnet:
                 case RemoteProtocol.Serial:
+                case RemoteProtocol.Glass:
                     return true;   // logowanie (jeśli jest) dzieje się w terminalu
                 case RemoteProtocol.Ssh:
                 case RemoteProtocol.Sftp:
@@ -242,6 +253,11 @@ namespace RdpManager.Controllers
                 _owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
                 {
                     if (_owner._active == session && _owner.IsActive) session.Vnc.Focus();
+                }));
+            else if (session.IsGlass && session.Connected)
+                _owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    if (_owner._active == session && _owner.IsActive) session.Glass.FocusPage();
                 }));
         }
 
@@ -341,7 +357,7 @@ namespace RdpManager.Controllers
             {
                 Grid.SetColumn(s.View, 0);
                 if (s.Resizer != null) s.Resizer.FitToWindow = false;   // pojedynczy widok = natywna, ostra rozdzielczość
-                s.View.Visibility = (s == _owner._active && (s.Connected || s.IsTerm || s.IsFiles)) ? Visibility.Visible : Visibility.Collapsed;
+                s.View.Visibility = (s == _owner._active && (s.Connected || s.IsTerm || s.IsFiles || GlassLoading(s))) ? Visibility.Visible : Visibility.Collapsed;
             }
 
             if (!has)
@@ -351,7 +367,7 @@ namespace RdpManager.Controllers
             }
 
             // Nakładka nie dla terminali (HWND by ją zakrył) ani plików (panel ma własny pasek statusu).
-            if (_owner._active.Connected || _owner._active.IsTerm || _owner._active.IsFiles)
+            if (_owner._active.Connected || _owner._active.IsTerm || _owner._active.IsFiles || GlassLoading(_owner._active))
             {
                 _owner.SessionOverlay.Visibility = Visibility.Collapsed;
                 return;
@@ -377,6 +393,9 @@ namespace RdpManager.Controllers
                 : (_owner._active.StatusKind == StatusKind.Error ? L("S.st.disconnectedShort") : L("S.st.ready"));
             _owner.OverlayMsg.Text = connecting ? "" : _owner._active.Status;
         }
+
+        // WebView2 wczytuje stronę tylko jako widoczny element, więc pokazujemy go już w trakcie łączenia.
+        private static bool GlassLoading(Session s) => s.IsGlass && s.StatusKind == StatusKind.Connecting;
 
         internal void OverlayAction_Click(object sender, RoutedEventArgs e)
         {
@@ -468,6 +487,11 @@ namespace RdpManager.Controllers
                 session.Vnc.Client = null;
                 try { vc?.Close(); } catch { }
                 _owner.SessionContainer.Children.Remove(session.Vnc);
+            }
+            else if (session.IsGlass)
+            {
+                _owner.SessionContainer.Children.Remove(session.Glass);
+                session.Glass.DisposeView();
             }
             else if (session.IsFiles)
             {
@@ -586,6 +610,7 @@ namespace RdpManager.Controllers
             if (s.IsRest) return;   // REST: brak łączenia; wysyłka odbywa się w konsoli
             if (s.IsTerm) { ConnectTerm(s); return; }
             if (s.IsVnc) { ConnectVnc(s); return; }
+            if (s.IsGlass) { ConnectGlass(s); return; }
             if (s.IsFiles) { ConnectFiles(s); return; }
 
             try { s.Rdp.Disconnect(); } catch { /* nie połączona */ }
@@ -640,42 +665,46 @@ namespace RdpManager.Controllers
             MessageBox.Show(L("S.warn." + k), L("S.warn." + k + ".title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
-        // ---------- VNC (RemoteViewing) ----------
+        // ---------- VNC (Core/Rfb) ----------
 
-        /// <summary>Łączy sesję VNC: nowy VncClient, zdarzenia na wątek UI, handshake w tle (blokuje).</summary>
+        /// <summary>Łączy sesję VNC: nowy RfbClient, zdarzenia na wątek UI, handshake w tle (blokuje).</summary>
         private void ConnectVnc(Session s)
         {
             WarnUnencrypted(RemoteProtocol.Vnc);
             try
             {
-                var client = new RemoteViewing.Vnc.VncClient();
-                client.Connected += (o, e) => _owner.Dispatcher.BeginInvoke(new Action(() => { if (ReferenceEquals(s.Vnc?.Client, client)) OnVncConnected(s); }));
-                client.ConnectionFailed += (o, e) => _owner.Dispatcher.BeginInvoke(new Action(() => OnVncEnded(s, client)));
-                client.Closed += (o, e) => _owner.Dispatcher.BeginInvoke(new Action(() => OnVncEnded(s, client)));
+                var client = new RfbClient();
+                client.Closed += (o, error) => _owner.Dispatcher.BeginInvoke(new Action(() => OnVncEnded(s, client, error)));
+                client.StalledChanged += (o, stalled) => _owner.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!ReferenceEquals(s.Vnc.Client, client)) return;
+                    if (stalled) SetSessionStatus(s, L("S.vnc.stalled"), StatusKind.Error);
+                    else SetSessionStatus(s, L("S.connected"), StatusKind.Ok);
+                }));
+                try { s.Vnc.Client?.Close(); } catch { }
                 s.Vnc.Client = client;
+                s.Vnc.ShareClipboard = s.Server.RedirectClipboard;
+                s.Vnc.ActualSize = _owner._settings.VncActualSize;
                 s.LoggedIn = false;
-
-                char[] pw = (s.Password ?? "").ToCharArray();
-                var opts = new RemoteViewing.Vnc.VncClientConnectOptions { ShareDesktop = true, Password = pw };
-                opts.PasswordRequiredCallback = c => pw;   // gdy serwer poprosi — to samo hasło (puste => auth padnie)
 
                 _owner.SetTabStatus(s, SessionState.Connecting);
                 SetSessionStatus(s, string.Format(L("S.st.connecting"), s.Server.Host), StatusKind.Connecting);
                 if (s == _owner._active) UpdateCanvas();
 
-                string host = s.Server.Host;
+                string host = s.Server.Host, password = s.Password ?? "";
                 int port = s.Server.Port > 0 ? s.Server.Port : 5900;
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    try { client.Connect(host, port, opts); }
-                    catch (Exception ex)
+                    Exception error = null;
+                    try { client.Connect(host, port, password); }
+                    catch (Exception ex) { error = ex; }
+                    _owner.Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        _owner.Dispatcher.BeginInvoke(new Action(() =>
-                        {
-                            SetSessionStatus(s, string.Format(L("S.st.exception"), ex.Message), StatusKind.Error);
-                            OnVncEnded(s, client);
-                        }));
-                    }
+                        if (error != null) { OnVncEnded(s, client, error); return; }
+                        if (!ReferenceEquals(s.Vnc.Client, client)) { client.Close(); return; }   // karta zamknięta w trakcie łączenia
+                        OnVncConnected(s);
+                        client.Start();
+                    }));
                 });
             }
             catch (Exception ex)
@@ -692,21 +721,106 @@ namespace RdpManager.Controllers
             ConnectionLog.Append("CONNECTED", s.Server);
             _owner.SetTabStatus(s, SessionState.Connected);
             SetSessionStatus(s, L("S.connected"), StatusKind.Ok);
-            if (s == _owner._active) { UpdateToolbarMode(); UpdateCanvas(); try { s.Vnc.Focus(); } catch { } }
+            if (s == _owner._active) { UpdateToolbarMode(); UpdateCanvas(); try { s.Vnc.Activate(); } catch { } }
         }
 
-        // Failed i Closed mogą przyjść oba — strażnik po tożsamości klienta wykonuje obsługę raz.
-        private void OnVncEnded(Session s, RemoteViewing.Vnc.VncClient client)
+        // Strażnik po tożsamości klienta: spóźnione zdarzenie poprzedniego połączenia nie rusza nowego.
+        private void OnVncEnded(Session s, RfbClient client, Exception error)
         {
             if (s.Vnc == null || !ReferenceEquals(s.Vnc.Client, client)) return;
             s.Vnc.Client = null;
             bool was = s.Connected;
-            s.Connected = false;
+            // Odrzucone hasło: „Połącz ponownie" o nie zapyta, zamiast próbować w kółko tego samego.
+            s.MarkDisconnected(was, (error as RfbException)?.Error == RfbError.Auth);
             _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
-            ConnectionLog.Append(was ? "DISCONNECTED" : "FAILED", s.Server);
-            if (!s.Server.SavePassword) s.Password = "";
-            if (was) SetSessionStatus(s, string.Format(L("S.st.disconnected"), "VNC"), StatusKind.Error);
-            else if (s.StatusKind != StatusKind.Error) SetSessionStatus(s, L("S.st.disconnectedShort"), StatusKind.Error);
+            string reason = (error as RfbException)?.Error switch
+            {
+                RfbError.Auth => L("S.vnc.err.auth"),
+                RfbError.NoSupportedAuth => L("S.vnc.err.noauth"),
+                _ => error?.Message ?? "VNC"
+            };
+            SetSessionStatus(s, string.Format(L("S.st.disconnected"), reason), StatusKind.Error);
+            RefreshIfActive(s);
+        }
+
+        // Przyciski sesji VNC/Glass na pasku kart.
+        internal void RemoteRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            var s = _owner._active;
+            if (s == null) return;
+            if (s.IsVnc) { s.Vnc.Client?.Refresh(); s.Vnc.Focus(); }
+            else if (s.IsGlass) { s.Glass.Reload(); s.Glass.FocusPage(); }
+        }
+
+        internal void VncActualSize_Click(object sender, RoutedEventArgs e)
+        {
+            _owner._settings.VncActualSize = !_owner._settings.VncActualSize;
+            foreach (var s in _owner._sessions) if (s.IsVnc) s.Vnc.ActualSize = _owner._settings.VncActualSize;
+            _owner.QueueSettingsSave();
+            UpdateToolbarMode();
+            _owner._active?.Vnc?.Focus();
+        }
+
+        // ---------- Glass (strona zdalnego komputera w WebView2) ----------
+
+        private async void ConnectGlass(Session s)
+        {
+            if (!Core.GlassAddress.TryParse(s.Server.Host, out string address, out _)
+                || !Core.GlassAddress.TryBuildUrl(s.Server.Host, s.Password, out string url))
+            {
+                SetSessionStatus(s, string.Format(L("S.st.badurl"), s.Server.Host), StatusKind.Error);
+                RefreshIfActive(s);
+                return;
+            }
+            s.Connected = false;
+            _owner.SetTabStatus(s, SessionState.Connecting);
+            SetSessionStatus(s, string.Format(L("S.st.connecting"), s.Server.Name), StatusKind.Connecting);
+            RefreshIfActive(s);
+            await s.Glass.OpenAsync(address, url);
+        }
+
+        private void WireGlassEvents(Session s)
+        {
+            s.Glass.Opened += () =>
+            {
+                if (s.Connected || s.StatusKind != StatusKind.Connecting) return;   // kolejne strony tej samej sesji
+                s.MarkConnected();
+                _owner.RecordRecent(s.Server);
+                _owner.SetTabStatus(s, SessionState.Connected);
+                SetSessionStatus(s, L("S.connected"), StatusKind.Ok);
+                if (Core.GlassAddress.IsOneTime(s.Password))
+                {
+                    // Kod jednorazowy jest już zużyty; Glass trzyma teraz własną przepustkę w katalogu WebView2.
+                    s.Password = "";
+                    s.Server.SavePassword = false;
+                    CredentialStore.Delete(s.Server.CredTarget);
+                    _owner.PersistServers();
+                }
+                RefreshIfActive(s);
+                if (s == _owner._active) s.Glass.FocusPage();
+            };
+            s.Glass.Failed += reason =>
+            {
+                if (!_owner._sessions.Contains(s)) return;
+                bool was = s.Connected;
+                s.MarkDisconnected(was);
+                _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
+                SetSessionStatus(s, string.Format(L("S.st.disconnected"), reason), StatusKind.Error);
+                RefreshIfActive(s);
+            };
+            s.Glass.FullscreenChanged += on =>
+            {
+                if (s == _owner._active && on != _owner._isFullscreen) _owner._fs.ToggleFullscreen();
+            };
+        }
+
+        private void StopGlass(Session s)
+        {
+            s.Glass.Stop();
+            bool was = s.Connected;
+            s.MarkDisconnected(was);
+            _owner.SetTabStatus(s, SessionState.Disconnected);
+            SetSessionStatus(s, L("S.st.disconnectedShort"), StatusKind.Info);
             RefreshIfActive(s);
         }
 
@@ -722,6 +836,7 @@ namespace RdpManager.Controllers
             if (_owner._active.IsRest) return;   // REST: brak połączenia do zerwania
             if (_owner._active.IsTerm) { _owner._active.Term.Disconnect(); return; }
             if (_owner._active.IsVnc) { try { _owner._active.Vnc.Client?.Close(); } catch { } return; }
+            if (_owner._active.IsGlass) { StopGlass(_owner._active); return; }
             try { _owner._active.Rdp.Disconnect(); } catch (Exception ex) { SetSessionStatus(_owner._active, string.Format(L("S.st.disconnecting"), ex.Message), StatusKind.Error); }
         }
 
@@ -992,6 +1107,13 @@ namespace RdpManager.Controllers
 
             _owner.FilesBtn.Visibility = _owner._active.IsSsh ? Visibility.Visible : Visibility.Collapsed;   // SFTP tylko dla SSH
             _owner.CadBtn.Visibility = _owner._active.Server.Protocol == RemoteProtocol.Rdp ? Visibility.Visible : Visibility.Collapsed;   // Ctrl+Alt+Del tylko dla RDP
+            bool vncActive = _owner._active.IsVnc;
+            _owner.RemoteRefreshBtn.Visibility = vncActive || _owner._active.IsGlass ? Visibility.Visible : Visibility.Collapsed;
+            _owner.VncSizeBtn.Visibility = vncActive ? Visibility.Visible : Visibility.Collapsed;
+            string sizeTip = L(_owner._settings.VncActualSize ? "S.vnc.fit" : "S.vnc.actual");
+            _owner.VncSizeBtn.ToolTip = sizeTip;
+            System.Windows.Automation.AutomationProperties.SetName(_owner.VncSizeBtn, sizeTip);
+            _owner.VncSizeIcon.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, _owner._settings.VncActualSize ? "Accent" : "TextTer");
         }
 
         internal void UpdateToolbarEnabled()

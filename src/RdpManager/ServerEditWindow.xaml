@@ -58,6 +58,7 @@
                                     <ComboBoxItem Content="SFTP"/>
                                     <ComboBoxItem Content="FTP / FTPS"/>
                                     <ComboBoxItem Content="REST (HTTP)"/>
+                                    <ComboBoxItem Content="Glass"/>
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -157,6 +158,11 @@
                             </Grid>
                             <CheckBox x:Name="SavePassCheck" Margin="0,8,0,0">
                                 <TextBlock Text="{DynamicResource S.se.savepass}" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBlock x:Name="GlassHint" Style="{StaticResource SeSub}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Visibility="Collapsed" Text="{DynamicResource S.se.glass.hint}"/>
+                            <CheckBox x:Name="VncClipCheck" Margin="0,8,0,0" Visibility="Collapsed">
+                                <TextBlock Text="{DynamicResource S.se.vnc.clip}" TextWrapping="Wrap"/>
                             </CheckBox>
                             <StackPanel x:Name="KeyPathPanel" Visibility="Collapsed" Margin="0,12,0,0">
                                 <TextBlock Style="{StaticResource SeLbl}" Text="{DynamicResource S.se.keypath}"/>
