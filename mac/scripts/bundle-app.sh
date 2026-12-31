@@ -1,6 +1,6 @@
 #!/bin/bash
 # Składa Waypoint.app z pliku wykonywalnego SwiftPM: uniwersalny (arm64 + x86_64), Info.plist,
-# ikona z mac/Resources/AppIcon-1024.png i podpis ad-hoc. Wynik: mac/dist/Waypoint.app i Waypoint-mac.zip.
+# ikona z mac/Resources i podpis ad-hoc. Wynik: mac/dist/Waypoint.app i Waypoint-mac.zip.
 #
 # Użycie (na macOS z Xcode / Command Line Tools):   mac/scripts/bundle-app.sh
 # Zmienne: VERSION (np. 0.1.0), BUILD (numer kompilacji), WAYPOINT_SIGN_IDENTITY (podpis
@@ -50,6 +50,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
     <key>CFBundleVersion</key><string>${BUILD}</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleDevelopmentRegion</key><string>pl</string>
     <key>CFBundleLocalizations</key><array><string>pl</string><string>en</string></array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -75,7 +76,22 @@ mkdir -p "$APP/Contents/Resources/monaco"
 unzip -q "$REPO_DIR/src/RdpManager/Assets/monaco/monaco-0.52.2.zip" -d "$APP/Contents/Resources/monaco"
 cp "$REPO_DIR/src/RdpManager/Assets/editor/index.html" "$APP/Contents/Resources/monaco/index.html"
 
-# Ikona: zestaw rozmiarów z jednego PNG 1024 px (sips + iconutil są w każdym macOS).
+cp "$MAC_DIR/Resources/MenuBarIconTemplate.pdf" "$APP/Contents/Resources/"
+
+# Ikona warstwowa dla macOS 26+ (Assets.car). actool jest tylko w Xcode; z samymi Command Line Tools
+# aplikacja dostaje zwykłą ikonę AppIcon.icns.
+if xcrun --find actool >/dev/null 2>&1; then
+    ICON_OUT="$(mktemp -d)"
+    xcrun actool "$MAC_DIR/Resources/AppIcon.icon" --compile "$ICON_OUT" --app-icon AppIcon --platform macosx \
+        --minimum-deployment-target 14.0 --output-partial-info-plist "$ICON_OUT/icon.plist" --errors --warnings \
+        --output-format human-readable-text
+    cp "$ICON_OUT/Assets.car" "$APP/Contents/Resources/"
+    rm -rf "$ICON_OUT"
+else
+    echo "Brak actool (Xcode): aplikacja bez ikony warstwowej, tylko AppIcon.icns."
+fi
+
+# Ikona dla macOS 14 i 15: zestaw rozmiarów z jednego PNG 1024 px (sips + iconutil są w każdym macOS).
 ICON_SRC="$MAC_DIR/Resources/AppIcon-1024.png"
 ICONSET="$DIST/AppIcon.iconset"
 mkdir -p "$ICONSET"

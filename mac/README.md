@@ -12,7 +12,7 @@ z powrotem bez zmian.
 | `WaypointCore/` | logika: model serwera, magazyn, import, SSH/askpass, SFTP, FTP (libcurl), edytor, teksty pl/en | macOS **i Linux** (`swift test`) |
 | `App/` | interfejs SwiftUI, zależy od `WaypointCore` | tylko macOS |
 | `scripts/bundle-app.sh` | składa `dist/Waypoint.app` (uniwersalna, podpis ad-hoc) i `Waypoint-mac.zip` | macOS |
-| `Resources/` | ikona (`AppIcon.svg` → `AppIcon-1024.png`) | — |
+| `Resources/` | ikona warstwowa `AppIcon.icon` (macOS 26+), `AppIcon-1024.png` (macOS 14 i 15), znak na pasek menu; warstwy i obrazy buduje `scripts/make-logo.swift` z `logo-export/waypoint-logo.svg` | macOS |
 
 ## Budowanie
 
