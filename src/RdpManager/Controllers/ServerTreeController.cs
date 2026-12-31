@@ -539,7 +539,7 @@ namespace RdpManager.Controllers
             {
                 Symbol = MainWindow.ProtocolSymbol(server.Protocol),
                 FontSize = (double)_owner.TryFindResource("IconMd"),
-                Foreground = string.IsNullOrWhiteSpace(server.AvatarColor) ? _owner.ProtocolBrush(server.Protocol) : _owner.AvatarBrush(server),
+                Foreground = _owner.ServerIconBrush(server),
                 VerticalAlignment = VerticalAlignment.Center
             };
             grid.Children.Add(icon);

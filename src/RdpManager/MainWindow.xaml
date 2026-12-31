@@ -266,13 +266,73 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar x:Name="AppTitleBar" Grid.Row="0" Height="32" Title="Waypoint">
+        <!-- Pasek tytułu: znak, karty sesji, akcje sesji, przyciski systemowe. WPF-UI oddaje kliknięcia treści
+             wstawionej w CenterContent i TrailingContent, a resztę paska traktuje jak uchwyt do przesuwania okna.
+             Wysokość i zoom ustawia UpdateTitleBarLayout. -->
+        <ui:TitleBar x:Name="AppTitleBar" Grid.Row="0" Height="40" HorizontalContentAlignment="Left"
+                     Background="{DynamicResource RailBg}">
             <!-- Znak marki, nie ikona symboliczna: to pasek tytułu OKNA APLIKACJI, więc ma pokazywać logo
                  (wektor z Themes/Logo.xaml — ostry przy każdym DPI). Okna narzędziowe (import, generator,
                  przywracanie sesji) zostają przy ikonach kontekstowych, bo tam niosą znaczenie. -->
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="{StaticResource LogoTile}" Width="18" Height="18"/>
             </ui:TitleBar.Icon>
+            <!-- Rozpórka: karty zaczynają się tam, gdzie treść okna, czyli za panelem bocznym. -->
+            <ui:TitleBar.Header>
+                <Border x:Name="TitleSpacer" IsHitTestVisible="False">
+                    <TextBlock x:Name="TitleName" Text="Waypoint" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrim}" TextTrimming="CharacterEllipsis"/>
+                </Border>
+            </ui:TitleBar.Header>
+            <!-- Prawy margines zostawia miejsce do chwycenia okna także przy pełnym pasku kart. -->
+            <ui:TitleBar.CenterContent>
+                <Border x:Name="TabStripHost" Background="Transparent" Margin="0,0,48,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- Pasek przewijania ukryty: przy wielu kartach przewija się kółkiem myszy. -->
+                        <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      PreviewMouseWheel="TabScroller_PreviewMouseWheel">
+                            <StackPanel x:Name="TabStrip" Orientation="Horizontal"/>
+                        </ScrollViewer>
+                        <Button x:Name="QuickSwitchBtn" Grid.Column="1" Style="{StaticResource IconBtn}" Click="QuickSwitch_Click"
+                                ToolTip="{DynamicResource S.qs.tip}" AutomationProperties.Name="{DynamicResource S.qs.tip}">
+                            <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                        </Button>
+                    </Grid>
+                </Border>
+            </ui:TitleBar.CenterContent>
+            <!-- Akcje aktywnej sesji; co widać, ustala SessionManager.UpdateToolbarMode. -->
+            <ui:TitleBar.TrailingContent>
+                <StackPanel x:Name="SessionActions" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed">
+                    <Button x:Name="FilesBtn" Style="{StaticResource IconBtn}" Click="Files_Click"
+                            Visibility="Collapsed" ToolTip="{DynamicResource S.sftp.toggle}" AutomationProperties.Name="{DynamicResource S.sftp.toggle}">
+                        <ui:SymbolIcon Symbol="Folder24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button x:Name="CadBtn" Style="{StaticResource IconBtn}" Click="SendCtrlAltDel_Click"
+                            Visibility="Collapsed" ToolTip="{DynamicResource S.tip.cad}" AutomationProperties.Name="{DynamicResource S.tip.cad}">
+                        <ui:SymbolIcon Symbol="Keyboard24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button x:Name="VncSizeBtn" Style="{StaticResource IconBtn}" Click="VncActualSize_Click" Visibility="Collapsed">
+                        <ui:SymbolIcon x:Name="VncSizeIcon" Symbol="ZoomFit24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button x:Name="RemoteRefreshBtn" Style="{StaticResource IconBtn}" Click="RemoteRefresh_Click"
+                            Visibility="Collapsed" ToolTip="{DynamicResource S.remote.refresh}" AutomationProperties.Name="{DynamicResource S.remote.refresh}">
+                        <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button Style="{StaticResource IconBtn}" Click="ToggleFocus_Click" ToolTip="{DynamicResource S.focus.toggle}" AutomationProperties.Name="{DynamicResource S.focus.toggle}">
+                        <ui:SymbolIcon Symbol="PanelLeft24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button Style="{StaticResource IconBtn}" Click="Fullscreen_Click" ToolTip="{DynamicResource S.tip.fullscreen}" AutomationProperties.Name="{DynamicResource S.tip.fullscreen}">
+                        <ui:SymbolIcon Symbol="FullScreenMaximize24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                    <Button x:Name="DisconnectBtn" Style="{StaticResource IconBtn}" Click="Disconnect_Click" ToolTip="{DynamicResource S.disconnect}" AutomationProperties.Name="{DynamicResource S.disconnect}">
+                        <ui:SymbolIcon Symbol="PlugDisconnected24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Danger}"/>
+                    </Button>
+                </StackPanel>
+            </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
         <!-- BODY (skalowane zoomem Ctrl+kółko; titlebar zostaje 1:1) -->
@@ -536,108 +596,14 @@
             <Grid x:Name="SessionsView">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                     <!-- Strefa „hot zone" pod paskiem tylko dla kotwicy paska pełnoekranowego (Popup).
                          W oknie 0 (żeby nie było odstępu pod kartami); w pełnym ekranie i tak jest 0. -->
                     <RowDefinition x:Name="SessionHotZoneRow" Height="0"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- tab strip (built in code) -->
-                <!-- CaptionHeight=0 (tak WPF-UI tworzy WindowChrome — potwierdzone logiem), więc CAŁA góra okna
-                     to obszar klienta i pasek kart NIE potrzebuje IsHitTestVisibleInChrome (karty i tak łapią się
-                     zwykłym hit-testem). Ten atrybut wręcz PSUŁ hover ikon w skupieniu: klik działał (HTCLIENT),
-                     ale WPF nie aktualizował IsMouseOver dla elementów w strefie „chrome" (znany bug WPF) — więc
-                     ikony nie podświetlały się po ponownym włączeniu skupienia. Zdjęty stąd i z przycisków. -->
-                <Border x:Name="TabStripHost" Grid.Row="0"
-                        Background="{DynamicResource RailBg}"
-                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Dolna kreska paska kart w stylu BLOKOWYM. Musi być osobnym prostokątem POD kartami,
-                             a nie obramowaniem TabStripHost: karta aktywna (nieprzezroczysta, na pełną wysokość)
-                             ma ją zasłonić i tym samym PRZERWAĆ — na tym polega karta przeglądarkowa i edytorowa.
-                             Obramowanie Bordera rysuje się poza treścią, więc karta nie miałaby jak go zakryć.
-                             W pozostałych stylach ukryty, a kreskę rysuje jak dotąd BorderThickness hosta. -->
-                        <Rectangle x:Name="TabStripUnderline" Grid.ColumnSpan="2" Height="1"
-                                   VerticalAlignment="Bottom" Fill="{DynamicResource Border}"
-                                   Visibility="Collapsed"/>
-                        <!-- Pasek przewijania ukryty: przy wielu kartach przewija się kółkiem myszy (handler niżej)
-                             i przeciąganiem — bez brzydkiego natywnego scrollbara pod kartami. -->
-                        <ScrollViewer x:Name="TabScroller" Grid.Column="0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                                      PreviewMouseWheel="TabScroller_PreviewMouseWheel">
-                            <StackPanel x:Name="TabStrip" Orientation="Horizontal" Margin="8,6,8,6"/>
-                        </ScrollViewer>
-                        <!-- Tryb skupienia (zmaksymalizowane): titlebar + pasek stanu znikają, więc pełny ekran
-                             i przyciski okna (minimalizuj / przywróć / zamknij) mieszkają tu, na pasku kart. -->
-                        <!-- Przyciski BEZ IsHitTestVisibleInChrome (patrz komentarz wyżej): przy CaptionHeight=0
-                             działają zwykłym hit-testem WPF, z poprawnym hover/IsMouseOver. -->
-                        <StackPanel x:Name="FocusControls" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                    Margin="4,0,6,0" Visibility="Collapsed">
-                            <Button x:Name="QuickSwitchBtn" Style="{DynamicResource IconBtn}" Click="QuickSwitch_Click"
-                                    ToolTip="{DynamicResource S.qs.tip}" AutomationProperties.Name="{DynamicResource S.qs.tip}">
-                                <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="ToggleFocus_Click"
-                                    ToolTip="{DynamicResource S.focus.toggle}" AutomationProperties.Name="{DynamicResource S.focus.toggle}">
-                                <TextBlock Text="&#x25A3;" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}" VerticalAlignment="Center"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="Fullscreen_Click"
-                                    ToolTip="{DynamicResource S.tip.fullscreen}" AutomationProperties.Name="{DynamicResource S.tip.fullscreen}">
-                                <ui:SymbolIcon Symbol="FullScreenMaximize24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="FocusMinimize_Click"
-                                    ToolTip="{DynamicResource S.tip.minimize}" AutomationProperties.Name="{DynamicResource S.tip.minimize}">
-                                <TextBlock Text="&#x2212;" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="FocusRestore_Click"
-                                    ToolTip="{DynamicResource S.fs.restore}" AutomationProperties.Name="{DynamicResource S.fs.restore}">
-                                <TextBlock Text="&#x2750;" FontSize="{StaticResource IconSm}" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="FocusClose_Click"
-                                    ToolTip="{DynamicResource S.m.close}" AutomationProperties.Name="{DynamicResource S.m.close}">
-                                <TextBlock Text="&#x2715;" FontSize="{StaticResource IconSm}" Foreground="{DynamicResource Danger}" VerticalAlignment="Center"/>
-                            </Button>
-                        </StackPanel>
-                        <!-- Połączona sesja (poza trybem skupienia): akcje przy prawym końcu paska kart —
-                             zamiast osobnego paska stanu. Widoczne tylko gdy okno NIE jest w trybie skupienia,
-                             więc pasek kart nie leży w strefie caption i nie trzeba tu IsHitTestVisibleInChrome. -->
-                        <StackPanel x:Name="SessionActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                    Margin="4,0,6,0" Visibility="Collapsed">
-                            <Button x:Name="FilesBtn" Style="{DynamicResource IconBtn}" Click="Files_Click"
-                                    Visibility="Collapsed" ToolTip="{DynamicResource S.sftp.toggle}" AutomationProperties.Name="{DynamicResource S.sftp.toggle}">
-                                <ui:SymbolIcon Symbol="Folder24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button x:Name="CadBtn" Style="{DynamicResource IconBtn}" Click="SendCtrlAltDel_Click"
-                                    Visibility="Collapsed" ToolTip="{DynamicResource S.tip.cad}" AutomationProperties.Name="{DynamicResource S.tip.cad}">
-                                <ui:SymbolIcon Symbol="Keyboard24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button x:Name="VncSizeBtn" Style="{DynamicResource IconBtn}" Click="VncActualSize_Click" Visibility="Collapsed">
-                                <ui:SymbolIcon x:Name="VncSizeIcon" Symbol="ZoomFit24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button x:Name="RemoteRefreshBtn" Style="{DynamicResource IconBtn}" Click="RemoteRefresh_Click"
-                                    Visibility="Collapsed" ToolTip="{DynamicResource S.remote.refresh}" AutomationProperties.Name="{DynamicResource S.remote.refresh}">
-                                <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="ToggleFocus_Click" ToolTip="{DynamicResource S.focus.toggle}" AutomationProperties.Name="{DynamicResource S.focus.toggle}">
-                                <TextBlock Text="&#x25A3;" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}" VerticalAlignment="Center"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="Fullscreen_Click" ToolTip="{DynamicResource S.tip.fullscreen}" AutomationProperties.Name="{DynamicResource S.tip.fullscreen}">
-                                <ui:SymbolIcon Symbol="FullScreenMaximize24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                            </Button>
-                            <Button Style="{DynamicResource IconBtn}" Click="Disconnect_Click" ToolTip="{DynamicResource S.disconnect}" AutomationProperties.Name="{DynamicResource S.disconnect}">
-                                <TextBlock Text="✕" FontSize="{StaticResource IconSm}" Foreground="{DynamicResource Danger}"/>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
                 <!-- session toolbar: two states -->
-                <Border x:Name="SessionToolbar" Grid.Row="1" Background="{DynamicResource Panel}"
+                <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}"
                         BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="12,6">
                     <Grid>
                         <!-- disconnected -> kompaktowy pasek połączenia (pełna edycja jest w oknie serwera) -->
@@ -668,13 +634,13 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="HotZone" Grid.Row="2" Background="Transparent"/>
+                <Border x:Name="HotZone" Grid.Row="1" Background="Transparent"/>
 
                 <!-- all sessions' hosts live here; only the active one is Visible -->
                 <!-- Kontr-transformacja skali UI: zoom Waypointa NIE powiększa widoku sesji (RDP/terminal/VNC).
                      SessionScale = 1/UiScale znosi RootScale, więc host renderuje 1:1 i rozdzielczość liczona
                      z ActualWidth odpowiada realnym pikselom (bez tego serwer był większy niż okno przy <100%). -->
-                <Grid x:Name="SessionContainer" Grid.Row="3" Background="{DynamicResource CanvasBrush}">
+                <Grid x:Name="SessionContainer" Grid.Row="2" Background="{DynamicResource CanvasBrush}">
                     <Grid.LayoutTransform>
                         <ScaleTransform x:Name="SessionScale" ScaleX="1" ScaleY="1"/>
                     </Grid.LayoutTransform>

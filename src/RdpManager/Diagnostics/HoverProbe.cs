@@ -137,7 +137,6 @@ namespace RdpManager.Diagnostics
 
             sb.Append("widocznosc: TitleBar=").Append(Short(_w.AppTitleBar.Visibility))
               .Append(" TabStripHost=").Append(Short(_w.TabStripHost.Visibility))
-              .Append(" FocusControls=").Append(Short(_w.FocusControls.Visibility))
               .Append(" SessionActions=").Append(Short(_w.SessionActions.Visibility)).AppendLine();
             // Zwinięty pasek tytułu WPF-UI potrafi nadal zajmować strefę niekliencką nad paskiem kart
             // (patrz MainWindow.SetTitleBarChromeHitTest) — stąd ta linia obok WM_NCHITTEST poniżej.
@@ -167,8 +166,7 @@ namespace RdpManager.Diagnostics
               .Append("  IsMouseDirectlyOver=").Append(_w.TabStripHost.IsMouseDirectlyOver).AppendLine();
 
             // --- malowanie: kazdy przycisk widocznego panelu akcji ---
-            var panel = _w.FocusControls.Visibility == Visibility.Visible ? (Panel)_w.FocusControls
-                      : _w.SessionActions.Visibility == Visibility.Visible ? _w.SessionActions : null;
+            var panel = _w.SessionActions.Visibility == Visibility.Visible ? _w.SessionActions : null;
             sb.AppendLine("--- ikony paska kart (" + (panel == null ? "brak widocznego panelu" : panel.Name) + ") ---");
             if (panel != null)
             {
@@ -225,7 +223,6 @@ namespace RdpManager.Diagnostics
 
         private IEnumerable<Button> IconButtons()
         {
-            foreach (var b in _w.FocusControls.Children.OfType<Button>()) yield return b;
             foreach (var b in _w.SessionActions.Children.OfType<Button>()) yield return b;
         }
 

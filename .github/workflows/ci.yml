@@ -61,21 +61,29 @@ jobs:
 
           # Przykładowe serwery, żeby zrzuty pokazywały prawdziwy panel, a nie pustą listę.
           $servers = @(
-            @{ Name = "Produkcja: web"; Host = "github.com"; Port = 22; Protocol = "Ssh"; Group = "Produkcja"; Pinned = $true },
+            @{ Id = "web"; Name = "Produkcja: web"; Host = "github.com"; Port = 22; Protocol = "Ssh"; Group = "Produkcja"; Pinned = $true },
             @{ Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; Group = "Klienci"; Pinned = $true },
-            @{ Name = "Baza danych"; Host = "github.com"; Port = 443; Protocol = "Ssh"; Group = "Produkcja" },
-            @{ Name = "Serwer plików z długą nazwą"; Host = "127.0.0.1"; Port = 2; Protocol = "Sftp"; Group = "Produkcja" },
+            @{ Id = "db"; Name = "Baza danych"; Host = "github.com"; Port = 443; Protocol = "Ssh"; Group = "Produkcja" },
+            @{ Id = "files"; Name = "Serwer plików z długą nazwą"; Host = "127.0.0.1"; Port = 2; Protocol = "Sftp"; Group = "Produkcja" },
             @{ Name = "ERP testowy"; Host = "127.0.0.1"; Port = 3; Protocol = "Rdp"; Group = "Klienci"; AvatarColor = "#E8567F" },
             @{ Name = "Mac mini"; Host = "127.0.0.1"; Port = 5900; Protocol = "Vnc"; Group = "Sprzęt" },
+            @{ Id = "telnet"; Name = "Router"; Host = "127.0.0.1"; Port = 2323; Protocol = "Telnet"; Group = "Sprzęt" },
             @{ Name = "Przełącznik"; Host = "COM3"; Port = 9600; Protocol = "Serial"; Group = "Sprzęt" })
+          # Lokalny nasłuch: karta Telnet łączy się naprawdę, więc widać też akcje sesji.
+          $telnet = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 2323)
+          $telnet.Start()
+          $open = @("web", "db", "files", "telnet")
           $scenes = [ordered]@{
             "ciemny-panel"   = @{ Theme = "Dark"; ShowLatency = $true }
             "jasny-panel"    = @{ Theme = "Light"; ShowLatency = $true }
             "ciemny-zwiniety" = @{ Theme = "Dark"; PanelCollapsed = $true }
+            "ciemny-karty"   = @{ Theme = "Dark"; AutoConnectServerIds = $open; TabGroups = @(@{ Name = "Produkcja"; Color = "#FF3DDC97"; ServerIds = @("web", "db") }) }
+            "jasny-karty"    = @{ Theme = "Light"; AutoConnectServerIds = $open; UiScale = 1.2 }
+            "blok-karty"     = @{ Theme = "Dark"; AutoConnectServerIds = $open; TabStyle = "Block" }
           }
           foreach ($name in $scenes.Keys) {
             ConvertTo-Json $servers | Set-Content (Join-Path $dir "servers.json") -Encoding utf8
-            $scenes[$name] | ConvertTo-Json | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
+            $scenes[$name] | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
             $p = Start-Process publish/Waypoint.exe -PassThru
             for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
             [W.Api]::MoveWindow($p.MainWindowHandle, 0, 0, 1020, 720, $true) | Out-Null

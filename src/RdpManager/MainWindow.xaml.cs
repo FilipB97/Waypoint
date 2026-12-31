@@ -148,7 +148,14 @@ namespace RdpManager
             ApplyHotkey();   // hook WndProc instalujemy już w OnSourceInitialized (patrz niżej) — przed pierwszą klatką
             // Podświetlanie ikon paska kart (patrz StartTabStripRepaintPulse): przy ruchu
             // myszy nad paskiem wymuszamy przerysowanie, bo WPF sam go tam nie maluje.
-            TabStripHost.MouseMove += (_, __) => _fs.StartTabStripRepaintPulse();
+            AppTitleBar.MouseMove += (_, __) => _fs.StartTabStripRepaintPulse();
+            // Karty i akcje skalują się z interfejsem, przyciski systemowe nie.
+            TabStripHost.LayoutTransform = SessionActions.LayoutTransform = RootScale;
+            Sidebar.SizeChanged += (_, __) => UpdateTitleBarLayout();
+            // Pasek tytułu WPF-UI pokazuje na prawy klik menu systemowe okna, także nad kartą. Przejmujemy klik,
+            // ale „obsłużony" blokuje też menu kontekstowe WPF, więc menu karty otwieramy sami.
+            TabStripHost.MouseRightButtonUp += OpenTitleBarMenu;
+            SessionActions.MouseRightButtonUp += OpenTitleBarMenu;
             // Strefa upuszczenia podziału ekranu (pokazywana przy przeciąganiu karty w obszar sesji).
             SplitDropBorder.DragOver += (s, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
             SplitDropBorder.Drop += (s, e) =>
@@ -271,6 +278,32 @@ namespace RdpManager
             bool collapsed = PanelCollapsed;
             Rail.Visibility = !hidden && collapsed ? Visibility.Visible : Visibility.Collapsed;
             Sidebar.Visibility = !hidden && !collapsed ? Visibility.Visible : Visibility.Collapsed;
+            UpdateTitleBarLayout();
+        }
+
+        /// <summary>Wysokość paska tytułu i miejsce, w którym zaczynają się karty: równo z treścią, za panelem.</summary>
+        internal void UpdateTitleBarLayout()
+        {
+            const double iconArea = 50;   // znak aplikacji z marginesami szablonu WPF-UI
+            double scale = RootScale.ScaleX;
+            bool full = Sidebar.Visibility == Visibility.Visible && !IsFocusPeeking;
+            double panel = full ? Sidebar.Width : Rail.Visibility == Visibility.Visible ? Rail.Width : 0;
+            TitleSpacer.Width = Math.Max(4, panel * scale - iconArea);
+            TitleName.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+            AppTitleBar.Height = Math.Max(Core.TabMetrics.StripMin, _tabs.StripHeight * scale);
+        }
+
+        private void OpenTitleBarMenu(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            for (var d = e.OriginalSource as DependencyObject; d != null && d != sender; d = VisualTreeHelper.GetParent(d))
+                if (d is FrameworkElement { ContextMenu: { } menu } fe)
+                {
+                    menu.PlacementTarget = fe;
+                    menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    menu.IsOpen = true;
+                    return;
+                }
         }
 
         private void SetPanelCollapsed(bool collapsed)
@@ -341,6 +374,7 @@ namespace RdpManager
             else if (view == "Settings") { LoadSettingsForm(); SettingsSearch.Text = ""; }   // wejście = wyczyść filtr (pokaż wszystkie karty)
 
             FadeInView(view);
+            RefreshTabStyles();   // poza widokiem sesji żadna karta nie jest „tą na ekranie"
             UpdateImmersive();
         }
 
@@ -467,7 +501,7 @@ namespace RdpManager
         /// <summary>Czy panel boczny jest chwilowo wysunięty (peek) — dla sondy diagnostycznej.</summary>
         internal bool IsFocusPeeking => _fs != null && _fs.Peeking;
 
-        // Tryb skupienia: po zmaksymalizowaniu chowa titlebar + panel boczny — zostają tylko karty
+        // Tryb skupienia: po zmaksymalizowaniu chowa panel boczny i zostaje sam pasek tytułu z kartami
         // + pulpit. Przywrócenie okna (un-maximize) = pełny UI. W pełnym ekranie nie działa.
         // UWAGA: widocznością SessionToolbar rządzi WYŁĄCZNIE UpdateToolbarMode (stan pusty +
         // skupienie) — tu jej nie dotykamy, żeby nie wskrzeszać paska bez aktywnej sesji.
@@ -476,8 +510,7 @@ namespace RdpManager
             if (_settings == null || _isFullscreen) return;
 
             // Minimalizacja NIE JEST zmianą układu. IsImmersive() wymaga WindowState == Maximized, więc
-            // przy zminimalizowanym oknie zwraca false — przeliczenie pokazałoby wtedy pasek tytułu,
-            // rail i panel boczny, czyli ZWĘZIŁO panel sesji. Przy sesji RDP to realna zmiana rozmiaru
+            // przy zminimalizowanym oknie zwraca false — przeliczenie pokazałoby wtedy panel boczny, czyli ZWĘZIŁO panel sesji. Przy sesji RDP to realna zmiana rozmiaru
             // kontrolki, więc leci renegocjacja rozdzielczości do serwera; po przywróceniu okna wszystko
             // wraca i leci druga. Efekt: każdy cykl minimalizuj/przywróć przemalowuje sesję dwa razy,
             // a układ i tak kończy identyczny jak przed minimalizacją. Ten sam warunek stoi już przy
@@ -485,32 +518,20 @@ namespace RdpManager
             if (WindowState == WindowState.Minimized) return;
             bool immersive = IsImmersive();
             if (!immersive) _fs.HideFocusPeek();   // wyjście ze skupienia: zwiń peek (przenosi Rail/Sidebar z powrotem)
-            AppTitleBar.Visibility = immersive ? Visibility.Collapsed : Visibility.Visible;
-            SetTitleBarChromeHitTest(!immersive);   // patrz niżej — zwinięty pasek NADAL zajmuje strefę niekliencką
             // Panel boczny ukryty w skupieniu — chyba że chwilowo wysunięty (wtedy żyje w FocusPeekPopup, nie tu).
             if (!_fs.Peeking)
             {
                 ApplyPanelVisibility(hidden: immersive);
             }
-            FocusControls.Visibility = immersive ? Visibility.Visible : Visibility.Collapsed;
-            // Styl blokowy paska kart ma w skupieniu NIŻSZĄ kartę — pasek zastępuje wtedy pasek tytułu
-            // i każdy jego piksel jest zabrany sesji. Aktualizacja w miejscu, bez odbudowy paska.
+            // Styl blokowy ma w skupieniu niższy pasek. Aktualizacja w miejscu, bez odbudowy kart.
             _tabs.ApplyTabStripStyle();
             _fs.SetPeekPolling(immersive);   // wł/wył polling krawędzi peeku wg trybu skupienia
             UpdateToolbarMode();
-            // Puls od razu po PRZEŁĄCZENIU w obie strony: przycisk trybu skupienia sam siedzi na pasku kart,
-            // więc po kliknięciu mysz jest już nad nim — i to właśnie wtedy podświetlenie musi się namalować.
-            // Wcześniej puls startował tylko przy wejściu w skupienie, więc droga powrotna zostawała bez niego.
+            // Po kliknięciu trybu skupienia mysz stoi nad przyciskiem i podświetlenie musi się od razu odmalować.
             _fs.StartTabStripRepaintPulse();
 
-            // Panele akcji znikają i pojawiają się POD NIERUCHOMYM KURSOREM: przycisk trybu skupienia
-            // stoi na pasku kart, więc po kliknięciu mysz zostaje dokładnie tam, gdzie element właśnie
-            // został ukryty (FocusControls ⇄ SessionActions). WPF nie powtarza hit-testu, gdy drzewo
-            // wizualne zmieni się bez ruchu myszy — IsMouseOver zostaje nieaktualne i kolejne najechania
-            // nie zmieniają stanu, dopóki czegoś nie wymusi (dotąd: realna zmiana rozmiaru okna).
-            // Mouse.Synchronize() jest właśnie tym wymuszeniem. Poprzednie podejścia ruszały MALOWANIE
-            // (puls przerysowania, hover Setterem zamiast animacji) — to pierwsze rusza WEJŚCIE.
-            // Priorytet Loaded: po przeliczeniu layoutu, inaczej trafiłoby w stary układ.
+            // Akcje sesji pojawiają się i znikają pod nieruchomym kursorem, a WPF nie powtarza wtedy hit-testu.
+            // Priorytet Loaded: po przeliczeniu układu.
             Dispatcher.BeginInvoke(new Action(() => Mouse.Synchronize()), DispatcherPriority.Loaded);
         }
 
@@ -519,27 +540,11 @@ namespace RdpManager
         private Wpf.Ui.Controls.TitleBarButton[] _titleBarButtons;
 
         /// <summary>
-        /// Wł/wył udział paska tytułu w hit-teście obszaru NIEKLIENCKIEGO okna.
-        ///
-        /// PRZYCZYNA (ustalona sondą Diagnostics/HoverProbe, nie zgadnięta): WPF-UI podpina się pod
-        /// WM_NCHITTEST okna (TitleBar.HwndSourceHook) i dla każdego przycisku systemowego sprawdza
-        /// UiElementExtensions.IsMouseOverElement, czyli dwa warunki: czy punkt mieści się w
-        /// Rect(0,0, RenderSize) przycisku ORAZ czy przycisk ma IsHitTestVisible. Ukrycie paska przez
-        /// Visibility=Collapsed nie rusza ŻADNEGO z nich — WPF nie rozmieszcza ponownie zwiniętego
-        /// poddrzewa, więc przyciski zachowują OSTATNI znany RenderSize i offset. W trybie skupienia
-        /// pasek kart wjeżdża dokładnie w miejsce po pasku tytułu, więc okno na najechanie ikony
-        /// odpowiadało kodem HTMINBUTTON zamiast HTCLIENT. A gdy okno zgłosi obszar niekliencki, WPF
-        /// w ogóle nie dostarcza tam myszy do warstwy WPF: Mouse.DirectlyOver=null, IsMouseOver
-        /// zostaje False i podświetlenie się nie zapala. Malowanie działało przez cały czas —
-        /// wymuszone krycie warstwy hoveru było widoczne. Zmiana rozmiaru okna „naprawiała" objaw,
-        /// bo przesuwała nieaktualny prostokąt względem ikon.
-        ///
-        /// IsHitTestVisible to jedyny warunek tej ścieżki, który da się zdjąć z zewnątrz — i akurat
-        /// ten, który WPF-UI sam sprawdza. Zdejmujemy go z przycisków ORAZ z samego paska: bez tego
-        /// drugiego pasek zgłasza HTCAPTION dla całej reszty strefy (ostatnia gałąź tego samego hooka),
-        /// więc ikony poza prostokątami przycisków byłyby martwe tak samo.
+        /// Wł/wył udział paska tytułu w hit-teście okna; wyłączany na czas pełnego ekranu. WPF-UI sprawdza tylko
+        /// RenderSize i IsHitTestVisible, a zwinięty element zachowuje ostatni RenderSize. Ukryty pasek dalej
+        /// zgłaszałby więc przyciski systemowe i uchwyt okna na górze ekranu, a treść pod spodem nie dostawałaby myszy.
         /// </summary>
-        private void SetTitleBarChromeHitTest(bool enabled)
+        internal void SetTitleBarChromeHitTest(bool enabled)
         {
             AppTitleBar.IsHitTestVisible = enabled;
             if (_titleBarButtons == null || _titleBarButtons.Length == 0)
@@ -564,10 +569,6 @@ namespace RdpManager
         // Przełącznik trybu skupienia (przycisk na pasku) — logika w FullscreenController (PR 5).
         private void ToggleFocus_Click(object sender, RoutedEventArgs e) => _fs.ToggleFocus();
 
-        // Przyciski okna na pasku kart (widoczne w trybie skupienia, bo titlebar jest wtedy ukryty).
-        private void FocusMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-        private void FocusRestore_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Normal;
-        private void FocusClose_Click(object sender, RoutedEventArgs e) => Close();
 
         private void SetNav(Button b, Wpf.Ui.Controls.SymbolIcon ico, bool active)
         {
@@ -942,6 +943,7 @@ namespace RdpManager
             scale = Math.Clamp(scale, 0.7, 1.8);
             RootScale.ScaleX = RootScale.ScaleY = scale;
             SessionScale.ScaleX = SessionScale.ScaleY = 1.0 / scale;
+            UpdateTitleBarLayout();
         }
 
         private void ZoomTo(double scale)
@@ -3343,6 +3345,9 @@ namespace RdpManager
             }
             return AvatarBrush(s?.Group);
         }
+
+        /// <summary>Kolor ikony serwera na liście i karcie: własny kolor serwera, a bez niego kolor protokołu.</summary>
+        internal Brush ServerIconBrush(ServerInfo s) => string.IsNullOrWhiteSpace(s.AvatarColor) ? ProtocolBrush(s.Protocol) : AvatarBrush(s);
 
         internal static string ServerInitials(ServerInfo s) => RdpUtils.MakeInitials(s?.Name);
 

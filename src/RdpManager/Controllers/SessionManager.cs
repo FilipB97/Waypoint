@@ -1158,17 +1158,18 @@ namespace RdpManager.Controllers
                 bool conn = has && _owner._active.Connected;
                 bool immersive = _owner.IsImmersive();
                 // Pasek połączenia (z hasłem) tylko PRZED połączeniem; po połączeniu — brak paska (więcej miejsca),
-                // a akcje sesji przenoszą się na prawy koniec paska kart (_owner.SessionActions). W skupieniu: FocusControls.
+                // a akcje sesji są w pasku tytułu (SessionActions), dopóki sesja jest na ekranie.
                 _owner.SessionToolbar.Visibility = (has && !immersive && !conn) ? Visibility.Visible : Visibility.Collapsed;
-                _owner.SessionActions.Visibility = (conn && !immersive) ? Visibility.Visible : Visibility.Collapsed;
-                _owner.TabStripHost.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+                _owner.SessionActions.Visibility = has && _owner.SessionsView.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+                _owner.DisconnectBtn.Visibility = conn ? Visibility.Visible : Visibility.Collapsed;
             }
             if (_owner._active == null) return;
 
-            _owner.FilesBtn.Visibility = _owner._active.IsSsh ? Visibility.Visible : Visibility.Collapsed;   // SFTP tylko dla SSH
-            _owner.CadBtn.Visibility = _owner._active.Server.Protocol == RemoteProtocol.Rdp ? Visibility.Visible : Visibility.Collapsed;   // Ctrl+Alt+Del tylko dla RDP
-            bool vncActive = _owner._active.IsVnc;
-            _owner.RemoteRefreshBtn.Visibility = vncActive || _owner._active.IsGlass ? Visibility.Visible : Visibility.Collapsed;
+            bool live = _owner._active.Connected;   // przed połączeniem zostają tylko tryb skupienia i pełny ekran
+            _owner.FilesBtn.Visibility = live && _owner._active.IsSsh ? Visibility.Visible : Visibility.Collapsed;   // SFTP tylko dla SSH
+            _owner.CadBtn.Visibility = live && _owner._active.Server.Protocol == RemoteProtocol.Rdp ? Visibility.Visible : Visibility.Collapsed;   // Ctrl+Alt+Del tylko dla RDP
+            bool vncActive = live && _owner._active.IsVnc;
+            _owner.RemoteRefreshBtn.Visibility = vncActive || (live && _owner._active.IsGlass) ? Visibility.Visible : Visibility.Collapsed;
             _owner.VncSizeBtn.Visibility = vncActive ? Visibility.Visible : Visibility.Collapsed;
             string sizeTip = L(_owner._settings.VncActualSize ? "S.vnc.fit" : "S.vnc.actual");
             _owner.VncSizeBtn.ToolTip = sizeTip;

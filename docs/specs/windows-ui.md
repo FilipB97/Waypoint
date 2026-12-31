@@ -16,7 +16,13 @@ Makieta: https://claude.ai/artifact/QoNVo1mNYQdPve6YUmTJkZ. Wdrożenie w trzech 
 
 ## 2. Karty i akcje sesji w pasku tytułu
 
-Do zrobienia. Muszą dalej działać: przeciąganie kart, grupy, podział widoku i tryb skupienia.
+- Pasek tytułu niesie karty (`CenterContent`) i akcje aktywnej sesji (`TrailingContent`). WPF-UI oddaje im kliknięcia,
+  a pusta reszta paska dalej przesuwa okno; 48 px zostaje wolne także przy pełnym pasku.
+- Karty zaczynają się za panelem bocznym, równo z treścią. Widać je w każdym widoku; klik wraca do sesji.
+- Tryb skupienia chowa tylko panel boczny. Pasek tytułu zostaje, więc nie ma już drugiego zestawu przycisków okna.
+- Styl domyślny: karta zrośnięta z treścią, z ikoną protokołu. Blokowy i znacznik zostają. Wysokość paska nie zależy od
+  stylu (40 px, w zwartych układach 32 px), więc zmiana stylu nie zmienia rozdzielczości pulpitu zdalnego.
+- „+" obok kart otwiera paletę poleceń.
 
 ## 3. Pulpit, strona serwera i Ctrl+K
 

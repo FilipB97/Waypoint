@@ -229,12 +229,6 @@ namespace RdpManager.Controllers
         // Gdy mysz jest nad paskiem kart, trzymamy pętlę aktywną (CompositionTarget.Rendering) i znaczymy
         // przyciski „brudne”, więc hover maluje się od razu. Po zejściu myszy dogaszamy kilka klatek
         // i odpinamy — brak stałego kosztu renderowania.
-        //
-        // Obejście było bramkowane trybem SKUPIENIA (IsImmersive), ale sam quirk nie ma z nim nic wspólnego:
-        // wynika z LayoutTransform obok HWND-a, a to zachodzi zawsze, gdy na pasku kart są akcje sesji.
-        // Poza skupieniem widoczny jest drugi panel (SessionActions) i on nie dostawał pulsu W OGÓLE —
-        // stąd zgłoszenie, że po wyjściu ze skupienia i powrocie podświetlenie ikon przestaje się pokazywać,
-        // dopóki nie zmieni się rozmiaru okna. Bramka znika; puls i tak sam się odpina, gdy mysz zejdzie.
         internal void StartTabStripRepaintPulse()
         {
             _tabPulseCooldown = 15;
@@ -245,12 +239,9 @@ namespace RdpManager.Controllers
 
         private void TabStripRepaintPulse(object sender, EventArgs e)
         {
-            if (_owner.TabStripHost.IsMouseOver)
+            if (_owner.AppTitleBar.IsMouseOver)
             {
                 _tabPulseCooldown = 15;
-                // Który panel akcji jest widoczny, zależy od trybu: FocusControls w skupieniu,
-                // SessionActions poza nim. Znaczymy ten, który faktycznie jest na ekranie.
-                InvalidatePanel(_owner.FocusControls);
                 InvalidatePanel(_owner.SessionActions);
             }
             else if (--_tabPulseCooldown <= 0)
@@ -299,9 +290,9 @@ namespace RdpManager.Controllers
             _owner._isFullscreen = true;   // wcześnie: StateChanged w trakcie przełączania nie ruszy trybu skupienia
 
             _owner.AppTitleBar.Visibility = Visibility.Collapsed;
+            _owner.SetTitleBarChromeHitTest(false);
             _owner.Rail.Visibility = Visibility.Collapsed;
             _owner.Sidebar.Visibility = Visibility.Collapsed;
-            _owner.TabStripHost.Visibility = Visibility.Collapsed;
             _owner.SessionToolbar.Visibility = Visibility.Collapsed;
             _owner.SessionHotZoneRow.Height = new GridLength(0);   // host wypełnia CAŁY monitor → rozdzielczość 1:1
 
@@ -348,8 +339,8 @@ namespace RdpManager.Controllers
             _owner.WindowState = _prevState;
 
             _owner.AppTitleBar.Visibility = Visibility.Visible;
+            _owner.SetTitleBarChromeHitTest(true);
             _owner.ApplyPanelVisibility(hidden: false);
-            _owner.TabStripHost.Visibility = Visibility.Visible;
             _owner.SessionToolbar.Visibility = Visibility.Visible;
             _owner.SessionHotZoneRow.Height = new GridLength(0);   // brak odstępu pod paskiem kart (kotwica popupu ma 0)
 
