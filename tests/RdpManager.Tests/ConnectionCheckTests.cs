@@ -38,13 +38,16 @@ namespace RdpManager.Tests
         public void DlugiBanerJestSkracany()
             => Assert.Equal(101, ConnectionCheck.Recognize(RemoteProtocol.Ftp, Encoding.ASCII.GetBytes("220 " + new string('x', 500))).Item2.Length);
 
+        // server = null: przyjmuje połączenie i milczy do końca sprawdzania. Tylko wtedy limit czasu jest krótki, bo obciążona maszyna CI się spóźnia.
         private static async Task<ConnectionCheck> Check(RemoteProtocol protocol, Func<Socket, Task> server)
         {
+            var done = new TaskCompletionSource();
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
-            var accept = Task.Run(async () => { using var s = await listener.AcceptSocketAsync(); await server(s); });
-            var check = new ConnectionCheck("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, protocol, timeout: TimeSpan.FromMilliseconds(700));
+            var accept = Task.Run(async () => { using var s = await listener.AcceptSocketAsync(); await (server?.Invoke(s) ?? done.Task); });
+            var check = new ConnectionCheck("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, protocol, timeout: TimeSpan.FromSeconds(server == null ? 0.7 : 20));
             await check.RunAsync(null);
+            done.SetResult();
             listener.Stop();
             await accept;
             return check;
@@ -68,7 +71,7 @@ namespace RdpManager.Tests
         [InlineData(RemoteProtocol.Ssh, CheckVerdict.ServiceSilent)]
         [InlineData(RemoteProtocol.Telnet, CheckVerdict.Works)]
         public async Task CiszaNaOtwartymPorcie(RemoteProtocol protocol, CheckVerdict verdict)
-            => Assert.Equal(verdict, (await Check(protocol, _ => Task.Delay(1000))).Verdict);
+            => Assert.Equal(verdict, (await Check(protocol, null)).Verdict);
 
         [Fact]
         public async Task ZamknietyPort()

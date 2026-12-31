@@ -59,8 +59,9 @@ import Glibc
         return Int(UInt16(bigEndian: addr.sin_port))
     }
 
-    private func check(_ proto: RemoteProtocol, port: Int, ping: Int? = nil) -> ConnectionCheck {
-        var c = ConnectionCheck(host: "127.0.0.1", port: port, proto: proto, timeout: 0.6)
+    // Krótki limit czasu tylko tam, gdzie serwer ma milczeć: obciążona maszyna CI potrafi się spóźnić.
+    private func check(_ proto: RemoteProtocol, port: Int, ping: Int? = nil, timeout: TimeInterval = 20) -> ConnectionCheck {
+        var c = ConnectionCheck(host: "127.0.0.1", port: port, proto: proto, timeout: timeout)
         c.run(ping: { _ in ping })
         return c
     }
@@ -74,8 +75,8 @@ import Glibc
 
     @Test func zamykaAlboMilczy() throws {
         #expect(check(.ssh, port: try serve("", hold: 0)).verdict == .serviceClosed)
-        #expect(check(.ssh, port: try serve("", hold: 1)).verdict == .serviceSilent)
-        #expect(check(.telnet, port: try serve("", hold: 1)).verdict == .works)
+        #expect(check(.ssh, port: try serve("", hold: 5), timeout: 0.6).verdict == .serviceSilent)
+        #expect(check(.telnet, port: try serve("", hold: 5), timeout: 0.6).verdict == .works)
     }
 
     @Test func zamknietyPortINieznanaNazwa() throws {
