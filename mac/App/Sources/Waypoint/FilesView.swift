@@ -209,9 +209,9 @@ struct FilesView: View {
     }
 
     private func edit(_ e: SftpEntry) {
-        let server = session.server
+        let server = session.server, jumps = session.jumps
         session.readForEdit(e) { payload in
-            EditorWindowController.show(server: server, entry: e, payload: payload)
+            EditorWindowController.show(server: server, jumps: jumps, entry: e, payload: payload)
         }
     }
 

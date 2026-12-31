@@ -170,6 +170,9 @@ namespace RdpManager
                 if (dragged != null) EnterSplit(dragged);
             };
 
+            _sync = new Services.SyncService(this);
+            _sync.StatusChanged += ShowSyncState;
+            _sync.Start();     // wspólna lista serwerów, jeśli włączona
             _update.Start();   // sprawdzenie aktualizacji przy starcie + cykliczny timer (co 6 h)
             // Po wyrenderowaniu okna (modal przywracania potrzebuje widocznego właściciela).
             Dispatcher.BeginInvoke(new Action(StartupConnect), DispatcherPriority.Loaded);
@@ -1180,6 +1183,7 @@ namespace RdpManager
             // Zapamiętaj otwarte karty + dograj odroczony zapis ustawień (debounce zoomu), zanim aplikacja zniknie.
             _settingsSaveTimer?.Stop();
             PersistOpenSessions();
+            _sync?.Stop();
             _reach?.Stop();   // sondy osiągalności w tle — koniec, bez aktualizacji listy po zamknięciu
 
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
@@ -1239,6 +1243,9 @@ namespace RdpManager
             SetReachInterval.Text = _settings.ReachabilityIntervalSec.ToString();
             SetConfirmClose.IsChecked = _settings.ConfirmCloseConnected;
             SetConnLog.IsChecked = _settings.ConnectionLogEnabled;
+            SetTermLog.IsChecked = _settings.TermLogEnabled;
+            ShowTermLogFolder();
+            ShowSyncState();
             SetOpenNewWindow.IsChecked = _settings.OpenInNewWindowByDefault;
             SetImmersive.IsChecked = _settings.ImmersiveOnMaximize;
             SetCheckUpdates.IsChecked = _settings.CheckUpdates;
@@ -1359,7 +1366,7 @@ namespace RdpManager
             var dlg = new CredentialProfileWindow(profile, "") { Owner = this };
             if (dlg.ShowDialog() != true) return;
             _credProfiles.Add(profile);
-            CredentialProfileRepository.Save(_credProfiles);
+            PersistProfiles();
             SaveProfilePassword(profile, dlg.EnteredPassword);
             BuildProfilesList();
         }
@@ -1369,7 +1376,7 @@ namespace RdpManager
             CredentialStore.TryRead(profile.CredTarget, out var cur);
             var dlg = new CredentialProfileWindow(profile, cur ?? "") { Owner = this };
             if (dlg.ShowDialog() != true) return;
-            CredentialProfileRepository.Save(_credProfiles);
+            PersistProfiles();
             SaveProfilePassword(profile, dlg.EnteredPassword);
             BuildProfilesList();
         }
@@ -1379,7 +1386,7 @@ namespace RdpManager
             if (!AppMessage.Ask(L("S.prof.deletenote"), string.Format(L("S.prof.deleteconfirm"), profile.Name), L("S.prof.delete"), danger: true))
                 return;
             _credProfiles.Remove(profile);
-            CredentialProfileRepository.Save(_credProfiles);
+            PersistProfiles();
             CredentialStore.Delete(profile.CredTarget);
             // Serwery używające tego profilu wracają do własnego (pustego) loginu — wyczyść odnośnik.
             bool changed = false;
@@ -1546,6 +1553,8 @@ namespace RdpManager
             _settings.ReachabilityIntervalSec = int.TryParse(SetReachInterval.Text.Trim(), out var r) ? Math.Clamp(r, 5, 3600) : 30;
             _settings.ConfirmCloseConnected = SetConfirmClose.IsChecked == true;
             _settings.ConnectionLogEnabled = SetConnLog.IsChecked == true;
+            _settings.TermLogEnabled = SetTermLog.IsChecked == true;
+            ShowTermLogFolder();
             _settings.OpenInNewWindowByDefault = SetOpenNewWindow.IsChecked == true;
             _settings.ImmersiveOnMaximize = SetImmersive.IsChecked == true;
             _settings.CheckUpdates = SetCheckUpdates.IsChecked == true;
@@ -1735,14 +1744,37 @@ namespace RdpManager
                 r.IsChecked = string.Equals(r.Tag as string ?? "", tag ?? "", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+        private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(SettingsStore.Dir);
+
+        private void OpenFolder(string dir)
         {
             try
             {
-                System.IO.Directory.CreateDirectory(SettingsStore.Dir);
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SettingsStore.Dir) { UseShellExecute = true });
+                System.IO.Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
             }
-            catch { /* brak eksploratora / brak uprawnień — ignorujemy */ }
+            catch (Exception ex) { SetStatus(ex.Message, StatusKind.Error); }
+        }
+
+        // ---------- Zapis sesji terminala ----------
+
+        private string TermLogFolder => string.IsNullOrWhiteSpace(_settings.TermLogFolder) ? SessionTranscript.DefaultFolder : _settings.TermLogFolder;
+
+        private void ShowTermLogFolder()
+        {
+            TermLogFolderRow.Visibility = _settings.TermLogEnabled ? Visibility.Visible : Visibility.Collapsed;
+            SetTermLogPath.Text = TermLogFolder;
+        }
+
+        private void TermLogOpen_Click(object sender, RoutedEventArgs e) => OpenFolder(TermLogFolder);
+
+        private void TermLogFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("S.set.termlog.folder"), InitialDirectory = System.IO.Directory.Exists(TermLogFolder) ? TermLogFolder : "" };
+            if (dlg.ShowDialog(this) != true) return;
+            _settings.TermLogFolder = dlg.FolderName;
+            SettingsStore.Save(_settings);
+            ShowTermLogFolder();
         }
 
         private void ExportProfile_Click(object sender, RoutedEventArgs e)
@@ -1834,6 +1866,7 @@ namespace RdpManager
             string prompt = string.Format(L("S.msg.importprofile.confirm"), data.Servers.Count);
             if (_sessions.Count > 0)
                 prompt += "\n" + string.Format(L("S.msg.importprofile.confirmSessions"), _sessions.Count);
+            if (_sync?.Enabled == true) prompt += "\n" + L("S.sync.importnote");
             if (AppMessage.Show(prompt, L("S.msg.importprofile.title"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
@@ -1844,6 +1877,7 @@ namespace RdpManager
 
             if (data.Settings != null)
             {
+                data.Settings.SyncFolder = _settings.SyncFolder;   // folder należy do tego komputera, nie do profilu
                 _settings = data.Settings;
                 SettingsStore.Save(_settings);
                 _vm.UseRecentIds(_settings.RecentIds);
@@ -3312,22 +3346,15 @@ namespace RdpManager
         // od razu otwiera edytor — szybkie dodanie przez skopiowanie i zmianę jednej rzeczy.
         internal void DuplicateServer(ServerInfo src)
         {
-            var copy = new ServerInfo   // nowy Id z konstruktora (osobny CredTarget)
-            {
-                Name = ((src.Name ?? "").Trim() + " " + L("S.copy.suffix")).Trim(),
-                Host = src.Host, Port = src.Port, Username = src.Username, Domain = src.Domain,
-                UseWindowsAccount = src.UseWindowsAccount, Group = src.Group, Initials = src.Initials,
-                AvatarColor = src.AvatarColor,
-                Protocol = src.Protocol, PrivateKeyPath = src.PrivateKeyPath,
-                Tunnels = new List<string>(src.Tunnels ?? new List<string>()),
-                RedirectClipboard = src.RedirectClipboard, RedirectDrives = src.RedirectDrives,
-                RedirectPrinters = src.RedirectPrinters, AudioMode = src.AudioMode, KeyboardHookMode = src.KeyboardHookMode,
-                AuthenticationLevel = src.AuthenticationLevel, UseAllMonitors = src.UseAllMonitors,
-                AdminSession = src.AdminSession, MacAddress = src.MacAddress,
-                RemoteAppProgram = src.RemoteAppProgram, RemoteAppArgs = src.RemoteAppArgs,
-                GatewayHostname = src.GatewayHostname, GatewayUsageMethod = src.GatewayUsageMethod, SshServerId = src.SshServerId,
-                SavePassword = src.SavePassword, Status = ServerStatus.Offline
-            };
+            // Kopia całego obiektu: wyliczanie pól gubiło te dodane później (profil, tagi, notatki, opcje FTP).
+            var copy = src.ShallowClone();
+            copy.Id = Guid.NewGuid().ToString("N");   // osobny CredTarget
+            copy.Name = ((src.Name ?? "").Trim() + " " + L("S.copy.suffix")).Trim();
+            copy.Tunnels = new List<string>(src.Tunnels ?? new List<string>());
+            copy.Tags = new List<string>(src.Tags ?? new List<string>());
+            copy.Pinned = false;
+            copy.Status = ServerStatus.Offline;
+            copy.LatencyMs = -1;
 
             string pw = "";
             if (src.SavePassword) CredentialStore.TryRead(src.CredTarget, out pw);
@@ -3487,7 +3514,112 @@ namespace RdpManager
         internal void PersistServers()
         {
             ServerRepository.Save(_vm.Servers.ToList());
+            _sync?.Request();
             if (_currentView == "Server") _pages.BuildServer();   // edycja albo usunięcie serwera pokazanego na stronie
+        }
+
+        private void PersistProfiles()
+        {
+            CredentialProfileRepository.Save(_credProfiles);
+            _sync?.Request();
+        }
+
+        // ---------- Wspólna lista serwerów ----------
+
+        private Services.SyncService _sync;
+
+        /// <summary>Nanosi zmiany z innych komputerów. Istniejące obiekty zmieniamy w miejscu, bo trzymają je otwarte karty.</summary>
+        internal void ApplySync(Core.SyncResult r)
+        {
+            // Pierwsze dołączenie: ten sam serwer ma już we wspólnej liście inne Id, więc hasło i odnośniki idą za nim.
+            foreach (var (from, to) in r.ServerIds)
+            {
+                var server = _vm.FindById(from);
+                if (server == null) continue;
+                MoveCredential(server.CredTarget, "RdpManager:" + to, server.Username);
+                server.Id = to;
+                foreach (var ids in new[] { _settings.RecentIds, _settings.AutoConnectServerIds, _settings.LastOpenServerIds }.Concat(_tabs.GroupServerIds()))
+                    for (int i = 0; i < ids.Count; i++) if (ids[i] == from) ids[i] = to;
+            }
+            foreach (var (from, to) in r.ProfileIds)
+            {
+                var profile = _credProfiles.FirstOrDefault(p => p.Id == from);
+                if (profile == null) continue;
+                MoveCredential(profile.CredTarget, "RdpManager:profile:" + to, profile.Username);
+                profile.Id = to;
+            }
+            if (r.ServerIds.Count > 0) { _tabs.SaveTabGroups(); SettingsStore.Save(_settings); }
+
+            if (r.RemovedServers.Count > 0)
+            {
+                try { Core.AtomicFile.WriteAllText(System.IO.Path.Combine(SettingsStore.Dir, "servers.before-sync.json"), System.Text.Json.JsonSerializer.Serialize(_vm.Servers.ToList())); }
+                catch (System.IO.IOException) { /* kopia dodatkowa; zwykła .bak i tak powstaje */ }
+                foreach (var id in r.RemovedServers) CredentialStore.Delete("RdpManager:" + id);
+            }
+            foreach (var id in r.RemovedProfiles) CredentialStore.Delete("RdpManager:profile:" + id);
+
+            var servers = r.Servers.Select(json =>
+            {
+                var fresh = System.Text.Json.JsonSerializer.Deserialize<ServerInfo>(json);
+                var known = _vm.FindById(fresh.Id);
+                if (known == null || known.Name != fresh.Name) fresh.Initials = RdpUtils.MakeInitials(fresh.Name);
+                if (known == null) return fresh;
+                known.CopyFrom(fresh);
+                return known;
+            }).ToList();
+            _credProfiles.Clear();
+            _credProfiles.AddRange(r.Profiles.Select(json => System.Text.Json.JsonSerializer.Deserialize<CredentialProfile>(json)));
+            _vm.LoadServers(servers);
+            // Zapis wprost, bez PersistServers: to nie jest zmiana z tego komputera.
+            ServerRepository.Save(servers);
+            CredentialProfileRepository.Save(_credProfiles);
+
+            RenderTree(SearchBox.Text);
+            RefreshTabTitles();
+            if (_currentView == "Server") _pages.BuildServer();
+            else if (_currentView == "Dashboard") BuildDashboard();
+            else if (_currentView == "Settings") { BuildProfilesList(); BuildAutoConnectList(); }
+            CheckReachabilityAsync();
+        }
+
+        private static void MoveCredential(string from, string to, string user)
+        {
+            if (!CredentialStore.TryRead(from, out var password) || string.IsNullOrEmpty(password)) return;
+            if (CredentialStore.TrySave(to, user, password)) CredentialStore.Delete(from);
+        }
+
+        private void ShowSyncState()
+        {
+            if (_sync == null) return;
+            bool on = _sync.Enabled;
+            SyncPath.Text = on ? _settings.SyncFolder : L("S.set.sync.sub");
+            SyncStatus.Text = _sync.Status;
+            SyncStatus.Visibility = on && _sync.Status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            SyncStatus.Foreground = Res(_sync.Failed ? "Danger" : "TextSec");
+            SyncOn.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            SyncNow.Visibility = SyncOff.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void SyncOn_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("S.set.sync.pick") };
+            string cloud = Environment.GetEnvironmentVariable("OneDrive") ?? "";
+            if (System.IO.Directory.Exists(cloud)) dlg.InitialDirectory = cloud;
+            if (dlg.ShowDialog(this) != true) return;
+            bool existed = System.IO.File.Exists(System.IO.Path.Combine(dlg.FolderName, Services.SyncService.FileName));
+            SyncOn.IsEnabled = false;
+            int? added = await _sync.EnableAsync(dlg.FolderName);
+            SyncOn.IsEnabled = true;
+            if (added == null) AppMessage.Show(_sync.Status, L("S.set.sync"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            else SetStatus(existed ? string.Format(L("S.sync.joined"), added) : L("S.sync.created"), StatusKind.Ok);
+            ShowSyncState();
+        }
+
+        private async void SyncNow_Click(object sender, RoutedEventArgs e) => await _sync.RunAsync();
+
+        private void SyncOff_Click(object sender, RoutedEventArgs e)
+        {
+            if (AppMessage.Ask(L("S.set.sync.off.note"), L("S.set.sync.off.title"), L("S.set.sync.off"))) _sync.Disable();
         }
 
         internal void SaveCredential(ServerInfo server, string password)

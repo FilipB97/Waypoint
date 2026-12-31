@@ -451,7 +451,10 @@ namespace RdpManager.Controllers
         }
 
         // Zapis/odczyt grup w ustawieniach (kolor jako #AARRGGBB) — grupy przeżywają restart aplikacji.
-        private void SaveTabGroups()
+        /// <summary>Listy Id serwerów w grupach kart, do podmiany Id przy dołączaniu do wspólnej listy.</summary>
+        internal IEnumerable<List<string>> GroupServerIds() => _tabGroups.Select(g => g.ServerIds);
+
+        internal void SaveTabGroups()
         {
             _owner._settings.TabGroups = _tabGroups.Select(g => new TabGroupDef
             {

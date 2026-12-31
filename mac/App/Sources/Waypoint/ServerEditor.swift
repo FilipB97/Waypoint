@@ -102,6 +102,16 @@ struct ServerEditor: View {
                             TextField(L("f.key"), text: $draft.privateKeyPath, prompt: Text("~/.ssh/id_ed25519"))
                             Button(L("edit.choose")) { chooseKey() }
                         }
+                        Picker(L("f.jump"), selection: $draft.sshServerId) {
+                            Text(L("f.jump.none")).tag("")
+                            ForEach(model.servers.filter { $0.proto == .ssh && $0.id != draft.id }) { s in
+                                Text("\(s.displayName) — \(s.host)").tag(s.id)
+                            }
+                            if !draft.sshServerId.isEmpty && !model.servers.contains(where: { $0.id == draft.sshServerId && $0.proto == .ssh }) {
+                                Text(L("f.jump.missing")).tag(draft.sshServerId)
+                            }
+                        }
+                        .help(L("f.jump.hint"))
                     }
                     if draft.proto == .ftp {
                         Picker(L("f.ftpenc"), selection: $draft.ftpEncryption) {

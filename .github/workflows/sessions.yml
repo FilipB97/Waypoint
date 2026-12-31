@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenariusz: [logowanie, jako, ekran, podzial, terminal, vnc]
+        scenariusz: [logowanie, jako, ekran, podzial, terminal, posredni, lista, vnc]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

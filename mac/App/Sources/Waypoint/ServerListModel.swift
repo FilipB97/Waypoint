@@ -28,7 +28,7 @@ extension AppModel {
 
     /// Jeden cykl: wszystkie serwery naraz (najwyżej 32 sondy równocześnie, jak w Windows).
     func probeAll() async {
-        let targets = servers.filter { $0.proto?.probeable ?? false }.map { ($0.id, $0.host, $0.port) }
+        let targets = servers.filter { $0.probeable }.map { ($0.id, $0.host, $0.port) }
         let timeout = TimeInterval(MacSettings.clampTimeout(settings.probeTimeoutSeconds))
         let results = await withTaskGroup(of: (String, Int?).self, returning: [String: Reach].self) { group in
             var out: [String: Reach] = [:]
@@ -154,5 +154,24 @@ extension AppModel {
         } else {
             toast = L("log.empty")
         }
+    }
+
+    // MARK: Zapis sesji terminala
+
+    func chooseTermLogFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = settings.termLogDirectory
+        if panel.runModal() == .OK, let url = panel.url { settings.termLogFolder = url.path }
+    }
+
+    func openTermLogFolder() {
+        let dir = settings.termLogDirectory
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(dir)
+        } catch { alert = AppAlert(title: L("set.termlog.folder"), message: error.localizedDescription) }
     }
 }

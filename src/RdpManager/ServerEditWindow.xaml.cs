@@ -73,6 +73,7 @@ namespace RdpManager
                 server.Protocol == RemoteProtocol.Rest ? 8 :
                 server.Protocol == RemoteProtocol.Glass ? 9 : 0;
             KeyPathBox.Text = server.PrivateKeyPath ?? "";
+            AgentCheck.IsChecked = server.SshAgent;
             TunnelsBox.Text = server.Tunnels == null ? "" : string.Join(Environment.NewLine, server.Tunnels);
             FtpTlsCombo.SelectedIndex = Math.Clamp(server.FtpEncryption, 0, 3);
             FtpAnonCheck.IsChecked = server.FtpAnonymous;
@@ -250,7 +251,10 @@ namespace RdpManager
             PassPanel.Visibility = passVis;
             PassLabel.Text = LocalizationManager.S(glass ? "S.se.glass.token" : "S.pass");
             GlassHint.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
-            VncSshPanel.Visibility = vnc ? Visibility.Visible : Visibility.Collapsed;
+            JumpPanel.Visibility = (vnc || ssh || sftp) ? Visibility.Visible : Visibility.Collapsed;
+            JumpLabel.Text = LocalizationManager.S(vnc ? "S.se.vnc.ssh" : "S.se.jump");
+            JumpHint.Text = LocalizationManager.S(vnc ? "S.se.vnc.ssh.hint" : "S.se.jump.hint");
+            ((ComboBoxItem)JumpCombo.Items[0]).Content = LocalizationManager.S(vnc ? "S.se.vnc.ssh.none" : "S.se.jump.none");
             VncClipCheck.Visibility = vnc ? Visibility.Visible : Visibility.Collapsed;
 
             var portVis = urlMode ? Visibility.Collapsed : Visibility.Visible;   // URL niesie port w sobie
@@ -263,20 +267,20 @@ namespace RdpManager
             HostBox.PlaceholderText = serial ? "COM3" : glass ? "https://mac-studio.tailnet.ts.net" : urlMode ? "https://…" : "";
         }
 
-        // Zapisane serwery SSH do wyboru jako tunel VNC. Usunięty serwer zostaje widoczny: ciche przejście na
+        // Zapisane serwery SSH, przez które może iść połączenie. Usunięty serwer zostaje widoczny: ciche przejście na
         // połączenie bezpośrednie wyłączyłoby szyfrowanie bez wiedzy użytkownika.
         private void FillSshServers(IEnumerable<ServerInfo> servers)
         {
             string current = _server.SshServerId ?? "";
-            VncSshCombo.Items.Add(new ComboBoxItem { Content = LocalizationManager.S("S.se.vnc.ssh.none"), Tag = "" });
+            JumpCombo.Items.Add(new ComboBoxItem { Content = LocalizationManager.S("S.se.vnc.ssh.none"), Tag = "" });
             foreach (var s in servers ?? Array.Empty<ServerInfo>())
-                if (s.Protocol == RemoteProtocol.Ssh)
-                    VncSshCombo.Items.Add(new ComboBoxItem { Content = s.Name + " · " + s.Host, Tag = s.Id });
-            foreach (ComboBoxItem it in VncSshCombo.Items)
-                if ((string)it.Tag == current) { VncSshCombo.SelectedItem = it; return; }
+                if (s.Protocol == RemoteProtocol.Ssh && s.Id != _server.Id)
+                    JumpCombo.Items.Add(new ComboBoxItem { Content = s.Name + " · " + s.Host, Tag = s.Id });
+            foreach (ComboBoxItem it in JumpCombo.Items)
+                if ((string)it.Tag == current) { JumpCombo.SelectedItem = it; return; }
             var missing = new ComboBoxItem { Content = LocalizationManager.S("S.se.vnc.ssh.missing"), Tag = current };
-            VncSshCombo.Items.Add(missing);
-            VncSshCombo.SelectedItem = missing;
+            JumpCombo.Items.Add(missing);
+            JumpCombo.SelectedItem = missing;
         }
 
         // ---------- Profil poświadczeń ----------
@@ -449,7 +453,8 @@ namespace RdpManager
 
             _server.Protocol = protocol;
             _server.PrivateKeyPath = (ssh || sftp) ? KeyPathBox.Text.Trim() : "";
-            _server.SshServerId = vnc ? (VncSshCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "" : "";
+            _server.SshAgent = (ssh || sftp) && AgentCheck.IsChecked == true;
+            _server.SshServerId = (vnc || ssh || sftp) ? (JumpCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "" : "";
             _server.Tunnels = ssh ? tunnels : new List<string>();
             _server.FtpEncryption = ftp ? FtpTlsCombo.SelectedIndex : 0;
             _server.FtpAnonymous = anon;

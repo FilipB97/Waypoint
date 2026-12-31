@@ -155,6 +155,8 @@ namespace RdpManager.Controllers
             string user = s.UseWindowsAccount ? L("S.winauth") : _owner.EffUser(s);
             if (!string.IsNullOrWhiteSpace(user))
                 host.Children.Add(Card(SymbolRegular.Person24, user, LoginDetails(s), null));
+            if (s.IsOverSsh && _owner._vm.Servers.FirstOrDefault(x => x.Id == s.SshServerId) is { } jump)
+                host.Children.Add(Card(SymbolRegular.ServerLink16, jump.Name, L("S.page.jump"), null));
             if (s.Protocol != RemoteProtocol.Rest)
             {
                 var auto = new ToggleSwitch { IsChecked = _owner.IsAutoConnect(s) };
@@ -203,6 +205,7 @@ namespace RdpManager.Controllers
         private string LoginDetails(ServerInfo s)
         {
             if (s.UseWindowsAccount) return L("S.page.login");
+            if (s.SshAgent) return L("S.page.agent");
             if (!string.IsNullOrWhiteSpace(s.PrivateKeyPath)) return F("S.page.key", Path.GetFileName(s.PrivateKeyPath));
             return L(!string.IsNullOrEmpty(s.CredentialProfileId) ? "S.page.profile" : s.SavePassword ? "S.page.savedpass" : "S.page.login");
         }

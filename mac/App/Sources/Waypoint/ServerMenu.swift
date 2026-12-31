@@ -18,6 +18,9 @@ struct ServerMenu: View {
         Divider()
         Button(L("act.edit")) { model.beginEdit(server) }
         Button(L("act.duplicate")) { model.duplicate(server) }
+        if server.proto?.probeable == true {
+            Button(L("act.check")) { model.checkConnection(server) }
+        }
         if WakeOnLan.parseMac(server.macAddress) != nil {
             Button(L("wol.menu")) { model.wake(server) }
         }

@@ -40,6 +40,8 @@ enum SessionPasswords {
 @Observable
 final class AuthBroker {
     let server: Server
+    /// Serwery, które mogą zapytać o hasło, w kolejności łączenia: pośrednie, na końcu cel.
+    let route: [Server]
     var prompt: PendingPrompt?
     /// Krótka informacja nad kartą („Hasło zapisane w Pęku kluczy").
     var notice: String?
@@ -47,17 +49,19 @@ final class AuthBroker {
     @ObservationIgnored var onAnswered: (() -> Void)?
 
     @ObservationIgnored private var channel: AskpassServer?
-    @ObservationIgnored private var storedPasswordTried = false
-    @ObservationIgnored private var passwordAttempts = 0
+    /// Pytania o hasło w tym logowaniu, osobno dla każdego serwera (id → ile razy).
+    @ObservationIgnored private var passwordAttempts: [String: Int] = [:]
 
-    init(server: Server) { self.server = server }
+    init(server: Server, jumps: [Server]) {
+        self.server = server
+        self.route = jumps.reversed() + [server]
+    }
 
     /// Uruchamia kanał askpass i zwraca zmienne środowiskowe dla ssh (puste, gdy kanał się nie udał —
     /// wtedy terminal zapyta w samym terminalu, a panel plików zgłosi błąd logowania).
     func start() -> [String: String] {
         stop()
-        storedPasswordTried = false
-        passwordAttempts = 0
+        passwordAttempts = [:]
         do {
             let srv = try AskpassServer { [weak self] req, reply in
                 Task { @MainActor in
@@ -82,25 +86,25 @@ final class AuthBroker {
 
     private func handle(_ req: Askpass.Request, reply: @escaping (String?) -> Void) {
         let kind = Askpass.classify(req.prompt, promptHint: req.hint)
+        // Hasło celu nie może trafić do serwera pośredniego (i odwrotnie): gdy nie wiadomo, kto pyta, decyduje użytkownik.
+        let asking = kind == .password ? Askpass.server(for: req.prompt, route: route, asked: Set(passwordAttempts.keys)) : nil
+        let attempt = (passwordAttempts[asking?.id ?? ""] ?? 0) + 1
         if kind == .password {
-            passwordAttempts += 1
+            passwordAttempts[asking?.id ?? ""] = attempt
             // Pierwsza prośba o hasło: zapisane w Pęku kluczy idzie od razu, bez okna.
-            if !storedPasswordTried {
-                storedPasswordTried = true
-                if let saved = SessionPasswords.get(server) ?? Keychain.password(for: server.keychainAccount) {
-                    reply(saved)
-                    return
-                }
+            if attempt == 1, let asking, let saved = SessionPasswords.get(asking) ?? Keychain.password(for: asking.keychainAccount) {
+                reply(saved)
+                return
             }
         }
-        let retry = kind == .password && passwordAttempts > 1
+        let retry = kind == .password && attempt > 1
         prompt = PendingPrompt(kind: kind, text: req.prompt, isRetry: retry) { [weak self] value, save in
             reply(value)
             guard let self else { return }
             self.prompt = nil
-            if kind == .password, let value, !value.isEmpty { SessionPasswords.set(value, for: self.server) }
-            if save, kind == .password, let value, !value.isEmpty {
-                let ok = Keychain.save(value, for: self.server.keychainAccount, label: SessionPasswords.label(self.server))
+            if let asking, let value, !value.isEmpty { SessionPasswords.set(value, for: asking) }
+            if save, let asking, let value, !value.isEmpty {
+                let ok = Keychain.save(value, for: asking.keychainAccount, label: SessionPasswords.label(asking))
                 self.notice = ok ? L("prompt.saved") : L("prompt.savefail")
             }
             self.onAnswered?()
@@ -116,20 +120,24 @@ final class TerminalSession: Identifiable {
 
     let id = UUID()
     private(set) var server: Server
+    private let jumps: [Server]
     private(set) var state: State = .running
     var title: String
     let auth: AuthBroker
     private(set) var warnings: [String] = []
 
     @ObservationIgnored let view: SessionTerminalView
+    @ObservationIgnored private var transcript: SessionTranscript?
     /// Koniec procesu ssh (kod wyjścia) — do dziennika połączeń.
     @ObservationIgnored var onEnded: ((Int32?) -> Void)?
     @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
 
-    init(server: Server) {
+    /// `jumps`: serwery pośrednie od najbliższego celu (`AppModel.jumps`).
+    init(server: Server, jumps: [Server]) {
         self.server = server
+        self.jumps = jumps
         self.title = server.displayName
-        self.auth = AuthBroker(server: server)
+        self.auth = AuthBroker(server: server, jumps: jumps)
         self.view = SessionTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         view.session = self
         TerminalAppearance.apply(to: view)
@@ -144,6 +152,7 @@ final class TerminalSession: Identifiable {
 
     func start() {
         state = .running
+        startTranscript()
         // Telnet i port szeregowy: ten sam plik wykonywalny w trybie pomocniczym (StreamHelper).
         if server.proto == .telnet || server.proto == .serial {
             let args = server.proto == .telnet
@@ -154,13 +163,32 @@ final class TerminalSession: Identifiable {
                               environment: env, execName: server.proto == .telnet ? "telnet" : "serial")
             return
         }
-        let launch = SshCommand.build(server, homeDirectory: NSHomeDirectory(),
+        let launch = SshCommand.build(server, via: jumps, homeDirectory: NSHomeDirectory(),
                                       fileExists: { FileManager.default.fileExists(atPath: $0) })
         warnings = launch.warnings
         let extra = auth.start()
         view.startProcess(executable: SshCommand.executable, args: launch.arguments,
                           environment: SshCommand.environment(base: ProcessInfo.processInfo.environment, extra: extra),
                           execName: "ssh")
+    }
+
+    /// Zapis sesji do pliku (Ustawienia → Aplikacja). Każde połączenie ma własny plik.
+    private func startTranscript() {
+        transcript?.close()
+        transcript = nil
+        let settings = AppModel.shared.settings
+        guard settings.termLogEnabled else { return }
+        let log = SessionTranscript(folder: settings.termLogDirectory, name: server.displayName, address: server.loginAddress,
+                                    fullScreenNote: L("term.log.fullscreen"),
+                                    endNote: { String(format: L("term.log.end"), SessionTranscript.stamp($0, "yyyy-MM-dd HH:mm:ss")) })
+        transcript = log
+        view.feed(text: "\u{1B}[90m" + String(format: L("term.log.on"), log.url.path) + "\u{1B}[0m\r\n")
+    }
+
+    /// Dane z ssh, zanim pokaże je terminal.
+    func received(_ slice: ArraySlice<UInt8>) {
+        do { try transcript?.append(slice) }
+        catch { view.feed(text: "\r\n\u{1B}[93m" + String(format: L("term.log.failed"), error.localizedDescription) + "\u{1B}[0m\r\n") }
     }
 
     func reconnect() {
@@ -173,6 +201,7 @@ final class TerminalSession: Identifiable {
     /// Zamknięcie karty: odpowiada „anuluj" na wiszące pytanie i kończy ssh.
     func close() {
         auth.stop()
+        transcript?.close()
         if isRunning { view.terminate() }
     }
 
@@ -181,6 +210,7 @@ final class TerminalSession: Identifiable {
         let code = raw.map { ($0 & 0x7F) == 0 ? ($0 >> 8) & 0xFF : 128 + ($0 & 0x7F) }
         state = .ended(code)
         auth.stop()
+        transcript?.close()
         onEnded?(code)
     }
 }
@@ -202,6 +232,11 @@ final class SessionTerminalView: LocalProcessTerminalView {
         super.init(coder: coder)
         bridge.owner = self
         processDelegate = bridge
+    }
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        MainActor.assumeIsolated { session?.received(slice) }
+        super.dataReceived(slice: slice)
     }
 
     /// Linki z wyjścia terminala: tylko http/https (treść pochodzi z serwera — jak w wersji Windows).

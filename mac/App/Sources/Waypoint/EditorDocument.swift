@@ -40,11 +40,11 @@ final class EditorDocument: Identifiable {
     /// Wołane po udanym zapisie przy zamykaniu okna.
     @ObservationIgnored var closeAfterSave: (() -> Void)?
 
-    init(server: Server, entry: SftpEntry, payload: FileSession.EditPayload) {
+    init(server: Server, jumps: [Server], entry: SftpEntry, payload: FileSession.EditPayload) {
         self.server = server
         self.name = entry.name
         self.requestedPath = entry.path
-        self.connection = FileSession(server: server)
+        self.connection = FileSession(server: server, jumps: jumps)
         self.opened = payload.info
         self.savedBytes = payload.data
         let (fmt, text) = TextFileFormat.detect(payload.data)
@@ -220,7 +220,7 @@ final class EditorDocument: Identifiable {
     private func sudoSave(_ bytes: Data, fmt: TextFileFormat, path: String, password: String?, retry: Bool) {
         saving = true
         setStatus(L("edit.sudo.saving"))
-        let srv = server
+        let srv = server, jumps = connection.jumps
         let pw = password ?? Keychain.password(for: srv.id + ".sudo")
             ?? SessionPasswords.get(srv) ?? Keychain.password(for: srv.keychainAccount)
         let env = SshCommand.environment(base: ProcessInfo.processInfo.environment, extra: connection.auth.start())
@@ -230,7 +230,7 @@ final class EditorDocument: Identifiable {
         connection.perform({ c -> (SudoWrite.Outcome, RemoteFileInfo?) in
             guard let sftp = c as? SftpClient else { throw SftpError.status(.opUnsupported, "sudo") }
             let out = try SudoWrite.write(sftp, content: bytes, destination: path, password: pw) { command, stdin in
-                let l = SshCommand.buildExec(srv, command: command, homeDirectory: NSHomeDirectory(),
+                let l = SshCommand.buildExec(srv, via: jumps, command: command, homeDirectory: NSHomeDirectory(),
                                              fileExists: { FileManager.default.fileExists(atPath: $0) })
                 return try SshExec.run(executable: SshCommand.executable, arguments: l.arguments, environment: env, stdin: stdin)
             }

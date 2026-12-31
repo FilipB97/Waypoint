@@ -42,6 +42,9 @@ namespace RdpManager
         private readonly List<ForwardedPortLocal> _forwards = new List<ForwardedPortLocal>();
         private readonly SshConnectionFactory _conn = new SshConnectionFactory();   // budowa łącza + TOFU (wspólne z SFTP)
 
+        /// <summary>Serwer pośredni dla powłoki i panelu plików; należy do sesji. null = bezpośrednio.</summary>
+        public SshConnectionFactory Via { set => _conn.Via = value; }
+
         private readonly Grid _grid = new Grid();
         private readonly ColumnDefinition _splitCol = new ColumnDefinition { Width = new GridLength(0) };
         private readonly ColumnDefinition _filesCol = new ColumnDefinition { Width = new GridLength(0) };

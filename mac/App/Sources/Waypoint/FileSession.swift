@@ -18,6 +18,7 @@ final class FileSession: Identifiable {
 
     let id = UUID()
     private(set) var server: Server
+    let jumps: [Server]
     let auth: AuthBroker
     private(set) var state: State = .connecting
     /// FTPS: certyfikatu nie da się zweryfikować — karta proponuje świadomą zgodę dla tego serwera.
@@ -48,9 +49,10 @@ final class FileSession: Identifiable {
     var title: String { server.displayName }
     var isRunning: Bool { state == .ready }
 
-    init(server: Server) {
+    init(server: Server, jumps: [Server]) {
         self.server = server
-        self.auth = AuthBroker(server: server)
+        self.jumps = jumps
+        self.auth = AuthBroker(server: server, jumps: jumps)
         connect()
     }
 
@@ -62,7 +64,7 @@ final class FileSession: Identifiable {
         if server.proto == .ftp { connectFtp(); return }
         let srv = server
         let extra = auth.start()
-        let launch = SshCommand.buildSftp(srv, homeDirectory: NSHomeDirectory(),
+        let launch = SshCommand.buildSftp(srv, via: jumps, homeDirectory: NSHomeDirectory(),
                                           fileExists: { FileManager.default.fileExists(atPath: $0) })
         let env = SshCommand.environment(base: ProcessInfo.processInfo.environment, extra: extra)
             .reduce(into: [String: String]()) { d, kv in

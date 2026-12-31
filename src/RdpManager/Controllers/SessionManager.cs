@@ -215,7 +215,7 @@ namespace RdpManager.Controllers
                 case RemoteProtocol.Ssh:
                 case RemoteProtocol.Sftp:
                     return !string.IsNullOrWhiteSpace(_owner.EffUser(s.Server))
-                           && (!string.IsNullOrEmpty(s.Password) || !string.IsNullOrWhiteSpace(s.Server.PrivateKeyPath));
+                           && (!string.IsNullOrEmpty(s.Password) || !string.IsNullOrWhiteSpace(s.Server.PrivateKeyPath) || s.Server.SshAgent);
                 case RemoteProtocol.Ftp:
                     return s.Server.FtpAnonymous
                            || (!string.IsNullOrWhiteSpace(_owner.EffUser(s.Server)) && !string.IsNullOrEmpty(s.Password));
@@ -661,6 +661,7 @@ namespace RdpManager.Controllers
                 _owner.SessionContainer.Children.Remove(session.Host);
                 try { session.Host.Dispose(); } catch { }   // zwalnia hosta i kontrolkę ActiveX (HWND)
             }
+            session.Jump?.Dispose();
             _owner._tabs.OnSessionClosed(session);   // odłącz kartę od paska/grupy + wyczyść wpisy elementów karty
             if (_loginFor == session) LeaveLogin();
             _owner._sessions.Remove(session);
@@ -810,29 +811,11 @@ namespace RdpManager.Controllers
         /// <summary>Łączy sesję VNC: nowy RfbClient, zdarzenia na wątek UI, handshake w tle (blokuje).</summary>
         private void ConnectVnc(Session s)
         {
-            ServerInfo ssh = null;
-            if (s.Server.IsVncOverSsh)
-            {
-                // Brak serwera SSH = odmowa. Połączenie bezpośrednie poszłoby bez szyfrowania.
-                ssh = _owner._vm.Servers.FirstOrDefault(x => x.Id == s.Server.SshServerId && x.Protocol == RemoteProtocol.Ssh);
-                if (ssh == null || string.IsNullOrWhiteSpace(_owner.EffUser(ssh)))
-                {
-                    _owner.SetTabStatus(s, SessionState.Failed);
-                    SetSessionStatus(s, L(ssh == null ? "S.vnc.err.nossh" : "S.vnc.err.nosshuser"), StatusKind.Error);
-                    RefreshIfActive(s);
-                    return;
-                }
-                if (!AskTunnelPassword(s, ssh)) return;
-            }
-            else WarnUnencrypted(RemoteProtocol.Vnc);
+            if (!PrepareJump(s)) return;
+            var jump = s.Jump;
+            if (jump == null) WarnUnencrypted(RemoteProtocol.Vnc);
             try
             {
-                SshConnectionFactory sshConn = null;
-                if (ssh != null)
-                {
-                    sshConn = new SshConnectionFactory { TrustHostKey = AskTrustHostKey, RequestKeyPassphrase = AskKeyPassphrase };
-                    sshConn.SetIdentity(_owner.ConnectIdentity(ssh), s.TunnelPassword);
-                }
                 var client = new RfbClient();
                 client.Closed += (o, error) => _owner.Dispatcher.BeginInvoke(new Action(() => OnVncEnded(s, client, error)));
                 client.StalledChanged += (o, stalled) => _owner.Dispatcher.BeginInvoke(new Action(() =>
@@ -856,30 +839,22 @@ namespace RdpManager.Controllers
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     Exception error = null;
-                    VncSshTunnel tunnel = null;
                     try
                     {
-                        if (sshConn != null)
+                        if (jump != null)
                         {
-                            tunnel = VncSshTunnel.Open(sshConn.NewSshClient(), Core.VncInput.TunnelTarget(host, ssh.Host), port);
-                            client.AttachTransport(tunnel);
+                            client.AttachTransport(jump);   // tunel żyje tyle, co połączenie VNC
+                            port = jump.OpenForward(Core.VncInput.TunnelTarget(host, jump.Server.Host), port);
                             host = "127.0.0.1";
-                            port = tunnel.LocalPort;
                         }
                         client.Connect(host, port, password);
                     }
                     catch (Exception ex)
                     {
                         error = ex;
-                        if (sshConn != null && tunnel == null)
-                        {
-                            bool auth = ex is Renci.SshNet.Common.SshAuthenticationException;
-                            if (auth) s.TunnelPassword = "";   // następna próba zapyta ponownie
-                            error = new Exception(string.Format(L(auth ? "S.vnc.err.sshauth" : "S.vnc.err.ssh"), ssh.Name, ex.Message), ex);
-                        }
                         // Tunel działa, ale uzgadnianie VNC się urwało: SSH.NET nie zgłasza, że serwer SSH nie dosięga celu.
-                        else if (tunnel != null && (ex as RfbException)?.Error == RfbError.Network)
-                            error = new Exception(string.Format(L("S.vnc.err.sshforward"), ssh.Name, s.Server.Host, s.Server.Port > 0 ? s.Server.Port : 5900), ex);
+                        if (jump != null && (ex as RfbException)?.Error == RfbError.Network)
+                            error = new Exception(string.Format(L("S.vnc.err.sshforward"), jump.Server.Name, s.Server.Host, s.Server.Port > 0 ? s.Server.Port : 5900), ex);
                     }
                     _owner.Dispatcher.BeginInvoke(new Action(() =>
                     {
@@ -896,20 +871,66 @@ namespace RdpManager.Controllers
             }
         }
 
-        // Hasło SSH: zapisane przy serwerze albo profilu, a gdy go nie ma (i nie ma klucza) — pytanie, do końca życia karty.
-        private bool AskTunnelPassword(Session s, ServerInfo ssh)
+        // ---------- Połączenie przez inny serwer SSH ----------
+
+        /// <summary>Przygotowuje serwer pośredni sesji (<see cref="Session.Jump"/>; null, gdy łączymy bezpośrednio). false = nie da się
+        /// albo użytkownik anulował pytanie o hasło. Usunięty serwer to odmowa: po cichu łącząc bezpośrednio, wysłalibyśmy
+        /// hasło nie tam, gdzie trzeba, a VNC poszłoby bez szyfrowania.</summary>
+        private bool PrepareJump(Session s)
         {
-            if (!string.IsNullOrEmpty(s.TunnelPassword)) return true;
-            if (_owner.EffSavedPw(ssh) && CredentialStore.TryRead(_owner.EffCredTarget(ssh), out var saved) && !string.IsNullOrEmpty(saved))
+            s.Jump?.Dispose();
+            s.Jump = null;
+            if (!s.Server.IsOverSsh) return true;
+            if (!TryBuildJump(s, s.Server.SshServerId, new HashSet<string> { s.Server.Id }, out var jump, out string error))
             {
-                s.TunnelPassword = saved;
-                return true;
+                if (error == null) { _owner.SetTabStatus(s, SessionState.Disconnected); SetSessionStatus(s, L("S.st.ready")); }
+                else
+                {
+                    _owner.SetTabStatus(s, SessionState.Failed);
+                    s.MarkDisconnected(false);
+                    SetEnded(s, error);
+                }
+                RefreshIfActive(s);
+                return false;
             }
-            if (!string.IsNullOrWhiteSpace(ssh.PrivateKeyPath)) return true;
+            s.Jump = jump;
+            return true;
+        }
+
+        private bool TryBuildJump(Session s, string id, HashSet<string> visited, out SshConnectionFactory jump, out string error)
+        {
+            jump = null;
+            var ssh = _owner._vm.Servers.FirstOrDefault(x => x.Id == id && x.Protocol == RemoteProtocol.Ssh);
+            error = ssh == null ? L("S.vnc.err.nossh")
+                : string.IsNullOrWhiteSpace(_owner.EffUser(ssh)) ? string.Format(L("S.jump.nouser"), ssh.Name)
+                : !visited.Add(id) ? string.Format(L("S.jump.loop"), ssh.Name) : null;
+            if (error != null) return false;
+
+            SshConnectionFactory next = null;
+            if (ssh.IsOverSsh && !TryBuildJump(s, ssh.SshServerId, visited, out next, out error)) return false;
+            if (!AskJumpPassword(s, ssh, out string password)) return false;
+            jump = new SshConnectionFactory { TrustHostKey = AskTrustHostKey, RequestKeyPassphrase = AskKeyPassphrase, Via = next };
+            jump.SetIdentity(_owner.ConnectIdentity(ssh), password);
+            return true;
+        }
+
+        // Hasło SSH: zapisane przy serwerze albo profilu, a gdy go nie ma (ani klucza, ani agenta) — pytanie, do końca życia karty.
+        private bool AskJumpPassword(Session s, ServerInfo ssh, out string password)
+        {
+            if (s.JumpPasswords.TryGetValue(ssh.Id, out password)) return true;
+            if (_owner.EffSavedPw(ssh) && CredentialStore.TryRead(_owner.EffCredTarget(ssh), out password) && !string.IsNullOrEmpty(password)) return true;
+            password = "";
+            if (!string.IsNullOrWhiteSpace(ssh.PrivateKeyPath) || ssh.SshAgent) return true;
             var dlg = new InputDialog(L("S.vnc.ssh.pass.title"), string.Format(L("S.vnc.ssh.pass"), _owner.EffUser(ssh), ssh.Host), "", masked: true) { Owner = _owner };
             if (dlg.ShowDialog() != true) return false;
-            s.TunnelPassword = dlg.Value;
+            s.JumpPasswords[ssh.Id] = password = dlg.Value;
             return true;
+        }
+
+        // Serwer pośredni odrzucił hasło wpisane przez użytkownika: następna próba ma o nie zapytać.
+        private static void ForgetJumpPassword(Session s, Exception error)
+        {
+            if (error is SshJumpException { Rejected: true } je) s.JumpPasswords.Remove(je.Server.Id);
         }
 
         private void OnVncConnected(Session s)
@@ -927,6 +948,7 @@ namespace RdpManager.Controllers
         {
             if (s.Vnc == null || !ReferenceEquals(s.Vnc.Client, client)) return;
             s.Vnc.Client = null;
+            ForgetJumpPassword(s, error);
             bool was = s.Connected;
             // Odrzucone hasło: „Połącz ponownie" o nie zapyta, zamiast próbować w kółko tego samego.
             s.MarkDisconnected(was, (error as RfbException)?.Error == RfbError.Auth);
@@ -1078,6 +1100,7 @@ namespace RdpManager.Controllers
             // SSH wymaga loginu (nie ma odpowiednika konta Windows) — dopytaj, jeśli brak.
             if (s.IsSsh && string.IsNullOrWhiteSpace(_owner.EffUser(s.Server))) { PromptAndConnect(s, null); return; }
             if (s.Server.Protocol == RemoteProtocol.Telnet) WarnUnencrypted(RemoteProtocol.Telnet);
+            if (s.IsSsh && !PrepareJump(s)) return;
             try
             {
                 _owner.SetTabStatus(s, SessionState.Connecting);
@@ -1088,6 +1111,8 @@ namespace RdpManager.Controllers
                 string target = s.IsSsh
                     ? _owner.EffUser(s.Server) + "@" + s.Server.Host + ":" + s.Server.Port
                     : s.Server.Host + (s.Server.Protocol == RemoteProtocol.Serial ? " @" + s.Server.Port : ":" + s.Server.Port);
+                StartTranscript(s, target);
+                if (s.IsSsh && s.Jump != null) target += " " + string.Format(L("S.jump.via"), s.Jump.Server.Name);
                 s.Term.WriteLocal("\x1b[90m" + string.Format(L("S.st.connecting"), target) + "\x1b[0m\r\n");
 
                 switch (s.Server.Protocol)
@@ -1099,6 +1124,7 @@ namespace RdpManager.Controllers
                         await ((SerialTerminalControl)s.Term).ConnectAsync(s.Server.Host, s.Server.Port);
                         break;
                     default:
+                        s.Ssh.Via = s.Jump;
                         await s.Ssh.ConnectAsync(_owner.ConnectIdentity(s.Server), s.Password, cols, rows);
                         break;
                 }
@@ -1118,11 +1144,27 @@ namespace RdpManager.Controllers
             }
             catch (Exception ex)
             {
+                ForgetJumpPassword(s, ex);
                 _owner.SetTabStatus(s, SessionState.Failed);
                 s.Term.WriteLocal("\r\n\x1b[91m" + ex.Message + "\x1b[0m\r\n");
                 s.MarkDisconnected(false);
+                // SSH.NET nie mówi, że serwer pośredni nie dosięga celu; widać tylko urwane połączenie.
+                if (s.IsSsh && s.Jump != null && ex is not SshJumpException and not Core.SshAgentException) s.EndHint = string.Format(L("S.jump.hint"), s.Jump.Server.Name, s.Server.Host, s.Server.Port);
                 SetEnded(s, ex.Message);
             }
+        }
+
+        // Zapis sesji do pliku (Ustawienia → Zachowanie). Ruszamy przed łączeniem, żeby zmieściło się powitanie serwera.
+        private void StartTranscript(Session s, string address)
+        {
+            s.Term.Transcript = null;
+            if (!_owner._settings.TermLogEnabled) return;
+            string folder = string.IsNullOrWhiteSpace(_owner._settings.TermLogFolder) ? SessionTranscript.DefaultFolder : _owner._settings.TermLogFolder;
+            var log = new SessionTranscript(folder, string.IsNullOrWhiteSpace(s.Server.Name) ? s.Server.Host : s.Server.Name, address, DateTime.Now);
+            log.Failed += error => _owner.Dispatcher.BeginInvoke(new Action(() =>
+                s.Term.WriteLocal("\r\n\x1b[93m" + string.Format(L("S.term.log.failed"), error) + "\x1b[0m\r\n")));
+            s.Term.Transcript = log;
+            s.Term.WriteLocal("\x1b[90m" + string.Format(L("S.term.log.on"), log.FilePath) + "\x1b[0m\r\n");
         }
 
         /// <summary>Zdarzenia terminala (SSH/Telnet/Serial) → stan sesji/karty (marshalowane na wątek UI).</summary>
@@ -1149,6 +1191,7 @@ namespace RdpManager.Controllers
             s.Term.Disconnected += reason => _owner.Dispatcher.BeginInvoke(new Action(() =>
             {
                 bool was = s.Connected;
+                s.Term.Transcript = null;   // domyka plik; ponowne połączenie zacznie nowy
                 s.MarkDisconnected(was);   // Connected/LoggedIn=false + log + wyczyść hasło (dedup B3/B4)
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
 
@@ -1189,6 +1232,8 @@ namespace RdpManager.Controllers
             bool anon = s.Server.Protocol == RemoteProtocol.Ftp && s.Server.FtpAnonymous;
             if (!anon && string.IsNullOrWhiteSpace(_owner.EffUser(s.Server))) { PromptAndConnect(s, null); return; }
             if (s.Server.Protocol == RemoteProtocol.Ftp && s.Server.FtpEncryption == 2) WarnUnencrypted(RemoteProtocol.Ftp);
+            if (!PrepareJump(s)) return;
+            if (s.FilesConn is SshConnectionFactory ssh) ssh.Via = s.Jump;
             _owner.SetTabStatus(s, SessionState.Connecting);
             SetSessionStatus(s, string.Format(L("S.st.connecting"), s.Server.Host), StatusKind.Connecting);
             if (s == _owner._active) UpdateCanvas();
@@ -1210,6 +1255,7 @@ namespace RdpManager.Controllers
             s.Files.Failed += reason => _owner.Dispatcher.BeginInvoke(new Action(() =>
             {
                 bool was = s.Connected;
+                if (!was) s.JumpPasswords.Clear();   // tu znamy tylko opis błędu, więc przy następnej próbie pytamy od nowa
                 s.MarkDisconnected(was);   // Connected/LoggedIn=false + log + wyczyść hasło (dedup B3/B4)
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
                 SetEnded(s, string.IsNullOrWhiteSpace(reason) ? null : reason);

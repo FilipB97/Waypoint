@@ -338,6 +338,8 @@ private struct EndedCard: View {
                 .font(.headline)
             HStack {
                 Button(L("tab.close")) { model.close(.terminal(session)) }
+                // 255 = ssh w ogóle się nie połączył albo zgubił połączenie.
+                if code == 255 { Button(L("act.check")) { model.checkConnection(session.server) } }
                 Button(L("tab.reconnect")) { session.reconnect() }
                     .keyboardShortcut(.defaultAction)
             }

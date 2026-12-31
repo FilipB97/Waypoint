@@ -13,10 +13,10 @@ public enum SshCommand {
     }
 
     /// Polecenie dla panelu plików: podsystem sftp przez ten sam ssh (bez tuneli — te otwiera terminal).
-    public static func buildSftp(_ s: Server, homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
+    public static func buildSftp(_ s: Server, via: [Server] = [], homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
         var noTunnels = s
         noTunnels.tunnels = []
-        var l = build(noTunnels, homeDirectory: homeDirectory, fileExists: fileExists)
+        var l = build(noTunnels, via: via, homeDirectory: homeDirectory, fileExists: fileExists)
         // „-- host" → „-T -o ClearAllForwardings=yes -s -- host sftp"
         let tail = l.arguments.suffix(2)
         l.arguments.removeLast(2)
@@ -25,17 +25,18 @@ public enum SshCommand {
     }
 
     /// Polecenie jednorazowe (bez terminala), np. zapis przez sudo: `ssh … -T -- host 'polecenie'`.
-    public static func buildExec(_ s: Server, command: String, homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
+    public static func buildExec(_ s: Server, via: [Server] = [], command: String, homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
         var noTunnels = s
         noTunnels.tunnels = []
-        var l = build(noTunnels, homeDirectory: homeDirectory, fileExists: fileExists)
+        var l = build(noTunnels, via: via, homeDirectory: homeDirectory, fileExists: fileExists)
         let tail = l.arguments.suffix(2)
         l.arguments.removeLast(2)
         l.arguments += ["-T", "-o", "ClearAllForwardings=yes"] + tail + [command]
         return l
     }
 
-    public static func build(_ s: Server, homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
+    /// `via`: serwery pośrednie od najbliższego celu (`JumpHosts.chain`).
+    public static func build(_ s: Server, via: [Server] = [], homeDirectory: String, fileExists: (String) -> Bool) -> Launch {
         var args: [String] = []
         var warnings: [String] = []
 
@@ -59,6 +60,10 @@ public enum SshCommand {
             let spec = t.trimmingCharacters(in: .whitespaces)
             if spec.isEmpty { continue }
             if isValidTunnel(spec) { args += ["-L", spec] } else { warnings.append("ssh.warn.tunnel") }
+        }
+
+        if let proxy = proxyCommand(to: s, through: via, homeDirectory: homeDirectory, fileExists: fileExists, warnings: &warnings) {
+            args += ["-o", "ProxyCommand=" + proxy]
         }
 
         if s.port != 22 { args += ["-p", String(s.port)] }

@@ -23,6 +23,10 @@ priorities. Last updated for **v1.9.4**.
   and latency, dashboard and recents, connection log, command palette, snippets.
 - ✅ **Credentials** — Windows Credential Manager, shared **credential profiles**, "connect as",
   password generator.
+- ✅ **Connections** — SSH agent and Pageant, jump servers (chains), step-by-step connection check,
+  terminal sessions saved to files.
+- ✅ **Shared server list** — Windows and macOS through a synced folder, without passwords
+  ([specs/sync.md](specs/sync.md)).
 - ✅ **Migration** — imports from mstsc history, `.rdp`, **mRemoteNG**, **RDCMan**,
   **Remote Desktop Manager**, **FileZilla**; profile export/import.
 - ✅ **App** — multi-monitor session windows, focus mode, full screen, themes and palette presets,
@@ -45,7 +49,6 @@ Current macOS plan (bugs, improvements, new features, order): [specs/mac-roadmap
 - **Trusted code signing** — today the exe is optionally self-signed (SmartScreen still warns);
   Azure Trusted Signing or SignPath (OSS). On macOS: Developer ID + notarization (no right-click →
   Open on first launch).
-- **Connection diagnostics** — DNS, ping, port and protocol banner in one click (today: TCP port check).
 - **winget** manifest (`winget install waypoint`).
 - **ARM64 build** for Windows on ARM.
 - **Screen capture & recording** of sessions.
@@ -60,8 +63,7 @@ Full write-up: [REVIEW.md](REVIEW.md). The 2026-07 review items are done (PRs #1
   ([REFACTOR-MAINWINDOW.md](REFACTOR-MAINWINDOW.md)).
 - **M2** — FTP "Auto" falls back to plaintext without a warning (also D6: one-time plaintext warning).
 - **M3** — REST variables have no "secret" type (plaintext in `environments.json`).
-- **D3** — SSH agent / Pageant support (macOS already uses the system agent via `ssh`).
-- **D4** — continuous session logging (today: manual transcript export) and configurable scrollback.
+- **D4** — configurable scrollback.
 - **D7** — per-request / per-collection REST timeout (today a fixed 60 s).
 
 ## Later / ideas

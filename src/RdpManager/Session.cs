@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Forms.Integration;
 using AxMSTSCLib;
@@ -25,8 +26,11 @@ namespace RdpManager
         public VncView Vnc { get; }
         public bool IsVnc => Vnc != null;
 
-        /// <summary>Hasło do serwera SSH tunelu VNC, gdy nie jest zapisane (tylko w pamięci tej karty).</summary>
-        public string TunnelPassword { get; set; } = "";
+        /// <summary>Hasła do serwerów pośrednich (wg Id), gdy nie są zapisane. Tylko w pamięci tej karty.</summary>
+        public Dictionary<string, string> JumpPasswords { get; } = new Dictionary<string, string>();
+
+        /// <summary>Serwer pośredni bieżącego połączenia; zamykany z kartą.</summary>
+        public SshConnectionFactory Jump { get; set; }
 
         /// <summary>Podgląd Glass (WebView2) — null dla pozostałych protokołów.</summary>
         public GlassView Glass { get; }

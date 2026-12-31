@@ -1,0 +1,3968 @@
+[
+  {
+    "name": "pierwszy komputer tworzy plik",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": null,
+    "remote": [],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000001000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "nic się nie zmieniło",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "Windows zapisuje wartości domyślne, Mac ich nie ma",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "RedirectClipboard": true,
+        "AudioMode": 0,
+        "KeyboardHookMode": -1,
+        "AuthenticationLevel": 2,
+        "Domain": "",
+        "Tags": [],
+        "Group": null,
+        "Status": 1,
+        "Initials": "AL",
+        "SchemaVersion": 1,
+        "SavePassword": true,
+        "PrivateKeyPath": "C:\\k"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "Status": 1,
+          "Initials": "AL",
+          "SchemaVersion": 1,
+          "SavePassword": true,
+          "PrivateKeyPath": "C:\\k"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "nasza zmiana",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa-nowy",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-nowy",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "cudza zmiana, pola lokalne zostają",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "PrivateKeyPath": "/k",
+        "SavePassword": true
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa-zdalny",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "data": {
+              "Host": "alfa-zdalny",
+              "Name": "Alfa",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-zdalny",
+          "Port": 2222,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "PrivateKeyPath": "/k",
+          "SavePassword": true
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "obie strony zmieniły to samo: nowsza wygrywa",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000005000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa-zdalny",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000005000,
+            "data": {
+              "Host": "alfa-zdalny",
+              "Name": "Alfa",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-zdalny",
+          "Port": 2222,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "obie strony zmieniły to samo: nasza nowsza",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa-zdalny",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa-nowy",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-nowy",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "zegar cofnięty: zmiana i tak jest nowsza od poprzedniej",
+    "now": 999999950000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000001,
+            "data": {
+              "Host": "alfa-nowy",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-nowy",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "usunięcie u nas",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "usunięcie gdzie indziej",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [
+        "a"
+      ],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "usunięty gdzie indziej, a u nas później zmieniony",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000500,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa-nowy",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-nowy",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "dodane po obu stronach",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "c",
+        "Name": "Gamma",
+        "Host": "gamma",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "d": {
+            "t": 1000000000300,
+            "data": {
+              "Name": "Delta",
+              "Host": "delta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "d"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "d": {
+            "t": 1000000000300,
+            "data": {
+              "Host": "delta",
+              "Name": "Delta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "d",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "d",
+          "Name": "Delta",
+          "Host": "delta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "remis: istniejący przed usuniętym",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "deleted": true
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "przestawienie u nas",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000001000,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "przestawienie gdzie indziej",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000500,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000500,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "dołączenie: listy się łączą",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "c",
+        "Name": "Gamma",
+        "Host": "gamma",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": null,
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 2
+    }
+  },
+  {
+    "name": "dołączenie: ten sam Id, wygrywa wspólny plik",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "c",
+        "Name": "Gamma",
+        "Host": "gamma",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": null,
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "dołączenie: ten sam serwer pod innym Id",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "x",
+        "Name": "Alfa",
+        "Host": "ALFA",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "PrivateKeyPath": "/k"
+      },
+      {
+        "Id": "c",
+        "Name": "Gamma",
+        "Host": "gamma",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "SshServerId": "x"
+      }
+    ],
+    "profiles": [],
+    "state": null,
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "SshServerId": "a",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "PrivateKeyPath": "/k"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "SshServerId": "a"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {
+        "x": "a"
+      },
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "dołączenie: profil pod innym Id",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "c",
+        "Name": "Gamma",
+        "Host": "gamma",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "CredentialProfileId": "q"
+      }
+    ],
+    "profiles": [
+      {
+        "Id": "q",
+        "Name": "firma",
+        "Domain": "acme",
+        "Username": "jan"
+      }
+    ],
+    "state": null,
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u",
+              "CredentialProfileId": "p"
+            }
+          }
+        },
+        "profiles": {
+          "p": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Firma",
+              "Domain": "ACME",
+              "Username": "jan"
+            }
+          }
+        },
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "CredentialProfileId": "p",
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000001000,
+            "data": {
+              "CredentialProfileId": "p",
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {
+          "p": {
+            "t": 1000000000000,
+            "data": {
+              "Domain": "ACME",
+              "Name": "Firma",
+              "Username": "jan"
+            }
+          }
+        },
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "CredentialProfileId": "p"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "CredentialProfileId": "p"
+        }
+      ],
+      "profiles": [
+        {
+          "Id": "p",
+          "Name": "Firma",
+          "Domain": "ACME",
+          "Username": "jan"
+        }
+      ],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {
+        "q": "p"
+      },
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "dołączenie niczego nie kasuje",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": null,
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "deleted": true
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "b",
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "kopia konfliktowa ma czyjąś zmianę",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000700,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa-zdalny",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000000600,
+            "data": {
+              "Name": "Gamma",
+              "Host": "gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000700,
+            "data": {
+              "Host": "alfa-zdalny",
+              "Name": "Alfa",
+              "Port": 2222,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000000600,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-zdalny",
+          "Port": 2222,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "REST i COM zostają na komputerze",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "r",
+        "Name": "API",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Rest",
+        "Username": "u"
+      },
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "k",
+        "Name": "Konsola",
+        "Host": "COM3",
+        "Port": 22,
+        "Protocol": "Serial",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000000005,
+            "data": {
+              "Name": "Gamma",
+              "Host": "gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "c": {
+            "t": 1000000000005,
+            "data": {
+              "Host": "gamma",
+              "Name": "Gamma",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "r",
+          "Name": "API",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Rest",
+          "Username": "u"
+        },
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "k",
+          "Name": "Konsola",
+          "Host": "COM3",
+          "Port": 22,
+          "Protocol": "Serial",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "c",
+          "Name": "Gamma",
+          "Host": "gamma",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 1
+    }
+  },
+  {
+    "name": "nieznane pola i liczby",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u",
+        "MacRdpScale": 150,
+        "NowePole": {
+          "z": 1,
+          "a": [
+            1.5,
+            true,
+            null,
+            "ż\"\\\n"
+          ]
+        }
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa",
+              "MacRdpScale": 150,
+              "Name": "Alfa",
+              "NowePole": {
+                "a": [
+                  1.5,
+                  true,
+                  null,
+                  "ż\"\\\n"
+                ],
+                "z": 1
+              },
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u",
+          "MacRdpScale": 150,
+          "NowePole": {
+            "z": 1,
+            "a": [
+              1.5,
+              true,
+              null,
+              "ż\"\\\n"
+            ]
+          }
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "stary ślad po usunięciu znika",
+    "now": 1015638400000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "z": {
+          "t": 1000000000000,
+          "deleted": true
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "z"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "z": {
+            "t": 1000000000000,
+            "deleted": true
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "z"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  },
+  {
+    "name": "profile: zmiana i usunięcie",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      },
+      {
+        "Id": "b",
+        "Name": "Beta",
+        "Host": "beta",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [
+      {
+        "Id": "p",
+        "Name": "P2",
+        "Domain": "",
+        "Username": "x"
+      },
+      {
+        "Id": "q",
+        "Name": "Q",
+        "Domain": "",
+        "Username": "y"
+      }
+    ],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {
+        "p": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "P",
+            "Username": "x"
+          }
+        },
+        "q": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Q",
+            "Username": "y"
+          }
+        }
+      },
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [
+      {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Alfa",
+              "Host": "alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "Beta",
+              "Host": "beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {
+          "p": {
+            "t": 1000000000000,
+            "data": {
+              "Name": "P",
+              "Username": "x"
+            }
+          },
+          "q": {
+            "t": 1000000000005,
+            "deleted": true
+          }
+        },
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "alfa",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000000000,
+            "data": {
+              "Host": "beta",
+              "Name": "Beta",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          }
+        },
+        "profiles": {
+          "p": {
+            "t": 1000000001000,
+            "data": {
+              "Name": "P2",
+              "Username": "x"
+            }
+          },
+          "q": {
+            "t": 1000000000005,
+            "deleted": true
+          }
+        },
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        },
+        {
+          "Id": "b",
+          "Name": "Beta",
+          "Host": "beta",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [
+        {
+          "Id": "p",
+          "Name": "P2",
+          "Username": "x"
+        }
+      ],
+      "removedServers": [],
+      "removedProfiles": [
+        "q"
+      ],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": true,
+      "added": 0
+    }
+  },
+  {
+    "name": "folder niedostępny: zmiany czekają w stanie",
+    "now": 1000000001000,
+    "servers": [
+      {
+        "Id": "a",
+        "Name": "Alfa",
+        "Host": "alfa-nowy",
+        "Port": 22,
+        "Protocol": "Ssh",
+        "Username": "u"
+      }
+    ],
+    "profiles": [],
+    "state": {
+      "format": "waypoint-sync",
+      "version": 1,
+      "servers": {
+        "a": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Alfa",
+            "Host": "alfa",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        },
+        "b": {
+          "t": 1000000000000,
+          "data": {
+            "Name": "Beta",
+            "Host": "beta",
+            "Port": 22,
+            "Protocol": "Ssh",
+            "Username": "u"
+          }
+        }
+      },
+      "profiles": {},
+      "order": {
+        "t": 1000000000000,
+        "ids": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    "remote": [],
+    "expect": {
+      "document": {
+        "format": "waypoint-sync",
+        "version": 1,
+        "servers": {
+          "a": {
+            "t": 1000000001000,
+            "data": {
+              "Host": "alfa-nowy",
+              "Name": "Alfa",
+              "Port": 22,
+              "Protocol": "Ssh",
+              "Username": "u"
+            }
+          },
+          "b": {
+            "t": 1000000001000,
+            "deleted": true
+          }
+        },
+        "profiles": {},
+        "order": {
+          "t": 1000000000000,
+          "ids": [
+            "a"
+          ]
+        }
+      },
+      "servers": [
+        {
+          "Id": "a",
+          "Name": "Alfa",
+          "Host": "alfa-nowy",
+          "Port": 22,
+          "Protocol": "Ssh",
+          "Username": "u"
+        }
+      ],
+      "profiles": [],
+      "removedServers": [],
+      "removedProfiles": [],
+      "serverIds": {},
+      "profileIds": {},
+      "localChanged": false,
+      "added": 0
+    }
+  }
+]

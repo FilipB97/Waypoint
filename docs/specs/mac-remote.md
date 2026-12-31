@@ -27,7 +27,7 @@ Pakiet nie daje się w tych miejscach rozszerzyć (kodowania i pętla odbioru s�
 ### VNC przez SSH
 
 - `ServerInfo.SshServerId`: zapisany serwer SSH, którego loginem, hasłem albo kluczem (też z profilu) zestawiany jest tunel.
-- `VncSshTunnel`: losowy port na 127.0.0.1, zamykany razem z połączeniem VNC. Zerwane SSH kończy sesję VNC.
+- `SshConnectionFactory.OpenForward`: losowy port na 127.0.0.1, zamykany razem z połączeniem VNC. Zerwane SSH kończy sesję VNC.
 - Host VNC jest adresem widzianym z serwera SSH; ten sam adres co SSH = 127.0.0.1.
 - Brak wybranego serwera SSH = odmowa, nigdy ciche połączenie bezpośrednie. Wersja na Maca też odmawia.
 - Port tunelu widzą inne programy na tym komputerze; chroni go hasło VNC.

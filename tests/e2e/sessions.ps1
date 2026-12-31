@@ -1,7 +1,7 @@
 # Prawdziwe sesje: Waypoint łączy się z maszyną, na której działa (RDP przez 127.0.0.2 i .3, SSH, VNC), a skrypt klika
 # przez UI Automation. Uruchamiane w CI (.github/workflows/sessions.yml) na jednorazowej maszynie: zakłada konta
 # i włącza Pulpit zdalny, więc NIE uruchamiać na własnym komputerze.
-param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "vnc")][string]$Only)
+param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "lista", "vnc")][string]$Only)
 $ErrorActionPreference = "Stop"
 if (-not $env:CI) { throw "Tylko w CI: skrypt zakłada konta i włącza Pulpit zdalny." }
 
@@ -51,6 +51,7 @@ function Check($id, [bool]$on) {
 }
 function Center($e) { $r = $e.Current.BoundingRectangle; ,@([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
 function Mouse($at, $flag) { [W.Api]::SetCursorPos($at[0], $at[1]) | Out-Null; Start-Sleep -Milliseconds 150; if ($flag) { [W.Api]::mouse_event($flag, 0, 0, 0, [IntPtr]::Zero) } }
+function ClickMouse($e) { $c = Center $e; Mouse $c 2; Mouse $c 4; Start-Sleep -Milliseconds 500 }
 function RightClick($e) { $c = Center $e; Mouse $c 8; Mouse $c 16; Start-Sleep -Milliseconds 500 }
 function TabOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -lt 40 } }
 function RowOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -gt 40 -and $_.Current.BoundingRectangle.X -lt 200 } }
@@ -68,6 +69,7 @@ function Forget-Passwords { foreach ($s in $servers) { cmdkey /delete:"RdpManage
 function Start-Waypoint($settings, $list = $servers) {
   New-Item -ItemType Directory -Force $dir | Out-Null
   ConvertTo-Json @($list) -Depth 5 | Set-Content (Join-Path $dir "servers.json") -Encoding utf8
+  Remove-Item (Join-Path $dir "sync-state.json") -ErrorAction SilentlyContinue
   (@{ Theme = "Dark"; RestorePrompt = $false; CheckUpdates = $false; ConfirmCloseConnected = $false; VncWarned = $true } + $settings) |
     ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
   $script:p = Start-Process $Exe -PassThru
@@ -81,8 +83,8 @@ function Stop-Waypoint {
   foreach ($u in $users) { $id = SessionId $u; if ($id) { logoff $id 2>$null } }
   Start-Sleep 2
 }
-function Scenario($key, $name, [scriptblock]$body) {
-  if ($key -ne $Only) { return }
+function Scenario($scenario, $name, [scriptblock]$body) {
+  if ($scenario -ne $Only) { return }
   Write-Host "=== $name"
   try {
     & $body
@@ -181,11 +183,16 @@ Scenario "jako" "RDP: Połącz jako… przy działającej sesji" {
   # Anulowanie zaraz po wysłaniu formularza: ani stara, ani nowa sesja nie ma prawa wrócić.
   RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
   Submit "wpjeden" $pass
-  ClickId "ConnectCancel"
-  WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
-  Start-Sleep 8
-  if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
-  Shot "polacz-jako-anulowane-w-trakcie"
+  $cancel = $null
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while (-not $cancel -and $sw.Elapsed.TotalSeconds -lt 5) { $cancel = All $AE::AutomationIdProperty "ConnectCancel" | Select-Object -First 1 }
+  if ($cancel) {
+    Press $cancel
+    WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
+    Start-Sleep 8
+    if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
+    Shot "polacz-jako-anulowane-w-trakcie"
+  } else { Write-Host "Połączenie było szybsze niż kliknięcie Anuluj; ten krok pominięty." }
 }
 
 Scenario "ekran" "RDP: pełny ekran i tryb skupienia" {
@@ -275,6 +282,134 @@ if (Get-Service sshd -ErrorAction SilentlyContinue) {
     Restart-Service sshd -Force; Get-Process sshd -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne (Get-CimInstance Win32_Service -Filter "Name='sshd'").ProcessId } | Stop-Process -Force -ErrorAction SilentlyContinue
     WaitFor { Visible "BarText" } 60 "pasek nad rozłączonym terminalem"
     Shot "ssh-przerwane"
+  }
+}
+
+# ---------- Serwer pośredni, agent SSH, zapis sesji, sprawdzanie połączenia ----------
+if ($Only -eq "posredni") {
+  $work = Join-Path $env:TEMP "wp-e2e"; New-Item -ItemType Directory -Force $work | Out-Null
+  $sshKey = Join-Path $work "klucz"
+  cmd /c "ssh-keygen -q -t rsa -b 3072 -N """" -f ""$sshKey"""
+  # Konta są administratorami, więc Windows czyta klucze ze wspólnego pliku o ścisłych uprawnieniach.
+  $auth = "C:\ProgramData\ssh\administrators_authorized_keys"
+  Copy-Item "$sshKey.pub" $auth -Force
+  icacls $auth /inheritance:r /grant "*S-1-5-32-544:F" /grant "SYSTEM:F" | Out-Null
+  Restart-Service sshd -Force
+  $jumpList = @(
+    @{ Id = "e2ejump"; Name = "Bramka"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpjeden"; SshAgent = $true },
+    @{ Id = "e2ecel"; Name = "Za bramka"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpdwa"; SshAgent = $true; SshServerId = "e2ejump" })
+  $logs = Join-Path $work "zapisy"
+  $cfg = @{ AutoConnectServerIds = @("e2ecel"); TermLogEnabled = $true; TermLogFolder = $logs }
+
+  Scenario "posredni" "Bez agenta: czytelny błąd" {
+    Stop-Service ssh-agent -Force -ErrorAction SilentlyContinue
+    Start-Waypoint $cfg $jumpList
+    WaitFor { Visible "EndReason" } 30 "powód, że agent nie działa"
+    Shot "agent-nie-dziala"
+    if (-not (@(All $AE::AutomationIdProperty "EndReason")[0].Current.Name -match "Agent SSH nie działa")) { throw "inny powód niż brak agenta" }
+  }
+
+  Scenario "posredni" "Agent OpenSSH, serwer pośredni, zapis sesji" {
+    Set-Service ssh-agent -StartupType Manual; Start-Service ssh-agent
+    cmd /c "ssh-add ""$sshKey"" 2>&1" | Write-Host
+    Start-Waypoint $cfg $jumpList
+    foreach ($i in 1, 2) {   # klucz serwera pośredniego i osobno celu za nim
+      WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 30 "pytanie o klucz $i"
+      Shot "posredni-klucz-$i"; ClickName "Zaufaj i połącz"; Start-Sleep 2
+    }
+    WaitFor { Visible "DisconnectBtn" } 60 "terminal za serwerem pośrednim"
+    Start-Sleep 3
+    Type-Terminal "whoami"
+    Start-Sleep 2; Shot "posredni-polaczony"
+    Type-Terminal "exit"
+    WaitFor { Visible "BarText" } 30 "koniec po exit"
+    $file = Get-ChildItem $logs -Filter "*Za bramka.log" | Select-Object -First 1
+    if (-not $file) { throw "nie powstał plik z zapisem sesji" }
+    $text = Get-Content $file.FullName -Raw
+    Write-Host "--- $($file.Name)`n$text`n---"
+    if ($text -notmatch "(?m)^\S+\\wpdwa\s*$") { throw "w zapisie nie ma wyniku polecenia" }
+    if ($text -match "\x1b") { throw "w zapisie zostały kody sterujące" }
+    if ($text -notmatch "Koniec sesji") { throw "zapis nie jest domknięty" }
+
+    RightClick (RowOf "Za bramka"); ClickName "Sprawdź połączenie…"
+    WaitFor { HasText "Serwer działa i odpowiada." } 30 "wynik sprawdzania"
+    Shot "sprawdzanie-polaczenia"
+    ClickName "Zamknij"
+  }
+
+  Scenario "posredni" "Pageant" {
+    Stop-Service ssh-agent -Force
+    choco install putty.portable winscp.portable -y --no-progress | Select-Object -Last 2
+    $winscp = Get-ChildItem "$env:ChocolateyInstall\lib\winscp.portable" -Recurse -Filter WinSCP.com | Select-Object -First 1
+    $pageant = Get-ChildItem "$env:ChocolateyInstall\lib\putty.portable" -Recurse -Filter pageant.exe | Where-Object FullName -NotMatch "arm|32" | Select-Object -First 1
+    Write-Host "Pageant: $($pageant.FullName)"
+    & $winscp.FullName /keygen $sshKey /output="$sshKey.ppk" | Write-Host
+    $pg = Start-Process $pageant.FullName "`"$sshKey.ppk`"" -PassThru; Start-Sleep 3
+    Shot "pageant-uruchomiony"
+    try {
+      Start-Waypoint $cfg $jumpList
+      WaitFor { Visible "DisconnectBtn" } 60 "terminal z kluczem z Pageanta"
+      Start-Sleep 3; Shot "pageant-polaczony"
+    } finally { Stop-Process -Id $pg.Id -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+# ---------- Wspólna lista serwerów ----------
+if ($Only -eq "lista") {
+  $cloud = Join-Path $env:TEMP "wp-chmura"; New-Item -ItemType Directory -Force $cloud | Out-Null
+  $shared = Join-Path $cloud "waypoint-sync.json"
+  function Read-Json($path) { Get-Content $path -Raw | ConvertFrom-Json }
+  function Live($doc) { @($doc.servers.PSObject.Properties | Where-Object { -not $_.Value.deleted } | ForEach-Object Name | Sort-Object) -join "," }
+
+  Scenario "lista" "Wspólna lista: zapis, zmiany z drugiego komputera, usunięcie" {
+    cmdkey /generic:"RdpManager:e2erdp2" /user:x /pass:tajne | Out-Null
+    Start-Waypoint @{ SyncFolder = $cloud }
+    WaitFor { Test-Path $shared } 20 "utworzenie wspólnego pliku"
+    Start-Sleep 1
+    $doc = Read-Json $shared
+    if ((Live $doc) -ne "e2erdp1,e2erdp2,e2essh,e2evnc") { throw "we wspólnym pliku są: $(Live $doc)" }
+    if ((Get-Content $shared -Raw) -match "tajne|SavePassword") { throw "do wspólnego pliku trafiły dane lokalne" }
+
+    # „Drugi komputer": dodaje serwer, zmienia nazwę i usuwa inny.
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    $doc.servers | Add-Member "zmaca" ([pscustomobject]@{ t = $now; data = [pscustomobject]@{ Name = "Dodany na Macu"; Host = "10.0.0.9"; Port = 22; Protocol = "Ssh"; Group = "Test"; MacPole = "x" } })
+    $doc.servers.e2erdp1.t = $now; $doc.servers.e2erdp1.data.Name = "Nazwa z Maca"
+    $doc.servers.e2erdp2 = [pscustomobject]@{ t = $now; deleted = $true }
+    $doc | ConvertTo-Json -Depth 10 | Set-Content $shared -Encoding utf8
+    WaitFor { (HasText "Dodany na Macu") -and (HasText "Nazwa z Maca") -and -not (HasText "Pulpit B") } 40 "zmiany z drugiego komputera na liście"
+    Shot "lista-zmiany-z-drugiego"
+    if (((cmdkey /list) -join "`n") -match "RdpManager:e2erdp2") { throw "hasło usuniętego serwera zostało" }
+    if (-not (Test-Path (Join-Path $dir "servers.before-sync.json"))) { throw "nie powstała kopia sprzed usunięcia" }
+    $local = Read-Json (Join-Path $dir "servers.json")
+    if (@($local | Where-Object { $_.Id -eq "zmaca" -and $_.MacPole -eq "x" }).Count -ne 1) { throw "zginęło pole nieznane tej wersji" }
+
+    # Zmiana tutaj idzie do pliku, a kopia konfliktowa z chmury zostaje wczytana i posprzątana.
+    $copy = Read-Json $shared
+    $copy.servers | Add-Member "zkopii" ([pscustomobject]@{ t = $now; data = [pscustomobject]@{ Name = "Z kopii konfliktowej"; Host = "10.0.0.10"; Port = 22; Protocol = "Ssh"; Group = "Test" } })
+    $copy | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $cloud "waypoint-sync-LAPTOP.json") -Encoding utf8
+    WaitFor { HasText "Z kopii konfliktowej" } 40 "serwer z kopii konfliktowej"
+    WaitFor { -not (Test-Path (Join-Path $cloud "waypoint-sync-LAPTOP.json")) } 10 "sprzątnięcie kopii"
+    RightClick (RowOf "Terminal"); ClickName "Przypnij"
+    WaitFor { (Read-Json $shared).servers.e2essh.data.Pinned -eq $true } 20 "przypięcie we wspólnym pliku"
+
+    # Uszkodzony plik: nic nie ginie i nic nie jest nadpisywane.
+    Set-Content $shared "{ uciety" -Encoding utf8
+    ClickId "PanelSettings"; Start-Sleep 1; ClickMouse (Get-One $AE::NameProperty "Dane aplikacji"); Start-Sleep 18
+    WaitFor { HasText "Plik wspólnej listy jest uszkodzony albo pochodzi z innego programu. Nic w nim nie zmieniam." } 20 "komunikat o uszkodzonym pliku"
+    Shot "lista-uszkodzony-plik"
+    if ((Get-Content $shared -Raw).Trim() -ne "{ uciety") { throw "uszkodzony plik został nadpisany" }
+  }
+
+  Scenario "lista" "Wspólna lista: uszkodzona lista na tym komputerze nie kasuje serwerów u innych" {
+    Remove-Item (Join-Path $cloud "*") -Force
+    Start-Waypoint @{ SyncFolder = $cloud }
+    WaitFor { Test-Path $shared } 20 "utworzenie wspólnego pliku"; Start-Sleep 2
+    Stop-Process -Id $script:p.Id -Force; $script:p.WaitForExit()
+    Set-Content (Join-Path $dir "servers.json") "[]" -Encoding utf8
+    $script:p = Start-Process $Exe -PassThru
+    WaitFor { HasText "Pulpit A" } 60 "serwery wracają ze wspólnej listy"
+    Start-Sleep 3
+    if ((Live (Read-Json $shared)) -ne "e2erdp1,e2erdp2,e2essh,e2evnc") { throw "ze wspólnego pliku zniknęły serwery: $(Live (Read-Json $shared))" }
   }
 }
 

@@ -13,6 +13,11 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var showLatency: Bool = false
     /// Dziennik połączeń (connections.log) — tylko metadane, nigdy hasła.
     public var connectionLogEnabled: Bool = true
+    /// Zapis treści sesji SSH, Telnet i COM do plików; pusty folder = Dokumenty/Waypoint.
+    public var termLogEnabled: Bool = false
+    public var termLogFolder: String = ""
+    /// Folder wspólnej listy serwerów (docs/specs/sync.md); pusty = lista tylko na tym Macu.
+    public var syncFolder: String = ""
     /// Zwinięte grupy listy (po nazwie grupy).
     public var collapsedGroups: [String] = []
     /// Ostatnio używane serwery (id), najnowszy pierwszy.
@@ -58,6 +63,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         case reachabilityEnabled = "ReachabilityEnabled", reachabilityIntervalSec = "ReachabilityIntervalSec"
         case probeTimeoutSeconds = "ProbeTimeoutSeconds", showLatency = "ShowLatency"
         case connectionLogEnabled = "ConnectionLogEnabled", collapsedGroups = "CollapsedGroups"
+        case termLogEnabled = "TermLogEnabled", termLogFolder = "TermLogFolder", syncFolder = "SyncFolder"
         case recentIds = "RecentIds", checkUpdates = "CheckUpdates", filesDualPane = "FilesDualPane"
         case theme = "Theme", themeVariantDark = "ThemeVariantDark", themeVariantLight = "ThemeVariantLight"
         case accentColor = "AccentColor"
@@ -80,6 +86,9 @@ public struct MacSettings: Codable, Equatable, Sendable {
         probeTimeoutSeconds = Self.clampTimeout((try? c.decode(Int.self, forKey: .probeTimeoutSeconds)) ?? 2)
         showLatency = (try? c.decode(Bool.self, forKey: .showLatency)) ?? false
         connectionLogEnabled = (try? c.decode(Bool.self, forKey: .connectionLogEnabled)) ?? true
+        termLogEnabled = (try? c.decode(Bool.self, forKey: .termLogEnabled)) ?? false
+        termLogFolder = (try? c.decode(String.self, forKey: .termLogFolder)) ?? ""
+        syncFolder = (try? c.decode(String.self, forKey: .syncFolder)) ?? ""
         collapsedGroups = (try? c.decode([String].self, forKey: .collapsedGroups)) ?? []
         recentIds = (try? c.decode([String].self, forKey: .recentIds)) ?? []
         checkUpdates = (try? c.decode(Bool.self, forKey: .checkUpdates)) ?? true
@@ -118,6 +127,13 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public mutating func setAutoConnect(_ id: String, _ on: Bool) {
         autoConnectServerIds.removeAll { $0 == id }
         if on { autoConnectServerIds.append(id) }
+    }
+
+    /// Folder zapisów sesji terminala.
+    public var termLogDirectory: URL {
+        if !termLogFolder.isEmpty { return URL(fileURLWithPath: termLogFolder, isDirectory: true) }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory())
+        return docs.appendingPathComponent("Waypoint", isDirectory: true)
     }
 
     /// Ten sam zakres co w Windows (8–24).
