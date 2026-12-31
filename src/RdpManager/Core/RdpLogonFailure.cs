@@ -7,6 +7,9 @@ namespace RdpManager.Core
     /// </summary>
     public static class RdpLogonFailure
     {
+        /// <summary>Komputer w ogóle nie odpowiedział (516), nie ma takiej nazwy (260) albo minął czas (264): login nie ma tu nic do rzeczy.</summary>
+        public static bool IsNetworkError(int discReason) => discReason is 516 or 260 or 264;
+
         public static bool IsCredentialError(int discReason) => discReason switch
         {
             0x807 => true,    // 2055: błędna nazwa użytkownika lub hasło

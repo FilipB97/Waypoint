@@ -754,7 +754,7 @@
                 <!-- Logowanie, łączenie i rozłączenie w miejscu sesji. Poza SessionContainer, bo tamten znosi zoom interfejsu.
                      Co widać, ustala Core/SessionPane; wypełnia SessionManager.UpdateCanvas. -->
                 <ScrollViewer x:Name="SessionOverlay" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,24,64">
+                    <StackPanel Width="500" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,24,64">
                         <DockPanel>
                             <Border Width="52" Height="52" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Margin="0,0,16,0">
                                 <Grid>

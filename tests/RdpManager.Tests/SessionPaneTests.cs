@@ -22,6 +22,16 @@ namespace RdpManager.Tests
             Assert.Equal(SessionPane.None, For(connecting: true, own: true));
         }
 
+        [Theory]
+        [InlineData(516, true, false)]
+        [InlineData(260, true, false)]
+        [InlineData(2055, false, true)]
+        public void BladSieciNieJestBledemLogowania(int code, bool network, bool credentials)
+        {
+            Assert.Equal(network, RdpLogonFailure.IsNetworkError(code));
+            Assert.Equal(credentials, RdpLogonFailure.IsCredentialError(code));
+        }
+
         [Fact]
         public void RozlaczonyTerminalZostajeCzytelny()
         {

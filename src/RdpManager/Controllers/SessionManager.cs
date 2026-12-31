@@ -1103,8 +1103,8 @@ namespace RdpManager.Controllers
             {
                 _owner.SetTabStatus(s, SessionState.Failed);
                 s.Term.WriteLocal("\r\n\x1b[91m" + ex.Message + "\x1b[0m\r\n");
-                SetSessionStatus(s, string.Format(L("S.st.exception"), ex.Message), StatusKind.Error);
-                RefreshIfActive(s);
+                s.MarkDisconnected(false);
+                SetEnded(s, ex.Message);
             }
         }
 
@@ -1228,7 +1228,7 @@ namespace RdpManager.Controllers
                 s.MarkDisconnected(wasLoggedIn, Core.RdpLogonFailure.IsCredentialError(a.discReason));
                 _owner.SetTabStatus(s, wasLoggedIn ? SessionState.Disconnected : SessionState.Failed);
 
-                if (!wasLoggedIn && s.Server.UseWindowsAccount) s.EndHint = L("S.st.hint.winauth");
+                if (!wasLoggedIn && s.Server.UseWindowsAccount && !Core.RdpLogonFailure.IsNetworkError(a.discReason)) s.EndHint = L("S.st.hint.winauth");
                 SetEnded(s, DescribeDisconnect(s.Rdp, a.discReason));
             };
             s.Rdp.OnFatalError += (o, a) =>
