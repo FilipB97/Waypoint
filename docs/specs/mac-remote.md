@@ -24,6 +24,14 @@ Pakiet nie daje się w tych miejscach rozszerzyć (kodowania i pętla odbioru s�
   sesję. Do wyłączenia w edycji serwera.
 - Ostrość: gdy obraz stoi, skalowanie wysokiej jakości, w ruchu szybkie. Przycisk „Ostry tekst" = piksel w piksel.
 
+### VNC przez SSH
+
+- `ServerInfo.SshServerId`: zapisany serwer SSH, którego loginem, hasłem albo kluczem (też z profilu) zestawiany jest tunel.
+- `VncSshTunnel`: losowy port na 127.0.0.1, zamykany razem z połączeniem VNC. Zerwane SSH kończy sesję VNC.
+- Host VNC jest adresem widzianym z serwera SSH; ten sam adres co SSH = 127.0.0.1.
+- Brak wybranego serwera SSH = odmowa, nigdy ciche połączenie bezpośrednie. Wersja na Maca też odmawia.
+- Port tunelu widzą inne programy na tym komputerze; chroni go hasło VNC.
+
 ## Glass (`GlassView`)
 
 Podgląd [Glass](https://github.com/Ntarasiuk/glass) (MIT) to strona wystawiana przez zdalny komputer, więc karta to WebView2

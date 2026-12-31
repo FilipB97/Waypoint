@@ -1087,7 +1087,7 @@ namespace RdpManager.Controllers
             menu.Items.Add(dupItem);
             menu.Items.Add(copyMenu);
             if (server.Protocol != RemoteProtocol.Serial && server.Protocol != RemoteProtocol.Http && server.Protocol != RemoteProtocol.Rest
-                && server.Protocol != RemoteProtocol.Glass)
+                && server.Protocol != RemoteProtocol.Glass && !server.IsVncOverSsh)
                 menu.Items.Add(diagItem);   // sonda TCP — nie dla COM/URL/REST
             if (!rest) menu.Items.Add(wolItem);   // Wake-on-LAN nie dotyczy kolekcji REST
             if (rdp) menu.Items.Add(exportItem);       // .rdp ma sens tylko dla RDP

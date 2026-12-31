@@ -129,3 +129,12 @@ private let SOCK_STREAM_VALUE2 = SOCK_STREAM.rawValue
 #else
 private let SOCK_STREAM_VALUE2 = SOCK_STREAM
 #endif
+
+@Test func vncPrzezTunelSshZWersjiWindows() {
+    var s = Server(host: "localhost", proto: .vnc)
+    #expect(!s.vncNeedsSshTunnel)
+    s.extra["SshServerId"] = .string("")
+    #expect(!s.vncNeedsSshTunnel)
+    s.extra["SshServerId"] = .string("abc")
+    #expect(s.vncNeedsSshTunnel)
+}

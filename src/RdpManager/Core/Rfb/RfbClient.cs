@@ -52,6 +52,22 @@ namespace RdpManager.Core.Rfb
         private bool _stalled;
         private volatile bool _receiving;   // trwa odbiór klatki (na wolnym łączu bywa długi), więc serwer żyje
 
+        private IDisposable _transport;
+
+        /// <summary>Tunel, którym idzie to połączenie. Zamykany razem z nim, także gdy klient był już zamknięty.</summary>
+        public void AttachTransport(IDisposable transport)
+        {
+            Interlocked.Exchange(ref _transport, transport);
+            if (_closed) ReleaseTransport();
+        }
+
+        // W tle, bo zamykanie SSH potrafi chwilę czekać, a Close bywa wołane z wątku UI.
+        private void ReleaseTransport()
+        {
+            var t = Interlocked.Exchange(ref _transport, null);
+            if (t != null) System.Threading.Tasks.Task.Run(() => { try { t.Dispose(); } catch { } });
+        }
+
         public RfbFramebuffer Framebuffer { get; private set; }
         public string DesktopName { get; private set; } = "";
         public bool IsConnected => _connected;
@@ -182,6 +198,7 @@ namespace RdpManager.Core.Rfb
             try { _tcp?.Close(); } catch { }
             try { _stream?.Dispose(); } catch { }
             lock (_sendLock) { _sendQueue.Clear(); Monitor.PulseAll(_sendLock); }
+            ReleaseTransport();
         }
 
         public void Dispose() => Close();

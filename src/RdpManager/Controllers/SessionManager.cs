@@ -670,9 +670,29 @@ namespace RdpManager.Controllers
         /// <summary>Łączy sesję VNC: nowy RfbClient, zdarzenia na wątek UI, handshake w tle (blokuje).</summary>
         private void ConnectVnc(Session s)
         {
-            WarnUnencrypted(RemoteProtocol.Vnc);
+            ServerInfo ssh = null;
+            if (s.Server.IsVncOverSsh)
+            {
+                // Brak serwera SSH = odmowa. Połączenie bezpośrednie poszłoby bez szyfrowania.
+                ssh = _owner._vm.Servers.FirstOrDefault(x => x.Id == s.Server.SshServerId && x.Protocol == RemoteProtocol.Ssh);
+                if (ssh == null || string.IsNullOrWhiteSpace(_owner.EffUser(ssh)))
+                {
+                    _owner.SetTabStatus(s, SessionState.Failed);
+                    SetSessionStatus(s, L(ssh == null ? "S.vnc.err.nossh" : "S.vnc.err.nosshuser"), StatusKind.Error);
+                    RefreshIfActive(s);
+                    return;
+                }
+                if (!AskTunnelPassword(s, ssh)) return;
+            }
+            else WarnUnencrypted(RemoteProtocol.Vnc);
             try
             {
+                SshConnectionFactory sshConn = null;
+                if (ssh != null)
+                {
+                    sshConn = new SshConnectionFactory { TrustHostKey = AskTrustHostKey, RequestKeyPassphrase = AskKeyPassphrase };
+                    sshConn.SetIdentity(_owner.ConnectIdentity(ssh), s.TunnelPassword);
+                }
                 var client = new RfbClient();
                 client.Closed += (o, error) => _owner.Dispatcher.BeginInvoke(new Action(() => OnVncEnded(s, client, error)));
                 client.StalledChanged += (o, stalled) => _owner.Dispatcher.BeginInvoke(new Action(() =>
@@ -696,8 +716,31 @@ namespace RdpManager.Controllers
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     Exception error = null;
-                    try { client.Connect(host, port, password); }
-                    catch (Exception ex) { error = ex; }
+                    VncSshTunnel tunnel = null;
+                    try
+                    {
+                        if (sshConn != null)
+                        {
+                            tunnel = VncSshTunnel.Open(sshConn.NewSshClient(), Core.VncInput.TunnelTarget(host, ssh.Host), port);
+                            client.AttachTransport(tunnel);
+                            host = "127.0.0.1";
+                            port = tunnel.LocalPort;
+                        }
+                        client.Connect(host, port, password);
+                    }
+                    catch (Exception ex)
+                    {
+                        error = ex;
+                        if (sshConn != null && tunnel == null)
+                        {
+                            bool auth = ex is Renci.SshNet.Common.SshAuthenticationException;
+                            if (auth) s.TunnelPassword = "";   // następna próba zapyta ponownie
+                            error = new Exception(string.Format(L(auth ? "S.vnc.err.sshauth" : "S.vnc.err.ssh"), ssh.Name, ex.Message), ex);
+                        }
+                        // Tunel działa, ale uzgadnianie VNC się urwało: SSH.NET nie zgłasza, że serwer SSH nie dosięga celu.
+                        else if (tunnel != null && (ex as RfbException)?.Error == RfbError.Network)
+                            error = new Exception(string.Format(L("S.vnc.err.sshforward"), ssh.Name, s.Server.Host, s.Server.Port > 0 ? s.Server.Port : 5900), ex);
+                    }
                     _owner.Dispatcher.BeginInvoke(new Action(() =>
                     {
                         if (error != null) { OnVncEnded(s, client, error); return; }
@@ -711,6 +754,22 @@ namespace RdpManager.Controllers
             {
                 SetSessionStatus(s, string.Format(L("S.st.exception"), ex.Message), StatusKind.Error);
             }
+        }
+
+        // Hasło SSH: zapisane przy serwerze albo profilu, a gdy go nie ma (i nie ma klucza) — pytanie, do końca życia karty.
+        private bool AskTunnelPassword(Session s, ServerInfo ssh)
+        {
+            if (!string.IsNullOrEmpty(s.TunnelPassword)) return true;
+            if (_owner.EffSavedPw(ssh) && CredentialStore.TryRead(_owner.EffCredTarget(ssh), out var saved) && !string.IsNullOrEmpty(saved))
+            {
+                s.TunnelPassword = saved;
+                return true;
+            }
+            if (!string.IsNullOrWhiteSpace(ssh.PrivateKeyPath)) return true;
+            var dlg = new InputDialog(L("S.vnc.ssh.pass.title"), string.Format(L("S.vnc.ssh.pass"), _owner.EffUser(ssh), ssh.Host), "", masked: true) { Owner = _owner };
+            if (dlg.ShowDialog() != true) return false;
+            s.TunnelPassword = dlg.Value;
+            return true;
         }
 
         private void OnVncConnected(Session s)

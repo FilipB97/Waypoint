@@ -33,7 +33,8 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
   local **port-forwarding tunnels**, copy-on-select, Ctrl+Shift+C/V, Ctrl+wheel font size.
 - **VNC** — connect to any VNC server in a tab, next to your RDP and SSH sessions: the remote cursor,
   lossless compression (ZRLE), a shared text clipboard, a pixel-for-pixel **sharp text** mode, and
-  automatic recovery when the remote resolution changes.
+  automatic recovery when the remote resolution changes. Can run **through SSH** using one of your saved
+  SSH servers, so the picture and keystrokes are encrypted.
 - **Glass** — open a Mac, PC or Linux machine running [Glass](https://github.com/Ntarasiuk/glass) in a tab:
   low-latency video, sharp text, sound, clipboard and files. Paste a Glass link; the token goes to
   Windows Credential Manager, not to the server list.

@@ -449,6 +449,7 @@ public enum Strings {
         "stream.serial.baud": "nieobsługiwana prędkość %d",
 
         "vnc.opened": "Otwarto w Udostępnianiu ekranu",
+        "vnc.ssh.windows": "Ten serwer ma ustawione VNC przez tunel SSH. Wersja na Maca jeszcze go nie obsługuje, więc nie łączy, żeby nie wysłać danych bez szyfrowania.",
         "link.bad": "„%@” nie jest poprawnym adresem.",
         "f.device": "Urządzenie",
         "f.device.none": "Nie wykryto portów szeregowych",
@@ -1032,6 +1033,7 @@ public enum Strings {
         "stream.serial.baud": "unsupported speed %d",
 
         "vnc.opened": "Opened in Screen Sharing",
+        "vnc.ssh.windows": "This server is set to use VNC through an SSH tunnel. The Mac version does not support it yet, so it does not connect, to avoid sending data unencrypted.",
         "link.bad": "“%@” is not a valid address.",
         "f.device": "Device",
         "f.device.none": "No serial ports found",

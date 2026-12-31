@@ -69,6 +69,14 @@ namespace RdpManager.Core
             return (Math.Clamp(rx, 0, remoteWidth - 1), Math.Clamp(ry, 0, remoteHeight - 1));
         }
 
+        /// <summary>Adres VNC widziany z serwera SSH. Ten sam komputer = pętla zwrotna, więc port VNC może być zamknięty na sieć.</summary>
+        public static string TunnelTarget(string vncHost, string sshHost)
+        {
+            string h = (vncHost ?? "").Trim();
+            return h.Equals((sshHost ?? "").Trim(), StringComparison.OrdinalIgnoreCase)
+                || h.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? "127.0.0.1" : h;
+        }
+
         /// <summary>Skala kursora: jak obraz, ale dłuższy bok zostaje między 24 a 128 punktami, żeby na mocno
         /// zmniejszonym ekranie Retina kursor nie znikał (te same granice ma Glass).</summary>
         public static double CursorScale(int width, int height, double imageScale, double dpi)

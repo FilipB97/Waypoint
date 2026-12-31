@@ -18,7 +18,7 @@ namespace RdpManager
         /// <summary>Hasło wpisane w oknie (do zapisania w Credential Manager przez wołającego).</summary>
         public string EnteredPassword { get; private set; } = "";
 
-        public ServerEditWindow(ServerInfo server, string currentPassword, List<CredentialProfile> profiles)
+        public ServerEditWindow(ServerInfo server, string currentPassword, List<CredentialProfile> profiles, IEnumerable<ServerInfo> servers = null)
         {
             InitializeComponent();
             _server = server;
@@ -55,6 +55,7 @@ namespace RdpManager
             foreach (var pr in _profiles)
                 ProfileCombo.Items.Add(new ComboBoxItem { Content = pr.Name, Tag = pr.Id });
             SelectProfile(server.CredentialProfileId);
+            FillSshServers(servers);
             ProtocolCombo.SelectedIndex =
                 server.Protocol == RemoteProtocol.Ssh ? 1 :
                 server.Protocol == RemoteProtocol.Telnet ? 2 :
@@ -239,6 +240,7 @@ namespace RdpManager
             PassPanel.Visibility = passVis;
             PassLabel.Text = LocalizationManager.S(glass ? "S.se.glass.token" : "S.pass");
             GlassHint.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
+            VncSshPanel.Visibility = vnc ? Visibility.Visible : Visibility.Collapsed;
             VncClipCheck.Visibility = vnc ? Visibility.Visible : Visibility.Collapsed;
 
             var portVis = urlMode ? Visibility.Collapsed : Visibility.Visible;   // URL niesie port w sobie
@@ -249,6 +251,22 @@ namespace RdpManager
                            : urlMode ? LocalizationManager.S("S.se.url") : "Host";
             PortLabel.Text = serial ? LocalizationManager.S("S.se.baud") : "Port";
             HostBox.PlaceholderText = serial ? "COM3" : glass ? "https://mac-studio.tailnet.ts.net" : urlMode ? "https://…" : "";
+        }
+
+        // Zapisane serwery SSH do wyboru jako tunel VNC. Usunięty serwer zostaje widoczny: ciche przejście na
+        // połączenie bezpośrednie wyłączyłoby szyfrowanie bez wiedzy użytkownika.
+        private void FillSshServers(IEnumerable<ServerInfo> servers)
+        {
+            string current = _server.SshServerId ?? "";
+            VncSshCombo.Items.Add(new ComboBoxItem { Content = LocalizationManager.S("S.se.vnc.ssh.none"), Tag = "" });
+            foreach (var s in servers ?? Array.Empty<ServerInfo>())
+                if (s.Protocol == RemoteProtocol.Ssh)
+                    VncSshCombo.Items.Add(new ComboBoxItem { Content = s.Name + " · " + s.Host, Tag = s.Id });
+            foreach (ComboBoxItem it in VncSshCombo.Items)
+                if ((string)it.Tag == current) { VncSshCombo.SelectedItem = it; return; }
+            var missing = new ComboBoxItem { Content = LocalizationManager.S("S.se.vnc.ssh.missing"), Tag = current };
+            VncSshCombo.Items.Add(missing);
+            VncSshCombo.SelectedItem = missing;
         }
 
         // ---------- Profil poświadczeń ----------
@@ -420,6 +438,7 @@ namespace RdpManager
 
             _server.Protocol = protocol;
             _server.PrivateKeyPath = (ssh || sftp) ? KeyPathBox.Text.Trim() : "";
+            _server.SshServerId = vnc ? (VncSshCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "" : "";
             _server.Tunnels = ssh ? tunnels : new List<string>();
             _server.FtpEncryption = ftp ? FtpTlsCombo.SelectedIndex : 0;
             _server.FtpAnonymous = anon;
