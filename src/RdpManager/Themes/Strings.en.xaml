@@ -273,6 +273,7 @@
     <sys:String x:Key="S.login.failed">The server did not accept the login or password. Correct them and try again.</sys:String>
     <sys:String x:Key="S.end.dropped">Connection lost</sys:String>
     <sys:String x:Key="S.end.failed">Could not connect</sys:String>
+    <sys:String x:Key="S.end.lost">The server stopped responding.</sys:String>
     <sys:String x:Key="S.connected">● Connected</sys:String>
     <sys:String x:Key="S.tip.fullscreen">Full screen (on this monitor)</sys:String>
     <sys:String x:Key="S.tip.cad">Send Ctrl+Alt+Del</sys:String>

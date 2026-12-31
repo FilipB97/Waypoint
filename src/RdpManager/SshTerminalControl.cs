@@ -149,7 +149,7 @@ namespace RdpManager
                     {
                         if (_client != client || client.IsConnected) return;
                         _watchdog?.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
-                        RaiseDisconnected(null);
+                        RaiseDisconnected(LocalizationManager.S("S.end.lost"));
                     }
                     catch (ObjectDisposedException) { /* karta zamknięta albo rekonekt w trakcie tego sprawdzenia */ }
                 }, null, 2000, 2000);

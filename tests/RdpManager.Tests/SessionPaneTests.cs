@@ -32,6 +32,13 @@ namespace RdpManager.Tests
             Assert.Equal(credentials, RdpLogonFailure.IsCredentialError(code));
         }
 
+        [Theory]
+        [InlineData(12, true)]
+        [InlineData(11, true)]
+        [InlineData(0, false)]
+        [InlineData(5, false)]
+        public void WylogowaniePoTamtejStronieNieJestAwaria(long extended, bool ended) => Assert.Equal(ended, RdpLogonFailure.EndedOnServer(extended));
+
         [Fact]
         public void RozlaczonyTerminalZostajeCzytelny()
         {

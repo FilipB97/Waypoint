@@ -10,6 +10,10 @@ namespace RdpManager.Core
         /// <summary>Komputer w ogóle nie odpowiedział (516), nie ma takiej nazwy (260) albo minął czas (264): login nie ma tu nic do rzeczy.</summary>
         public static bool IsNetworkError(int discReason) => discReason is 516 or 260 or 264;
 
+        /// <summary>Rozszerzony powód: ktoś rozłączył (11) albo wylogował (12) sesję po tamtej stronie, np. przez „Wyloguj" w menu Start.
+        /// To zwykły koniec pracy, a opis z kontrolki brzmi „wystąpił błąd wewnętrzny".</summary>
+        public static bool EndedOnServer(long extended) => extended is 11 or 12;
+
         public static bool IsCredentialError(int discReason) => discReason switch
         {
             0x807 => true,    // 2055: błędna nazwa użytkownika lub hasło

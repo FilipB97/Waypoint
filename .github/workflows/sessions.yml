@@ -1,6 +1,7 @@
 name: Sesje na żywo
 
-# Waypoint łączy się z maszyną CI przez prawdziwe RDP, SSH i VNC (tests/e2e/sessions.ps1).
+# Waypoint łączy się z maszyną CI przez prawdziwe RDP, SSH i VNC (tests/e2e/sessions.ps1). Każdy scenariusz ma własną,
+# świeżą maszynę: mogą iść naraz i nie psują sobie kont ani usług.
 on:
   push:
     branches: ["**"]
@@ -15,9 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  sesje:
+  program:
     runs-on: windows-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v5
@@ -29,16 +29,35 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
-      - name: Budowanie
-        run: dotnet publish src/RdpManager/RdpManager.csproj -c Release -r win-x64 --self-contained false -p:DebugType=none -o publish
-      - name: Scenariusze
-        shell: pwsh
-        run: ./tests/e2e/sessions.ps1 -Exe publish/Waypoint.exe -Shots shots
-      - name: Zrzuty
-        if: always()
+      - run: >
+          dotnet publish src/RdpManager/RdpManager.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sesje-program
+          path: publish/Waypoint.exe
+          retention-days: 1
+
+  sesje:
+    needs: program
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenariusz: [logowanie, jako, ekran, podzial, terminal, vnc]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: sesje-program
+          path: publish
+      - shell: pwsh
+        run: ./tests/e2e/sessions.ps1 -Exe publish/Waypoint.exe -Shots shots -Only ${{ matrix.scenariusz }}
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: sesje
+          name: sesje-${{ matrix.scenariusz }}
           path: shots
           if-no-files-found: ignore
           retention-days: 7

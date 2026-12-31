@@ -1138,6 +1138,7 @@ namespace RdpManager.Controllers
                 string msg = string.Format(L("S.st.disconnected"),
                     string.IsNullOrWhiteSpace(reason) ? s.Server.Protocol.ToString().ToLowerInvariant() : reason);
                 s.Term.WriteLocal("\r\n\x1b[91m" + msg + "\x1b[0m\r\n");
+                if (was && string.IsNullOrWhiteSpace(reason)) s.ClosedByUser = true;   // „exit" w powłoce to nie awaria
                 SetEnded(s, string.IsNullOrWhiteSpace(reason) ? null : reason);
             }));
         }
@@ -1228,6 +1229,9 @@ namespace RdpManager.Controllers
                 s.MarkDisconnected(wasLoggedIn, Core.RdpLogonFailure.IsCredentialError(a.discReason));
                 _owner.SetTabStatus(s, wasLoggedIn ? SessionState.Disconnected : SessionState.Failed);
 
+                long extended = 0;
+                try { extended = (long)s.Rdp.ExtendedDisconnectReason; } catch { }
+                if (wasLoggedIn && Core.RdpLogonFailure.EndedOnServer(extended)) s.ClosedByUser = true;
                 if (!wasLoggedIn && s.Server.UseWindowsAccount && !Core.RdpLogonFailure.IsNetworkError(a.discReason)) s.EndHint = L("S.st.hint.winauth");
                 SetEnded(s, DescribeDisconnect(s.Rdp, a.discReason));
             };
