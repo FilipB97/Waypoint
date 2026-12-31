@@ -87,6 +87,8 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
 - **One-click migration** — import from **mstsc history**, **`.rdp` files**, **mRemoteNG**
   (`confCons.xml`), **RDCMan** (`.rdg`), **FileZilla** sites and **`~/.ssh/config`** (keys, tunnels,
   jump servers); export back to `.rdp` or a full profile.
+- **Passwords from Proton Pass** — pick an export file (ZIP, JSON or CSV): Waypoint matches logins to your servers
+  and profiles, you confirm, and the passwords go to Credential Manager. Works with the free Proton plan.
 - **Tailscale** — computers from your tailnet show up on the Dashboard, ready to connect or add, and *Check
   connection* says when Tailscale is off or the other computer is offline.
 - **Diagnostics & audit** — *Check connection* tests the name, ping, port and the service's reply and says what

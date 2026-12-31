@@ -43,6 +43,7 @@ struct WaypointApp: App {
                 Button(L("menu.import")) { model.inMainWindow { model.importProfile() } }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                 Button(L("menu.importpw")) { model.inMainWindow { model.importPasswords() } }
+                Button(L("proton.item")) { model.inMainWindow { model.importProtonPass() } }
                 Button(L("rdp.import")) { model.inMainWindow { model.importRdp() } }
                 Menu(L("migr.menu")) {
                     Button(L("sshcfg.item")) { model.inMainWindow { model.importSshConfig() } }

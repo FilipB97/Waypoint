@@ -39,6 +39,9 @@ final class AppModel {
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
     var checkTarget: CheckTarget?
+    var protonImport: ProtonPassImport?
+    /// Wynik importu, pokazywany dopiero po zamknięciu arkusza: komunikat otwarty nad zamykanym arkuszem znika razem z nim.
+    @ObservationIgnored var protonResult: AppAlert?
     let tailscale = TailscaleModel()
     /// Wspólna lista serwerów (folder w chmurze).
     @ObservationIgnored private(set) lazy var sync = SyncModel(model: self)

@@ -3040,6 +3040,7 @@ namespace RdpManager
                 case "rdcman": ImportRdg_Click(this, null); break;
                 case "rdm": ImportRdm_Click(this, null); break;
                 case "filezilla": ImportFileZilla_Click(this, null); break;
+                case "protonpass": ImportProtonPass(); break;
                 case "postman": ImportPostman_Click(this, null); break;
             }
         }
@@ -3233,6 +3234,63 @@ namespace RdpManager
         }
 
         // Plik jest zwykle w stałym miejscu, więc pytamy o niego dopiero, gdy go tam nie ma.
+        /// <summary>Hasła z pliku eksportu Proton Pass do Menedżera poświadczeń. Waypoint niczego z pliku nie zapisuje poza wybranymi hasłami.</summary>
+        private void ImportProtonPass()
+        {
+            string title = L("S.proton.title");
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = L("S.proton.filter") };
+            if (dlg.ShowDialog(this) != true) return;
+            List<Core.ProtonPassExport.Login> logins;
+            try { logins = Core.ProtonPassExport.Read(System.IO.File.ReadAllBytes(dlg.FileName), dlg.FileName); }
+            catch (Core.ProtonPassExport.UnreadableException ex) { AppMessage.Show(L(ex.Encrypted ? "S.proton.encrypted" : "S.proton.unrecognized"), title, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { AppMessage.Show(ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+
+            var targets = Core.ProtonPassExport.Targets(_vm.Servers, _credProfiles);
+            var matches = Core.ProtonPassExport.FindMatches(targets, logins);
+            string Saved(string id) => CredentialStore.TryRead(CredTargetOf(id), out var p) ? p ?? "" : "";
+            int same = matches.RemoveAll(m => Saved(m.Target.Id) is { Length: > 0 } p && m.Logins.Any(l => l.Password == p));
+            if (matches.Count == 0)
+            {
+                AppMessage.Show(same > 0 ? L("S.proton.uptodate") : string.Format(L("S.proton.nomatch"), logins.Count), title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var rest = new List<string>();
+            if (same > 0) rest.Add(string.Format(L("S.proton.same"), same));
+            if (targets.Count - matches.Count - same is > 0 and var none) rest.Add(string.Format(L("S.proton.rest"), none));
+            var w = new ProtonPassImportWindow(matches, matches.Select(m => m.Target.Id).Where(id => Saved(id).Length > 0).ToHashSet(), string.Join(" ", rest)) { Owner = this };
+            if (w.ShowDialog() != true) return;
+
+            int saved = 0;
+            foreach (var (target, login) in w.Chosen)
+            {
+                if (_credProfiles.FirstOrDefault(p => "profile:" + p.Id == target.Id) is { } profile)
+                {
+                    if (CredentialStore.TrySave(profile.CredTarget, profile.Username, login.Password)) saved++;
+                    continue;
+                }
+                var s = _vm.Servers.FirstOrDefault(x => x.Id == target.Id);
+                if (s == null) continue;
+                if (string.IsNullOrWhiteSpace(s.Username) && s.Protocol != RemoteProtocol.Vnc)
+                {
+                    int i = login.Name.LastIndexOf('\\');
+                    s.Username = login.Name.Substring(i + 1);
+                    if (i > 0 && s.Protocol == RemoteProtocol.Rdp && string.IsNullOrWhiteSpace(s.Domain)) s.Domain = login.Name.Substring(0, i);
+                }
+                if (!CredentialStore.TrySave(s.CredTarget, s.Username, login.Password)) continue;
+                s.SavePassword = true;
+                saved++;
+            }
+            PersistServers();
+            RenderTree(SearchBox.Text);
+            if (saved < w.Chosen.Count) WarnCredSaveFailed();
+            if (AppMessage.Show(string.Format(L("S.proton.saved"), saved) + "\n\n" + L("S.proton.delete"), title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            try { System.IO.File.Delete(dlg.FileName); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { AppMessage.Show(ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning); }
+        }
+
+        private string CredTargetOf(string id) => _credProfiles.FirstOrDefault(p => "profile:" + p.Id == id)?.CredTarget ?? _vm.Servers.FirstOrDefault(s => s.Id == id)?.CredTarget ?? "";
+
         private void ImportSshConfig()
         {
             var files = new DiskFiles();

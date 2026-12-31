@@ -503,6 +503,37 @@ enum Smoke {
         note(expOK ? "OK: eksport profilu — \(back) serwerów, profile poświadczeń: \(backProfiles)" : "FAIL: eksport profilu (\(back))", out)
         ok = ok && expOK
 
+        // 11a. Hasła z eksportu Proton Pass: dopasowanie, arkusz, zapis do Pęku kluczy, usunięcie pliku.
+        if env["WAYPOINT_SMOKE_SSHCONFIG"] != nil {
+            _ = await waitFor(5, { window.attachedSheet == nil ? true : nil })
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("wp-smoke-proton.csv")
+            try? """
+            type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
+            login,Panel bramy,https://10.9.9.1/,,ops,proton-1,,,1,2,Praca
+            login,smoke-baza stara,,,,proton-2,,,1,2,Praca
+            login,smoke-baza nowa,,,,proton-3,,,1,2,Praca
+            """.write(to: file, atomically: true, encoding: .utf8)
+            model.importProtonPass(from: file)
+            _ = await waitFor(5, { window.attachedSheet })
+            try? await Task.sleep(for: .seconds(1))
+            if let sheet = window.attachedSheet { snapshot(sheet, out.appendingPathComponent("32-proton-pass.png")) }
+            let data = model.protonImport
+            let gate = model.servers.first { $0.name == "smoke-brama" }, db = model.servers.first { $0.name == "smoke-baza" }
+            let first = data?.matches.first { $0.id == gate?.id }, second = data?.matches.first { $0.id == db?.id }
+            var protonOK = first?.selected == 0 && second?.selected == nil && second?.logins.count == 2
+            if let first, let second { model.saveProtonPass([(first.target, first.logins[0]), (second.target, second.logins[1])], file: file) }
+            _ = await waitFor(5, { model.alert })
+            try? await Task.sleep(for: .seconds(1))
+            snapshot(window, out.appendingPathComponent("33-proton-pass-wynik.png"))
+            model.alert?.action?()
+            model.alert = nil
+            protonOK = protonOK && gate.flatMap { Keychain.password(for: $0.id) } == "proton-1" && db.flatMap { Keychain.password(for: $0.id) } == "proton-3"
+                && !FileManager.default.fileExists(atPath: file.path)
+            [gate, db].compactMap { $0?.id }.forEach { Keychain.delete(for: $0) }
+            note(protonOK ? "OK: hasła z eksportu Proton Pass w Pęku kluczy, plik usunięty" : "FAIL: import z Proton Pass \(String(describing: data?.matches.map { [$0.target.name] + $0.logins.map(\.title) }))", out)
+            ok = ok && protonOK
+        }
+
         // 11b. Hasło z KeePassXC: arkusz z pytaniem o hasło główne (raz złe, raz dobre), potem logowanie.
         if let id = env["WAYPOINT_SMOKE_MANAGER_SERVER"], let s = model.servers.first(where: { $0.id == id }),
            let master = env["WAYPOINT_SMOKE_MASTER"], let database = env["WAYPOINT_SMOKE_KDBX"] {
