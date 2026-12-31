@@ -34,3 +34,19 @@ Makieta: https://claude.ai/artifact/QoNVo1mNYQdPve6YUmTJkZ. Wdrożenie w trzech 
 - Ctrl+K (i Ctrl+P) szuka w kartach, serwerach i poleceniach, otwiera całą grupę i łączy z wpisanym adresem. Ctrl+F
   przenosi do listy serwerów.
 - Kod: `Controllers/PagesController`, `Core/ConnectionHistory`.
+
+## 4. Dopracowanie
+
+Makieta: strona „Dopracowanie" w tym samym pliku.
+
+- Panel ma dwa widoki: Pulpit i Kolekcje REST. Aplikacja startuje na Pulpicie, a zamknięcie ostatniej karty do niego wraca.
+  „Ostatnie" to „Pokaż wszystkie" na Pulpicie.
+- Filtr typów połączeń jest pod przyciskiem obok wyszukiwarki i przyjmuje kilka typów naraz.
+- W miejscu sesji: logowanie, łączenie, powód rozłączenia. Regułę ma `Core/SessionPane`, treść `SessionManager.ShowPane`.
+  Rozłączony terminal i pliki zostają na ekranie, a powód jest w pasku nad nimi. Odrzucone hasło wraca do formularza.
+  Nieprzesłany formularz przetrwa przełączenie karty.
+- Komunikaty: `AppMessage` zamiast MessageBox. Pytania o rzeczy nieodwracalne mają domyślnie „Anuluj".
+  Krótkie potwierdzenia pokazuje `MainWindow.SetStatus` na dole okna.
+- Ustawienia: kategorie w panelu, każde ustawienie to karta, zapis od razu.
+- Obszar treści ma zaokrąglony róg przy panelu. Pulpit zdalny dostaje pełny prostokąt, bo jego okna nie da się przyciąć.
+- Przyciski główne: akcent przyciemniony tak, żeby biały napis miał kontrast 4,5 (`ColorMath.ButtonFill`).

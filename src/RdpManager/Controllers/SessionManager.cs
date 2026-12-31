@@ -355,6 +355,8 @@ namespace RdpManager.Controllers
             {
                 Grid.SetColumn(s.View, 0);
                 if (s.Resizer != null) s.Resizer.FitToWindow = false;   // pojedynczy widok = natywna, ostra rozdzielczość
+                // Tło terminala to tło obszaru treści, więc odstęp jest niewidoczny, a tekst nie wchodzi w zaokrąglony róg.
+                if (s.IsTerm) s.View.Margin = new Thickness(10, 8, 0, 0);
                 var p = PaneOf(s);
                 s.View.Visibility = s == _owner._active && (p == SessionPane.None || p == SessionPane.Bar) ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -556,7 +558,7 @@ namespace RdpManager.Controllers
         internal void ServerEdited(ServerInfo server)
         {
             foreach (var s in _owner._sessions.Where(x => x.Server == server)) s.Draft = null;
-            if (_loginFor?.Server == server) { _loginFor.AskLogin = false; LeaveLogin(); foreach (var s in _owner._sessions.Where(x => x.Server == server && !x.Connected)) s.AskLogin = s == _owner._active; }
+            if (_loginFor?.Server == server) _loginFor = null;   // formularz wypełni się od nowa z definicji serwera
             UpdateCanvas();
         }
 

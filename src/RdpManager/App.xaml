@@ -13,6 +13,11 @@
                 <ResourceDictionary Source="/Themes/Palette.Dark.xaml" />
                 <ResourceDictionary Source="/Themes/Strings.pl.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Promień kontrolek (8) robi z pola wyboru 20 px koło, czyli przełącznik jednokrotnego wyboru. -->
+            <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+                <Setter Property="Border.CornerRadius" Value="4"/>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -136,7 +136,7 @@
     <sys:String x:Key="S.chg.fix">FIX</sys:String>
     <sys:String x:Key="S.chg.latest">NEW</sys:String>
     <sys:String x:Key="S.set.uiscale">UI scale (%)</sys:String>
-    <sys:String x:Key="S.set.uiscale.sub">Percent; Ctrl and the mouse wheel work too</sys:String>
+    <sys:String x:Key="S.set.uiscale.sub">Ctrl and the mouse wheel work too</sys:String>
     <sys:String x:Key="S.set.bardelay">Fullscreen bar delay (ms)</sys:String>
     <sys:String x:Key="S.set.focuspeekopacity">Focus-mode panel opacity (%)</sys:String>
     <sys:String x:Key="S.set.termfontsize">Terminal font size (8-24)</sys:String>

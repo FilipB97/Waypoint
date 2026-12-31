@@ -121,7 +121,7 @@ namespace RdpManager
                 if (hasNo) row.Children.Add(Button(no, MessageBoxResult.No, def, ControlAppearance.Secondary));
                 row.Children.Add(Button(yes, ok, def, danger ? ControlAppearance.Danger : ControlAppearance.Primary));
 
-                var footer = new Border { Background = Res("Elevated"), CornerRadius = new CornerRadius(0, 0, 11, 11), Child = row };
+                var footer = new Border { Background = Res("RailBg"), CornerRadius = new CornerRadius(0, 0, 11, 11), Child = row };
                 var stack = new DockPanel();
                 DockPanel.SetDock(footer, Dock.Bottom);
                 stack.Children.Add(footer);
@@ -155,6 +155,13 @@ namespace RdpManager
                     Content = text, Appearance = look, MinWidth = 100, Margin = new Thickness(8, 0, 0, 0), IsDefault = result == def,
                     HorizontalContentAlignment = HorizontalAlignment.Center
                 };
+                if (look == ControlAppearance.Danger && Res("Danger") is SolidColorBrush red)
+                {
+                    // Domyślna czerwień WPF-UI jest zbyt jasna na biały napis.
+                    var fill = ColorMath.EnsureContrast(red.Color, Colors.White, 5);
+                    b.Background = new SolidColorBrush(fill);
+                    b.MouseOverBackground = new SolidColorBrush(ColorMath.Mix(fill, Colors.White, 0.12));
+                }
                 b.Click += (_, __) => { Result = result; Close(); };
                 if (result == def) Loaded += (_, __) => b.Focus();
                 return b;

@@ -92,7 +92,8 @@ jobs:
           $scenes["jasny-edycja"] = @{ Theme = "Light"; Do = { RightClickOn "Produkcja: web"; ClickName "Edytuj…" } }
           $scenes["ciemny-usuwanie"] = @{ Theme = "Dark"; Do = { RightClickOn "ERP testowy"; ClickName "Usuń" } }
           $scenes["ciemny-logowanie"] = @{ Theme = "Dark"; AutoConnectServerIds = @("db") }
-          $scenes["jasny-przerwane"] = @{ Theme = "Light"; AutoConnectServerIds = @("rdp") }
+          $scenes["jasny-przerwane"] = @{ Theme = "Light"; TelnetWarned = $true; AutoConnectServerIds = @("telnet3"); Do = { Start-Sleep 4 } }
+          $scenes["ciemny-rdp"] = @{ Theme = "Dark"; AutoConnectServerIds = @("rdp"); Do = { Start-Sleep 25 } }
           $scenes["ciemny-filtr"] = @{ Theme = "Dark"; Do = { Click "FilterBtn" } }
           $scenes["ciemny-statystyki"] = @{ Theme = "Dark"; Do = { ClickAt (Center (Find $AE::AutomationIdProperty "StatsTab")) 2 4; Start-Sleep 3 } }
 

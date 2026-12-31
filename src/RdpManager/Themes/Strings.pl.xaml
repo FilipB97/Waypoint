@@ -86,7 +86,7 @@
     <sys:String x:Key="S.page.hours">{0} godz. {1} min</sys:String>
     <sys:String x:Key="S.cmd.opentab">Otwarta karta</sys:String>
     <sys:String x:Key="S.cmd.openset">Otwórz całą grupę {0}</sys:String>
-    <sys:String x:Key="S.cmd.openset.sub">Liczba serwerów: {0}</sys:String>
+    <sys:String x:Key="S.cmd.openset.sub">Serwerów: {0}</sys:String>
     <sys:String x:Key="S.cmd.address">Połącz z adresem „{0}”</sys:String>
     <sys:String x:Key="S.cmd.address.sub">Bez zapisywania serwera</sys:String>
     <sys:String x:Key="S.importRdp">Importuj .rdp</sys:String>
@@ -136,7 +136,7 @@
     <sys:String x:Key="S.chg.fix">POPRAWKA</sys:String>
     <sys:String x:Key="S.chg.latest">NOWA</sys:String>
     <sys:String x:Key="S.set.uiscale">Skala interfejsu (%)</sys:String>
-    <sys:String x:Key="S.set.uiscale.sub">Procenty; działa też Ctrl i kółko myszy</sys:String>
+    <sys:String x:Key="S.set.uiscale.sub">Działa też Ctrl i kółko myszy</sys:String>
     <sys:String x:Key="S.set.bardelay">Opóźnienie paska pełnoekranowego (ms)</sys:String>
     <sys:String x:Key="S.set.focuspeekopacity">Krycie panelu w trybie skupienia (%)</sys:String>
     <sys:String x:Key="S.set.termfontsize">Rozmiar czcionki terminala (8-24)</sys:String>

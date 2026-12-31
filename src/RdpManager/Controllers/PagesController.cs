@@ -272,7 +272,7 @@ namespace RdpManager.Controllers
 
         private Border Frame(UIElement child) => new Border
         {
-            Background = _owner.Res("Panel"), BorderBrush = _owner.Res("Border"), BorderThickness = new Thickness(1), CornerRadius = Radii.Sm,
+            Background = _owner.Res("Panel"), CornerRadius = Radii.Sm,
             Padding = new Thickness(16, 9, 16, 9), Margin = new Thickness(0, 0, 0, 4), MinHeight = 52, Child = child
         };
 
@@ -300,7 +300,7 @@ namespace RdpManager.Controllers
             }
             Grid.SetColumn(texts, 1);
             g.Children.Add(texts);
-            if (end != null) { Grid.SetColumn(end, 2); g.Children.Add(end); }
+            if (end is FrameworkElement fe) { fe.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(fe, 2); g.Children.Add(fe); }
             return g;
         }
     }
