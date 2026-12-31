@@ -508,6 +508,7 @@ enum Smoke {
            let master = env["WAYPOINT_SMOKE_MASTER"], let database = env["WAYPOINT_SMOKE_KDBX"] {
             model.settings.keePassDatabase = database
             // „Sprawdź" w edycji serwera: arkusz nad arkuszem, złe hasło, rezygnacja.
+            _ = await waitFor(5, { window.attachedSheet == nil ? true : nil })   // poprzedni komunikat jeszcze się zamyka
             model.beginEdit(s)
             let editor = await waitFor(8, { window.attachedSheet })
             try? await Task.sleep(for: .seconds(1))
