@@ -30,13 +30,18 @@ final class AppModel {
         .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? ServerStore.defaultDirectory
     private var store: ServerStore { ServerStore(directory: dataDirectory) }
 
-    var settings = MacSettings()
+    /// Wczytane od razu, nie dopiero z listą serwerów — od nich zależy, czy pokazać ikonę na pasku menu.
+    var settings: MacSettings
     /// Współdzielone profile poświadczeń (`credprofiles.json`, jak w Windows).
     var profiles: [CredentialProfile] = []
     var profileManagerOpen = false
     var generatorOpen = false
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
+    /// Serwer czekający na potwierdzenie usunięcia.
+    var pendingDelete: Server?
+    /// `openWindow` ze SwiftUI, podstawiane przez WaypointApp (poza widokami nie da się go wywołać).
+    @ObservationIgnored var openMainWindow: () -> Void = {}
     var snippets: [CommandSnippet] = []
     /// Paleta poleceń (⌘K) i jej tekst startowy (np. z „Szybkie połączenie…").
     var paletteOpen = false
@@ -49,6 +54,8 @@ final class AppModel {
     /// Średnie opóźnienie osiągalnych hostów z kolejnych cykli (ostatnie 48) — wykres na pulpicie.
     var latencySamples: [Double] = []
     @ObservationIgnored var reachTask: Task<Void, Never>?
+
+    private init() { settings = MacSettings.load(from: dataDirectory) }
 
     var activeSession: SessionTab? { sessions.first { $0.id == activeSessionID } }
 
@@ -232,6 +239,7 @@ final class AppModel {
                     Notifier.shared.post(String(format: L("notify.lost.title"), s.displayName), L("notify.lost.ssh"), session: t?.id)
                 }
             }
+            t.onReconnect = { [weak self] in self?.logConnection("CONNECTED", s) }
             add(.terminal(t))
         case .sftp?, .ftp?:
             openFiles(s)
@@ -241,6 +249,7 @@ final class AppModel {
             if RdpConnection.isAvailable && !s.rdpUsesWindowsApp && s.rdpRemoteAppProgram.isEmpty {
                 let d = RdpSession(server: s)
                 d.onEnded = { [weak self] failed in self?.logConnection(failed ? "FAILED" : "DISCONNECTED", s) }
+                d.onReconnect = { [weak self] in self?.logConnection("CONNECTED", s) }
                 add(.rdp(d))
             } else {
                 openInWindowsApp(s)
@@ -346,8 +355,24 @@ final class AppModel {
             a.addButton(withTitle: L("btn.cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
-        session.close()
+        end(session)
         removeTab(session)
+    }
+
+    /// Kończy sesję i zapisuje to w dzienniku — zamknięta przez użytkownika sama końca nie zgłasza.
+    /// Panel plików zapisuje koniec zawsze (także nieudany), bo innego wpisu o nim nie ma.
+    func end(_ session: SessionTab) {
+        if session.files != nil || (session.rest == nil && session.isRunning) {
+            logConnection(session.isRunning ? "DISCONNECTED" : "FAILED", session.server)
+        }
+        session.close()
+    }
+
+    /// Ile połączeń z serwerem trwa (karty i osobne okna) — wg dziennika, więc bez konsoli REST.
+    func openConnections(_ s: Server) -> Int {
+        (sessions + SessionWindowController.open.map(\.tab)).filter {
+            $0.server.id == s.id && ($0.files != nil || ($0.rest == nil && $0.isRunning))
+        }.count
     }
 
     /// Zdejmuje kartę z paska bez zamykania sesji (zamknięcie albo przeniesienie do osobnego okna).
@@ -389,7 +414,7 @@ final class AppModel {
         a.addButton(withTitle: L("quit.confirm"))
         a.addButton(withTitle: L("btn.cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return false }
-        for s in all { s.close() }
+        for s in all { end(s) }
         return true
     }
 
@@ -399,6 +424,14 @@ final class AppModel {
 
     func saveSettings() {
         try? settings.save(to: dataDirectory)
+    }
+
+    /// Ikonę można też ściągnąć z paska (⌘-przeciągnięcie). System wywołuje to przy każdym odświeżeniu paska,
+    /// a zapis tej samej wartości odświeżałby go znowu, bez końca — stąd warunek.
+    func setMenuBarEnabled(_ on: Bool) {
+        guard on != settings.menuBarEnabled else { return }
+        settings.menuBarEnabled = on
+        saveSettings()
     }
 
     func saveSnippets(_ list: [CommandSnippet]) {
@@ -472,14 +505,39 @@ final class AppModel {
         activeSessionID = nil
     }
 
+    /// Szczegóły serwera zamiast otwartej karty.
+    func showDetails(_ s: Server) {
+        selection = s.id
+        activeSessionID = nil
+    }
+
     func openPalette(seed: String = "") {
         paletteSeed = seed
         paletteOpen = true
     }
 
-    /// Okno główne (lista + karty) — nie panel, nie edytor, nie odłączona karta.
+    static let mainWindowID = "main"
+
+    /// Okno główne (lista + karty) — SwiftUI nadaje mu identyfikator „main-AppWindow-1".
     static func isMainWindow(_ w: NSWindow) -> Bool {
-        !(w is NSPanel) && !(w.windowController is EditorWindowController) && !(w.windowController is SessionWindowController)
+        w.identifier?.rawValue.hasPrefix(mainWindowID + "-") == true
+    }
+
+    /// Otwarte okno główne, także zwinięte do Docka; nil po zamknięciu.
+    static var mainWindow: NSWindow? {
+        NSApp.windows.first { isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }
+    }
+
+    /// Okno główne na wierzch; zamknięte (Waypoint działa z paska menu) otwiera od nowa.
+    func showMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let w = Self.mainWindow { w.makeKeyAndOrderFront(nil) } else { openMainWindow() }
+    }
+
+    /// Akcja, której wynik (karta, arkusz, komunikat) widać tylko w oknie głównym.
+    func inMainWindow(_ action: @escaping () -> Void) {
+        showMainWindow()
+        DispatchQueue.main.async(execute: action)
     }
 
     func installKeyMonitor() {

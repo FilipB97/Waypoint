@@ -39,6 +39,7 @@ final class RdpSession: Identifiable {
     @ObservationIgnored private var password: String?
     @ObservationIgnored private var passwordRejected = false
     @ObservationIgnored var onEnded: ((Bool) -> Void)?   // true = błąd (do dziennika: FAILED)
+    @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
     /// Schowek: licznik zmian NSPasteboard — nowy tekst z Maca idzie do sesji, nasz zapis nie wraca.
     @ObservationIgnored private var pasteboardCount = -1
     @ObservationIgnored private var clipboardTimer: Timer?
@@ -266,6 +267,7 @@ final class RdpSession: Identifiable {
 
     func reconnect() {
         guard !isRunning else { return }
+        onReconnect?()
         connect()
     }
 

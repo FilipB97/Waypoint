@@ -1,10 +1,8 @@
-import AppKit
 import SwiftUI
 import WaypointCore
 
 struct ServerSidebar: View {
     @Environment(AppModel.self) private var model
-    @State private var pendingDelete: Server?
 
     var body: some View {
         @Bindable var model = model
@@ -33,7 +31,7 @@ struct ServerSidebar: View {
         // Menu kontekstowe i akcja główna (dwuklik / Enter = połącz) na poziomie listy — dzięki temu
         // pojedynczy klik zaznacza od razu, bez czekania na rozpoznanie dwukliku.
         .contextMenu(forSelectionType: Server.ID.self) { ids in
-            if let id = ids.first, let s = model.servers.first(where: { $0.id == id }) { menu(for: s) }
+            if let id = ids.first, let s = model.servers.first(where: { $0.id == id }) { ServerMenu(server: s) }
         } primaryAction: { ids in
             if let id = ids.first, let s = model.servers.first(where: { $0.id == id }) { model.connect(s) }
         }
@@ -45,10 +43,6 @@ struct ServerSidebar: View {
         }
         .toolbar {
             ToolbarItem {
-                Button { model.showDashboard() } label: { Label(L("dash.title"), systemImage: "house") }
-                    .help(L("dash.title"))
-            }
-            ToolbarItem {
                 Button { model.openPalette() } label: { Label(L("pal.quick.section"), systemImage: "bolt") }
                     .help(L("pal.quick.section") + " (⇧⌘N)")
             }
@@ -56,43 +50,6 @@ struct ServerSidebar: View {
                 Button { model.beginNew() } label: { Label(L("menu.newserver"), systemImage: "plus") }
                     .help(L("menu.newserver"))
             }
-            ToolbarItem {
-                // Jak przycisk narzędzi na pasku bocznym w Windows — tu wszystko z menu Narzędzia/Terminal.
-                Menu {
-                    Button(L("gen.menu")) { model.generatorOpen = true }
-                    Button(L("cred.menu")) { model.profileManagerOpen = true }
-                    Divider()
-                    Button(L("snip.menu.manage")) { model.snippetManagerOpen = true }
-                    Button(L("pal.open")) { model.openPalette() }
-                    Divider()
-                    Button(L("menu.import")) { model.importProfile() }
-                    Button(L("menu.importpw")) { model.importPasswords() }
-                    Menu(L("migr.menu")) {
-                        ForEach(ExternalImport.Source.allCases, id: \.self) { src in
-                            Button(L("migr.item." + src.rawValue)) { model.importExternal(src) }
-                        }
-                    }
-                    Button(L("export.menu")) { model.exportProfile() }
-                } label: {
-                    Label(L("menu.tools"), systemImage: "wrench.and.screwdriver")
-                }
-                .help(L("toolbar.tools"))
-            }
-            ToolbarItem {
-                Button { model.profileManagerOpen = true } label: { Label(L("cred.menu"), systemImage: "person.badge.key") }
-                    .help(L("cred.menu"))
-            }
-            ToolbarItem {
-                SettingsLink { Label(L("toolbar.settings"), systemImage: "gearshape") }
-                    .help(L("toolbar.settings") + " (⌘,)")
-            }
-        }
-        .confirmationDialog(L("del.title"), isPresented: Binding(get: { pendingDelete != nil },
-                                                                 set: { if !$0 { pendingDelete = nil } }),
-                            presenting: pendingDelete) { s in
-            Button(L("del.confirm"), role: .destructive) { model.delete(s) }
-        } message: { s in
-            Text(String(format: L("del.msg"), s.displayName))
         }
     }
 
@@ -118,47 +75,6 @@ struct ServerSidebar: View {
         case .ungrouped: return L("list.ungrouped")
         }
     }
-
-    @ViewBuilder
-    private func menu(for s: Server) -> some View {
-        Button(L("act.connect")) { model.connect(s) }
-        if s.supportsConnectAs {
-            Button(L("act.connectas")) { model.connectAsTarget = s }
-        }
-        if s.proto == .ssh {
-            Button(L("act.files")) { model.openFiles(s) }
-        }
-        Divider()
-        Button(L("act.edit")) { model.beginEdit(s) }
-        Button(L("act.duplicate")) { model.duplicate(s) }
-        if WakeOnLan.parseMac(s.macAddress) != nil {
-            Button(L("wol.menu")) { model.wake(s) }
-        }
-        Button(s.pinned ? L("act.unpin") : L("act.pin")) { model.togglePin(s) }
-        if s.proto?.supportedOnMac == true {
-            Toggle(L("set.autoconnect.toggle"), isOn: Binding(get: { model.isAutoConnect(s) },
-                                                             set: { model.setAutoConnect(s, $0) }))
-        }
-        Menu(L("group.moveto")) {
-            ForEach(model.groupNames.filter { $0 != s.group }, id: \.self) { g in
-                Button(g) { model.moveToGroup(s, group: g) }
-            }
-            if !s.group.isEmpty { Button(L("list.ungrouped")) { model.moveToGroup(s, group: "") } }
-            Divider()
-            Button(L("group.new")) { model.promptNewGroup(for: s) }
-        }
-        Divider()
-        if s.proto == .rdp {
-            Button(L("rdp.export")) { model.exportRdp(s) }
-        }
-        Button(L("link.copy")) { model.copyLink(s) }
-        Button(L("act.copyhost")) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(s.host, forType: .string)
-        }
-        Divider()
-        Button(L("act.delete"), role: .destructive) { pendingDelete = s }
-    }
 }
 
 private struct SectionHeader: View {
@@ -173,41 +89,50 @@ private struct SectionHeader: View {
     }
 }
 
+/// Jedna linia na serwer: symbol protokołu, nazwa i po prawej opóźnienie albo „offline".
+/// Adres, protokół i notatki są w podpowiedzi.
 struct ServerRow: View {
     let server: Server
     var reach: Reach? = nil
     var showLatency = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Avatar(server: server, size: 28)
-                .overlay(alignment: .bottomTrailing) {
-                    if let reach { ReachDot(reach: reach).offset(x: 2, y: 2) }
-                }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(server.displayName).lineLimit(1)
-                Text(server.username.isEmpty ? server.host : "\(server.username)@\(server.host)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if showLatency, case .online(let ms)? = reach {
-                Text("\(ms) ms").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
-            }
-            ProtocolBadge(server: server)
+        Label {
+            Text(server.displayName).lineLimit(1)
+        } icon: {
+            ProtocolIcon(server: server)
         }
-        .padding(.vertical, 2)
+        .badge(status.map { Text($0) })
         .help(helpText)
     }
 
+    private var status: String? {
+        switch reach {
+        case .online(let ms)?: return showLatency ? "\(ms) ms" : nil
+        case .offline?: return L("reach.offline.short")
+        case nil: return nil
+        }
+    }
+
     private var helpText: String {
-        let status: String? = switch reach {
+        let state: String? = switch reach {
         case .online(let ms)?: String(format: L("reach.online"), ms)
         case .offline?: L("reach.offline")
         case nil: nil
         }
-        return [status, server.notes.isEmpty ? nil : server.notes].compactMap { $0 }.joined(separator: "\n")
+        return ["\(server.proto?.badge ?? server.protocolName) · \(server.loginAddress)", state,
+                server.notes.isEmpty ? nil : server.notes].compactMap { $0 }.joined(separator: "\n")
+    }
+}
+
+/// Symbol w kolorze protokołu; na zaznaczonym wierszu (tło w kolorze akcentu) biały, jak tekst.
+private struct ProtocolIcon: View {
+    @Environment(\.backgroundProminence) private var prominence
+    let server: Server
+
+    var body: some View {
+        Image(systemName: server.symbol)
+            .foregroundStyle(prominence == .increased ? Color.white : server.tint)
     }
 }
 

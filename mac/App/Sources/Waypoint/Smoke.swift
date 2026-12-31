@@ -33,7 +33,7 @@ enum Smoke {
         let env = ProcessInfo.processInfo.environment
         var ok = true
 
-        guard let window = await waitFor(10, { NSApp.windows.first { $0.isVisible && !($0 is NSPanel) } }) else {
+        guard let window = await waitFor(10, { AppModel.mainWindow }) else {
             note("FAIL: brak okna", out); finish(out, ok: false); return
         }
         window.setContentSize(NSSize(width: 980, height: 640))   // ekran runnera ma 1024×768

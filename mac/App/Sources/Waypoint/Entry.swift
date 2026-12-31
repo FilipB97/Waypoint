@@ -34,7 +34,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// Z ikoną na pasku menu Waypoint działa dalej po zamknięciu okna (połączenia też); kończy go ⌘Q.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        MainActor.assumeIsolated { !AppModel.shared.settings.menuBarEnabled }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
@@ -42,6 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Notifier.shared.install()
             Smoke.startIfRequested()
             AppModel.shared.checkForUpdates(manual: false)
+            // Po zakończeniu z paska menu, przy zamkniętym oknie, macOS „przywraca" stan bez okien.
+            DispatchQueue.main.async { if AppModel.mainWindow == nil { AppModel.shared.showMainWindow() } }
         }
     }
 }

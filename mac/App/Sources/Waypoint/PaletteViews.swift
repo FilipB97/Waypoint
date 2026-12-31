@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import WaypointCore
 
-/// Paleta poleceń (⌘K): karty, serwery, akcje i szybkie połączenie w jednym polu — jak Ctrl+P w Windows.
-/// Strzałki wybierają, Enter wykonuje, Esc zamyka.
+/// Szybkie łączenie i paleta poleceń (⌘K) w stylu Spotlight: karty, serwery, akcje i połączenie z adresem
+/// w jednym polu. Strzałki wybierają, Enter wykonuje, Esc zamyka.
 struct CommandPaletteView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -11,14 +11,20 @@ struct CommandPaletteView: View {
     @State private var selected = 0
     @FocusState private var focused: Bool
 
+    private static let rowHeight: CGFloat = 46
+    private static let visibleRows = 8
+
     init(seed: String) { _query = State(initialValue: seed) }
 
     struct Item: Identifiable {
         let id: String
         let title: String
-        let subtitle: String
+        var subtitle = ""
         let icon: String
-        let section: String
+        var tint: Color = .secondary
+        /// Po prawej: rodzaj wyniku, a na zaznaczonym — co zrobi Enter.
+        let kind: String
+        let verb: String
         let run: () -> Void
     }
 
@@ -29,13 +35,21 @@ struct CommandPaletteView: View {
 
         for tab in model.sessions {
             let s = max(CommandPalette.score(tab.title, q), CommandPalette.score(tab.server.host, q))
-            add(s + 50, Item(id: "t" + tab.id.uuidString, title: tab.title, subtitle: tab.server.host, icon: tab.systemImage,
-                             section: L("pal.tabs")) { model.activeSessionID = tab.id })
+            add(s + 50, Item(id: "t" + tab.id.uuidString, title: tab.title, subtitle: tab.server.loginAddress,
+                             icon: tab.systemImage, tint: tab.server.tint, kind: L("pal.tabs"), verb: L("pal.switch")) {
+                model.activeSessionID = tab.id
+            })
         }
+        let recent = model.settings.recentIds
         for srv in model.servers {
-            let s = [srv.displayName, srv.host, srv.group].map { CommandPalette.score($0, q) }.max() ?? -1
-            add(s, Item(id: "s" + srv.id, title: srv.displayName, subtitle: "\(srv.proto?.badge ?? srv.protocolName) · \(srv.host)",
-                        icon: "server.rack", section: L("pal.servers")) { model.connect(srv) })
+            // Bez wpisanego tekstu najpierw ostatnio używane.
+            let s = q.isEmpty ? (recent.firstIndex(of: srv.id).map { 40 - $0 } ?? 0)
+                : [srv.displayName, srv.host, srv.group].map { CommandPalette.score($0, q) }.max() ?? -1
+            add(s, Item(id: "s" + srv.id, title: srv.displayName,
+                        subtitle: srv.group.isEmpty ? srv.loginAddress : "\(srv.group) · \(srv.loginAddress)",
+                        icon: srv.symbol, tint: srv.tint, kind: srv.proto?.badge ?? srv.protocolName, verb: L("act.connect")) {
+                model.connect(srv)
+            })
         }
         let actions: [(String, String, () -> Void)] = [
             (L("menu.newserver"), "plus", { model.beginNew() }),
@@ -45,62 +59,63 @@ struct CommandPaletteView: View {
             (L("term.find"), "magnifyingglass", { model.findInTerminal() }),
         ]
         for (t, icon, run) in actions {
-            add(CommandPalette.score(t, q) - 100, Item(id: "a" + t, title: t, subtitle: "", icon: icon, section: L("pal.actions"), run: run))
+            add(CommandPalette.score(t, q) - 100,
+                Item(id: "a" + t, title: t, icon: icon, kind: L("pal.actions"), verb: L("pal.run"), run: run))
         }
-        var sorted = out.sorted { $0.0 > $1.0 }.map(\.1)
-        // Szybkie połączenie: tekst wygląda jak adres, a nie ma takiego serwera na liście.
-        if !q.isEmpty, let srv = QuickConnect.server(from: q), !model.servers.contains(where: { $0.host == srv.host }) {
-            let label = String(format: L("pal.quick"), q)
-            sorted.insert(Item(id: "q", title: label, subtitle: "\(srv.proto?.badge ?? "") · \(srv.host):\(srv.port)",
-                               icon: "bolt.horizontal", section: L("pal.quick.section")) { model.quickConnect(q) }, at: 0)
+        var sorted = Array(out.sorted { $0.0 > $1.0 }.map(\.1).prefix(40))
+        // Połączenie z wpisanym tekstem: adres na górze, a zwykły tekst („prod") pod znalezionymi serwerami.
+        if let srv = QuickConnect.server(from: q), !model.servers.contains(where: { $0.host == srv.host }) {
+            let quick = Item(id: "q", title: String(format: L("pal.quick"), q), subtitle: L("pal.quick.hint"),
+                             icon: "bolt.horizontal", kind: srv.proto?.badge ?? "", verb: L("act.connect")) { model.quickConnect(q) }
+            sorted.insert(quick, at: QuickConnect.looksLikeAddress(q) ? 0 : sorted.count)
         }
-        return Array(sorted.prefix(40))
+        return sorted
     }
 
     var body: some View {
         let list = items
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
                 TextField(L("pal.placeholder"), text: $query)
                     .textFieldStyle(.plain)
-                    .font(.title3)
+                    .font(.title)
                     .focused($focused)
                     .onSubmit { run(list) }
                     .onKeyPress(.downArrow) { selected = min(selected + 1, max(list.count - 1, 0)); return .handled }
                     .onKeyPress(.upArrow) { selected = max(selected - 1, 0); return .handled }
                     .onKeyPress(.escape) { dismiss(); return .handled }
             }
-            .padding(14)
-            Divider()
-            ScrollViewReader { proxy in
-                List {
-                    ForEach(Array(list.enumerated()), id: \.element.id) { i, item in
-                        HStack(spacing: 10) {
-                            Image(systemName: item.icon).frame(width: 18).foregroundStyle(.secondary)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(item.title).lineLimit(1)
-                                if !item.subtitle.isEmpty {
-                                    Text(item.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                            }
-                            Spacer()
-                            Text(item.section).font(.caption2).foregroundStyle(.tertiary)
-                        }
-                        .padding(.vertical, 3)
-                        .listRowBackground(i == selected ? Color.accentColor.opacity(0.18) : Color.clear)
-                        .contentShape(Rectangle())
-                        .onTapGesture { selected = i; run(list) }
-                        .id(item.id)
-                    }
-                }
-                .listStyle(.plain)
-                .onChange(of: selected) { _, new in if list.indices.contains(new) { proxy.scrollTo(list[new].id) } }
+            .padding(.horizontal, 20)
+            .frame(height: 60)
+            Divider().padding(.horizontal, 12)
+            if list.isEmpty {
+                Text(L("pal.empty")).foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: Self.rowHeight + 16)
+            } else {
+                results(list)
             }
         }
-        .frame(width: 560, height: 420)
+        .frame(width: 600)
         .onChange(of: query) { selected = 0 }
         .onAppear { focused = true }
+    }
+
+    /// Lista rośnie z liczbą wyników, do ośmiu wierszy — dalej przewijanie.
+    private func results(_ list: [Item]) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, item in
+                        PaletteRow(item: item, selected: i == selected)
+                            .frame(height: Self.rowHeight)
+                            .onTapGesture { selected = i; run(list) }
+                    }
+                }
+                .padding(8)
+            }
+            .frame(height: CGFloat(min(list.count, Self.visibleRows)) * Self.rowHeight + 16)
+            .onChange(of: selected) { _, new in if list.indices.contains(new) { proxy.scrollTo(list[new].id) } }
+        }
     }
 
     private func run(_ list: [Item]) {
@@ -108,6 +123,38 @@ struct CommandPaletteView: View {
         let item = list[selected]
         dismiss()
         DispatchQueue.main.async { item.run() }
+    }
+}
+
+private struct PaletteRow: View {
+    let item: CommandPaletteView.Item
+    let selected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.icon)
+                .font(.title3)
+                .frame(width: 26)
+                .foregroundStyle(selected ? .white : item.tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title).fontWeight(.medium)
+                if !item.subtitle.isEmpty {
+                    Text(item.subtitle).font(.caption).foregroundStyle(selected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                }
+            }
+            .lineLimit(1)
+            Spacer()
+            Text(selected ? item.verb : item.kind)
+                .font(.callout)
+                .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+        }
+        .foregroundStyle(selected ? .white : .primary)
+        .padding(.horizontal, 12)
+        .frame(maxHeight: .infinity)
+        .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

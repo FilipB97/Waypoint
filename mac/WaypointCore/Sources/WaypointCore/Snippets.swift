@@ -171,6 +171,11 @@ public enum QuickConnect {
         return Target(host: host, port: port, user: user, domain: domain)
     }
 
+    /// Tekst to na pewno adres (`user@host`, IP, domena, `host:port`), a nie fragment nazwy serwera.
+    public static func looksLikeAddress(_ input: String) -> Bool {
+        input.contains(where: { "@.:\\".contains($0) }) && server(from: input) != nil
+    }
+
     /// Serwer tymczasowy (niezapisywany). Na Macu domyślnie SSH; port 3389 albo domena → RDP.
     public static func server(from input: String) -> Server? {
         let t = parse(input, defaultPort: 22)

@@ -35,13 +35,23 @@ enum SessionTab: Identifiable {
         }
     }
 
-    /// Czy połączenie żyje (kropka na karcie, pytanie przy zamykaniu).
+    /// Czy połączenie żyje (menu karty, pytanie przy zamykaniu).
     @MainActor var isRunning: Bool {
         switch self {
         case .terminal(let t): return t.isRunning
         case .files(let f): return f.isRunning
         case .rest(let r): return r.sending   // konsola REST nie ma połączenia — „żyje" tylko w trakcie wysyłki
         case .rdp(let d): return d.isRunning
+        }
+    }
+
+    /// Połączenie zerwane albo nieudane (nie: w trakcie łączenia). Konsola REST nie ma połączenia.
+    @MainActor var isDisconnected: Bool {
+        switch self {
+        case .terminal(let t): return !t.isRunning
+        case .files(let f): if case .failed = f.state { return true } else { return false }
+        case .rest: return false
+        case .rdp(let d): return !d.isRunning
         }
     }
 

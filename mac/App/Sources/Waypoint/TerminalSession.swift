@@ -124,6 +124,7 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored let view: SessionTerminalView
     /// Koniec procesu ssh (kod wyjścia) — do dziennika połączeń.
     @ObservationIgnored var onEnded: ((Int32?) -> Void)?
+    @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
 
     init(server: Server) {
         self.server = server
@@ -165,6 +166,7 @@ final class TerminalSession: Identifiable {
     func reconnect() {
         guard !isRunning else { return }
         view.feed(text: "\r\n")
+        onReconnect?()
         start()
     }
 
