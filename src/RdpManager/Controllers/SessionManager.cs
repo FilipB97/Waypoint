@@ -412,7 +412,8 @@ namespace RdpManager.Controllers
             if (pane != SessionPane.Ended)
             {
                 _owner.PaneTitle.Text = name;
-                _owner.PaneSub.Text = pane == SessionPane.Connecting ? string.Format(L("S.st.connecting"), srv.Host)
+                _owner.PaneSub.Text = pane == SessionPane.Connecting && s.PasswordFetch != null ? s.Status   // „Czekam na hasło z …"
+                    : pane == SessionPane.Connecting ? string.Format(L("S.st.connecting"), srv.Host)
                     : MainWindow.ProtocolLabel(srv.Protocol) + ", " + srv.Host + (srv.Port > 0 ? ":" + srv.Port : "");
                 if (pane == SessionPane.Login) EnterLogin(s);
                 return;

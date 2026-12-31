@@ -470,6 +470,7 @@ if ($Only -eq "systemy") {
     Start-Waypoint @{ AutoConnectServerIds = @("e2ekp"); KeePassDatabase = $db } @(
       @{ Id = "e2ekp"; Name = "Z KeePassXC"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpjeden"; PasswordRef = "keepassxc://Serwery/terminal żółty" })
     WaitFor { Visible "MaskedBox" } 30 "pytanie o hasło główne"
+    if (-not (HasText "Czekam na hasło z KeePassXC…")) { throw "karta nie mówi, na co czeka" }
     Shot "keepassxc-pytanie"
     Type-Into "MaskedBox" "zle"; ClickName "OK"
     WaitFor { @(All $AE::NameProperty "To hasło nie pasuje. Hasło główne do KeePassXC:").Count -gt 0 } 30 "ponowne pytanie"
