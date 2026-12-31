@@ -25,6 +25,7 @@ extension AppModel {
         profiles = list
         do { try CredentialProfileStore(directory: dataDirectory).save(list) }
         catch { alert = AppAlert(title: L("cred.title"), message: error.localizedDescription) }
+        sync.request()
     }
 
     func serversUsing(_ p: CredentialProfile) -> Int { servers.filter { $0.credentialProfileId == p.id }.count }

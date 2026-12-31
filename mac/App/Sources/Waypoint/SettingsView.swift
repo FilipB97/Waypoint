@@ -104,6 +104,7 @@ private struct GeneralSettings: View {
                 Toggle(L("set.log"), isOn: $model.settings.connectionLogEnabled)
                 Button(L("log.reveal")) { model.revealConnectionLog() }
             }
+            SyncSettingsSection()
             Section {
                 Toggle(L("set.termlog"), isOn: $model.settings.termLogEnabled)
                 if model.settings.termLogEnabled {

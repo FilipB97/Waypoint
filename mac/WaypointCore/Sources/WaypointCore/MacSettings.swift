@@ -16,6 +16,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
     /// Zapis treści sesji SSH, Telnet i COM do plików; pusty folder = Dokumenty/Waypoint.
     public var termLogEnabled: Bool = false
     public var termLogFolder: String = ""
+    /// Folder wspólnej listy serwerów (docs/specs/sync.md); pusty = lista tylko na tym Macu.
+    public var syncFolder: String = ""
     /// Zwinięte grupy listy (po nazwie grupy).
     public var collapsedGroups: [String] = []
     /// Ostatnio używane serwery (id), najnowszy pierwszy.
@@ -61,7 +63,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         case reachabilityEnabled = "ReachabilityEnabled", reachabilityIntervalSec = "ReachabilityIntervalSec"
         case probeTimeoutSeconds = "ProbeTimeoutSeconds", showLatency = "ShowLatency"
         case connectionLogEnabled = "ConnectionLogEnabled", collapsedGroups = "CollapsedGroups"
-        case termLogEnabled = "TermLogEnabled", termLogFolder = "TermLogFolder"
+        case termLogEnabled = "TermLogEnabled", termLogFolder = "TermLogFolder", syncFolder = "SyncFolder"
         case recentIds = "RecentIds", checkUpdates = "CheckUpdates", filesDualPane = "FilesDualPane"
         case theme = "Theme", themeVariantDark = "ThemeVariantDark", themeVariantLight = "ThemeVariantLight"
         case accentColor = "AccentColor"
@@ -86,6 +88,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         connectionLogEnabled = (try? c.decode(Bool.self, forKey: .connectionLogEnabled)) ?? true
         termLogEnabled = (try? c.decode(Bool.self, forKey: .termLogEnabled)) ?? false
         termLogFolder = (try? c.decode(String.self, forKey: .termLogFolder)) ?? ""
+        syncFolder = (try? c.decode(String.self, forKey: .syncFolder)) ?? ""
         collapsedGroups = (try? c.decode([String].self, forKey: .collapsedGroups)) ?? []
         recentIds = (try? c.decode([String].self, forKey: .recentIds)) ?? []
         checkUpdates = (try? c.decode(Bool.self, forKey: .checkUpdates)) ?? true

@@ -39,6 +39,8 @@ final class AppModel {
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
     var checkTarget: CheckTarget?
+    /// Wspólna lista serwerów (folder w chmurze).
+    @ObservationIgnored private(set) lazy var sync = SyncModel(model: self)
     /// Serwer czekający na potwierdzenie usunięcia.
     var pendingDelete: Server?
     /// `openWindow` ze SwiftUI, podstawiane przez WaypointApp (poza widokami nie da się go wywołać).
@@ -80,6 +82,7 @@ final class AppModel {
         SpotlightIndex.update(servers, enabled: settings.spotlightEnabled)
         if !startupDone {
             startupDone = true
+            if ProcessInfo.processInfo.environment["WAYPOINT_SMOKE_DIR"] == nil { sync.start() }
             // Po zbudowaniu okna — karty RDP startują, gdy ich widok ma rozmiar.
             DispatchQueue.main.async { self.startupConnect() }
         }
@@ -112,6 +115,7 @@ final class AppModel {
         do { try store.save(servers) }
         catch { alert = AppAlert(title: L("alert.save.title"), message: error.localizedDescription) }
         SpotlightIndex.schedule(servers, enabled: settings.spotlightEnabled)
+        sync.request()
     }
 
     // MARK: Linki (Skróty, Terminal) i Spotlight
