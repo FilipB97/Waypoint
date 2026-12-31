@@ -1,0 +1,663 @@
+[
+  {
+    "name": "podstawowe pola i pierwsza wartość wygrywa",
+    "files": {
+      "/home/u/.ssh/config": "# komentarz\nHost web\n    HostName web01.example.com\n    User deploy\n    Port 2222\n    IdentityFile ~/.ssh/web\n\nHost *\n    User domyslny\n    Port 22\n    ServerAliveInterval 30\nHost db\n  HostName=10.0.0.5\n"
+    },
+    "keys": [
+      "/home/u/.ssh/web"
+    ],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "web",
+          "host": "web01.example.com",
+          "port": 2222,
+          "user": "deploy",
+          "key": "/home/u/.ssh/web",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "db",
+          "host": "10.0.0.5",
+          "port": 22,
+          "user": "domyslny",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "wzorce, zaprzeczenie i %h",
+    "files": {
+      "/home/u/.ssh/config": "Host *.prod !stary.prod\n  HostName %h.example.com\n  User admin\nHost a.prod stary.prod\n  Port 2200\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "a.prod",
+          "host": "a.prod.example.com",
+          "port": 2200,
+          "user": "admin",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "stary.prod",
+          "host": "stary.prod",
+          "port": 2200,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "dwa aliasy tego samego serwera",
+    "files": {
+      "/home/u/.ssh/config": "Host web web.example.com\n  HostName web.example.com\n  User u\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "web",
+          "host": "web.example.com",
+          "port": 22,
+          "user": "u",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "ProxyJump przez inny wpis",
+    "files": {
+      "/home/u/.ssh/config": "Host cel\n  HostName 10.0.0.5\n  ProxyJump brama\nHost brama\n  HostName bastion.example.com\n  User jump\n  Port 2200\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "brama",
+          "host": "bastion.example.com",
+          "port": 2200,
+          "user": "jump",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "cel",
+          "host": "10.0.0.5",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "ProxyJump z loginem i portem spoza pliku",
+    "files": {
+      "/home/u/.ssh/config": "Host cel\n  ProxyJump ops@bastion.example.com:2222\nHost drugi\n  ProxyJump ops@bastion.example.com:2222\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "bastion.example.com",
+          "host": "bastion.example.com",
+          "port": 2222,
+          "user": "ops",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "cel",
+          "host": "cel",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "bastion.example.com",
+          "tunnels": []
+        },
+        {
+          "name": "drugi",
+          "host": "drugi",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "bastion.example.com",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "łańcuch w ProxyJump",
+    "files": {
+      "/home/u/.ssh/config": "Host cel\n  HostName 10.1.1.1\n  ProxyJump pierwszy,drugi\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "pierwszy",
+          "host": "pierwszy",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "drugi",
+          "host": "drugi",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "pierwszy",
+          "tunnels": []
+        },
+        {
+          "name": "cel",
+          "host": "10.1.1.1",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "drugi",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "ten sam adres za różnymi bramami to różne serwery",
+    "files": {
+      "/home/u/.ssh/config": "Host klient-a\n  HostName 192.168.1.10\n  ProxyJump brama-a\nHost klient-b\n  HostName 192.168.1.10\n  ProxyJump brama-b\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "brama-a",
+          "host": "brama-a",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "klient-a",
+          "host": "192.168.1.10",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama-a",
+          "tunnels": []
+        },
+        {
+          "name": "brama-b",
+          "host": "brama-b",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "klient-b",
+          "host": "192.168.1.10",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama-b",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "ProxyJump none i pętla",
+    "files": {
+      "/home/u/.ssh/config": "Host brama\n  ProxyJump none\nHost a\n  ProxyJump b\nHost b\n  ProxyJump a\nHost *\n  ProxyJump brama\nHost c\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "brama",
+          "host": "brama",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "b",
+          "host": "b",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "a",
+          "host": "a",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "b",
+          "tunnels": []
+        },
+        {
+          "name": "c",
+          "host": "c",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "dawny ProxyCommand i taki, którego nie umiemy",
+    "files": {
+      "/home/u/.ssh/config": "Host a\n  ProxyCommand ssh -W %h:%p brama\nHost b\n  ProxyCommand ssh -q brama nc %h %p\nHost c\n  ProxyCommand cloudflared access ssh --hostname %h\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "brama",
+          "host": "brama",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "a",
+          "host": "a",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama",
+          "tunnels": []
+        },
+        {
+          "name": "b",
+          "host": "b",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "brama",
+          "tunnels": []
+        },
+        {
+          "name": "c",
+          "host": "c",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": [
+        "c"
+      ]
+    }
+  },
+  {
+    "name": "klucze: domyślny, kilka, .pub i agent",
+    "files": {
+      "/home/u/.ssh/config": "Host domyslny\nHost kilka\n  IdentityFile ~/.ssh/nie-ma\n  IdentityFile \"~/.ssh/ze spacją\"\nHost onepassword\n  IdentityFile ~/.ssh/klucz.pub\nHost agent\n  IdentityAgent \"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"\nHost z-loginem\n  User jan\n  IdentityFile %d/.ssh/%r_%h\n"
+    },
+    "keys": [
+      "/home/u/.ssh/id_rsa",
+      "/home/u/.ssh/id_ed25519",
+      "/home/u/.ssh/ze spacją"
+    ],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "domyslny",
+          "host": "domyslny",
+          "port": 22,
+          "user": "",
+          "key": "/home/u/.ssh/id_ed25519",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "kilka",
+          "host": "kilka",
+          "port": 22,
+          "user": "",
+          "key": "/home/u/.ssh/ze spacją",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "onepassword",
+          "host": "onepassword",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": true,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "agent",
+          "host": "agent",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": true,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "z-loginem",
+          "host": "z-loginem",
+          "port": 22,
+          "user": "jan",
+          "key": "/home/u/.ssh/jan_z-loginem",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "tunele",
+    "files": {
+      "/home/u/.ssh/config": "Host t\n  LocalForward 8080 localhost:80\n  LocalForward 127.0.0.1:5433 db.internal:5432\n  LocalForward /tmp/s.sock localhost:1\n  RemoteForward 9000 localhost:9000\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "t",
+          "host": "t",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": [
+            "8080:localhost:80",
+            "5433:db.internal:5432"
+          ]
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "Include, także warunkowy",
+    "files": {
+      "/home/u/.ssh/config": "Include conf.d/*\nHost praca\n  Include praca.conf\nHost *\n  User ostatni\n",
+      "/home/u/.ssh/conf.d/10-a": "Host a\n  HostName a.example.com\n",
+      "/home/u/.ssh/conf.d/20-b": "Host b\n  User b\n",
+      "/home/u/.ssh/praca.conf": "HostName praca.example.com\nHost niewidoczny\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "a",
+          "host": "a.example.com",
+          "port": 22,
+          "user": "ostatni",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "b",
+          "host": "b",
+          "port": 22,
+          "user": "b",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "praca",
+          "host": "praca.example.com",
+          "port": 22,
+          "user": "ostatni",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "Git to nie serwer",
+    "files": {
+      "/home/u/.ssh/config": "Host github.com\n  User git\nHost serwer\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "serwer",
+          "host": "serwer",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 1,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "już na liście",
+    "files": {
+      "/home/u/.ssh/config": "Host stary\n  HostName 10.0.0.1\n  User root\nHost nowy\n  HostName 10.0.0.2\n  ProxyJump stary\n"
+    },
+    "keys": [],
+    "existing": [
+      {
+        "Id": "e1",
+        "Name": "Mój serwer",
+        "Host": "10.0.0.1",
+        "Port": 22,
+        "Username": "root",
+        "Protocol": "Ssh"
+      },
+      {
+        "Id": "e2",
+        "Name": "rdp",
+        "Host": "10.0.0.2",
+        "Port": 22,
+        "Username": "",
+        "Protocol": "Rdp"
+      }
+    ],
+    "expect": {
+      "servers": [
+        {
+          "name": "nowy",
+          "host": "10.0.0.2",
+          "port": 22,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "Mój serwer",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 1,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "Match",
+    "files": {
+      "/home/u/.ssh/config": "Match host baza\n  User z-match\nMatch exec \"true\"\n  User nigdy\nMatch all\n  Port 2020\nHost baza inny\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "baza",
+          "host": "baza",
+          "port": 2020,
+          "user": "z-match",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        },
+        {
+          "name": "inny",
+          "host": "inny",
+          "port": 2020,
+          "user": "",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  },
+  {
+    "name": "Windows: CRLF, wielkość liter i cudzysłowy",
+    "files": {
+      "/home/u/.ssh/config": "HOST Serwer\r\n\thostname \"srv.example.com\"   # opis\r\n\tUSER = \"DOMENA\\jan\"\r\n"
+    },
+    "keys": [],
+    "existing": [],
+    "expect": {
+      "servers": [
+        {
+          "name": "Serwer",
+          "host": "srv.example.com",
+          "port": 22,
+          "user": "DOMENA\\jan",
+          "key": "",
+          "agent": false,
+          "via": "",
+          "tunnels": []
+        }
+      ],
+      "alreadyOnList": 0,
+      "git": 0,
+      "proxyCommands": []
+    }
+  }
+]

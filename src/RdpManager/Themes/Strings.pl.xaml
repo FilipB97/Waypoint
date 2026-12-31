@@ -716,7 +716,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.import.rdm">Devolutions RDM (.rdm/.xml)…</sys:String>
     <sys:String x:Key="S.import.filezilla">FileZilla (sitemanager.xml)…</sys:String>
     <sys:String x:Key="S.import.hdr.remote">Menedżery zdalnego pulpitu</sys:String>
-    <sys:String x:Key="S.import.hdr.files">Pliki / FTP</sys:String>
+    <sys:String x:Key="S.import.hdr.files">SSH i pliki</sys:String>
     <sys:String x:Key="S.import.hdr.rest">REST</sys:String>
     <sys:String x:Key="S.import.postman">Kolekcja Postman (.json)…</sys:String>
 
@@ -735,6 +735,13 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.import.desc.rdm">Eksport połączeń z RDM</sys:String>
     <sys:String x:Key="S.import.name.filezilla">FileZilla</sys:String>
     <sys:String x:Key="S.import.desc.filezilla">Zapisane sesje SFTP / FTP</sys:String>
+    <sys:String x:Key="S.import.name.sshconfig">Konfiguracja SSH</sys:String>
+    <sys:String x:Key="S.import.desc.sshconfig">~/.ssh/config — hosty, klucze, serwery pośrednie</sys:String>
+    <sys:String x:Key="S.sshcfg.title">Import z konfiguracji SSH</sys:String>
+    <sys:String x:Key="S.sshcfg.none">W tym pliku nie ma serwerów do dodania.</sys:String>
+    <sys:String x:Key="S.sshcfg.already">Już na liście: {0}</sys:String>
+    <sys:String x:Key="S.sshcfg.git">Pominięto wpisy Gita: {0}</sys:String>
+    <sys:String x:Key="S.sshcfg.proxy">Bez serwera pośredniego, bo używają własnego ProxyCommand: {0}. Ustaw go w edycji serwera, jeśli jest potrzebny.</sys:String>
     <sys:String x:Key="S.import.name.postman">Postman</sys:String>
     <sys:String x:Key="S.import.desc.postman">Kolekcje i środowiska (+ skrypty)</sys:String>
     <sys:String x:Key="S.dlg.importmrng.title">Importuj z mRemoteNG</sys:String>

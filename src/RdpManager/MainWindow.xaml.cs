@@ -3033,6 +3033,7 @@ namespace RdpManager
             switch (w.Selected)
             {
                 case "mstsc": ImportMstsc_Click(this, null); break;
+                case "sshconfig": ImportSshConfig(); break;
                 case "rdp": ImportRdp_Click(this, null); break;
                 case "mrng": ImportMrng_Click(this, null); break;
                 case "rdcman": ImportRdg_Click(this, null); break;
@@ -3208,6 +3209,58 @@ namespace RdpManager
                 + "\n\n" + (withPass > 0 ? string.Format(L("S.msg.import.withpass"), withPass) : L("S.msg.import.nopass")),
                 title, MessageBoxButton.OK,
                 added > 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+
+        private sealed class DiskFiles : Core.SshConfig.IFiles
+        {
+            public string Home { get; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace('\\', '/');
+            public bool Exists(string path) => System.IO.File.Exists(path);
+            public string Read(string path)
+            {
+                try { return System.IO.File.ReadAllText(path); }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+            }
+            public IEnumerable<string> Glob(string pattern)
+            {
+                try
+                {
+                    string dir = System.IO.Path.GetDirectoryName(pattern);
+                    return System.IO.Directory.Exists(dir) ? System.IO.Directory.GetFiles(dir, System.IO.Path.GetFileName(pattern)).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+                }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException) { return new List<string>(); }
+            }
+        }
+
+        // Plik jest zwykle w stałym miejscu, więc pytamy o niego dopiero, gdy go tam nie ma.
+        private void ImportSshConfig()
+        {
+            var files = new DiskFiles();
+            string path = files.Home + "/.ssh/config";
+            if (!files.Exists(path))
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("S.sshcfg.title") };
+                if (dlg.ShowDialog(this) != true) return;
+                path = dlg.FileName;
+            }
+            var r = Core.SshConfig.Import(files, path, _vm.Servers, defaultKeys: true);
+            foreach (var s in r?.Servers ?? new List<ServerInfo>())
+            {
+                s.PrivateKeyPath = s.PrivateKeyPath.Replace('/', '\\');
+                s.Initials = RdpUtils.MakeInitials(s.Name);
+                _vm.Add(s);
+            }
+            bool any = r?.Servers.Count > 0;
+            if (any)
+            {
+                PersistServers();
+                RenderTree(SearchBox.Text);
+                CheckReachabilityAsync();
+            }
+            var lines = new List<string> { any ? string.Format(L("S.st.imported"), r.Servers.Count) : L("S.sshcfg.none") };
+            if (r?.AlreadyOnList > 0) lines.Add(string.Format(L("S.sshcfg.already"), r.AlreadyOnList));
+            if (r?.Git > 0) lines.Add(string.Format(L("S.sshcfg.git"), r.Git));
+            if (r?.ProxyCommands.Count > 0) lines.Add(string.Format(L("S.sshcfg.proxy"), string.Join(", ", r.ProxyCommands)));
+            AppMessage.Show(string.Join("\n", lines), L("S.sshcfg.title"), MessageBoxButton.OK, any ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
         private void ImportRdp_Click(object sender, RoutedEventArgs e)

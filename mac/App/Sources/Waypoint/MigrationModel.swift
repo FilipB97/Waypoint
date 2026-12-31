@@ -41,6 +41,33 @@ extension AppModel {
         return (m.added, m.skipped, saved)
     }
 
+    /// `~/.ssh/config`. Plik jest zwykle w stałym miejscu, więc pytamy o niego dopiero, gdy go tam nie ma.
+    func importSshConfig() {
+        let files = SshConfig.Files.disk()
+        var path = files.home + "/.ssh/config"
+        if !files.exists(path) {
+            let panel = NSOpenPanel()
+            panel.title = L("sshcfg.title")
+            panel.showsHiddenFiles = true
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            path = url.path
+        }
+        // Domyślne klucze (~/.ssh/id_…) i agenta sprawdza sam ssh, więc nie wpisujemy ich do serwera.
+        let r = SshConfig.load(files, path: path, existing: servers, defaultKeys: false)
+        let new = r?.servers ?? []
+        if !new.isEmpty {
+            servers += new.map(ServerValidation.normalized)
+            persist()
+        }
+        var lines = [new.isEmpty ? L("sshcfg.none") : String(format: L("migr.done"), new.count)]
+        if let r {
+            if r.alreadyOnList > 0 { lines.append(String(format: L("sshcfg.already"), r.alreadyOnList)) }
+            if r.git > 0 { lines.append(String(format: L("sshcfg.git"), r.git)) }
+            if !r.proxyCommands.isEmpty { lines.append(String(format: L("sshcfg.proxy"), r.proxyCommands.joined(separator: ", "))) }
+        }
+        alert = AppAlert(title: L("sshcfg.title"), message: lines.joined(separator: "\n"))
+    }
+
     func exportProfile() {
         let panel = NSSavePanel()
         panel.title = L("export.title")

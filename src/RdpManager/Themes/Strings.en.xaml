@@ -716,7 +716,7 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.import.rdm">Devolutions RDM (.rdm/.xml)…</sys:String>
     <sys:String x:Key="S.import.filezilla">FileZilla (sitemanager.xml)…</sys:String>
     <sys:String x:Key="S.import.hdr.remote">Remote desktop managers</sys:String>
-    <sys:String x:Key="S.import.hdr.files">Files / FTP</sys:String>
+    <sys:String x:Key="S.import.hdr.files">SSH and files</sys:String>
     <sys:String x:Key="S.import.hdr.rest">REST</sys:String>
     <sys:String x:Key="S.import.postman">Postman collection (.json)…</sys:String>
 
@@ -735,6 +735,13 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.import.desc.rdm">Exported RDM connections</sys:String>
     <sys:String x:Key="S.import.name.filezilla">FileZilla</sys:String>
     <sys:String x:Key="S.import.desc.filezilla">Saved SFTP / FTP sessions</sys:String>
+    <sys:String x:Key="S.import.name.sshconfig">SSH config</sys:String>
+    <sys:String x:Key="S.import.desc.sshconfig">~/.ssh/config — hosts, keys, jump servers</sys:String>
+    <sys:String x:Key="S.sshcfg.title">Import from SSH config</sys:String>
+    <sys:String x:Key="S.sshcfg.none">There are no servers to add in this file.</sys:String>
+    <sys:String x:Key="S.sshcfg.already">Already on the list: {0}</sys:String>
+    <sys:String x:Key="S.sshcfg.git">Git entries skipped: {0}</sys:String>
+    <sys:String x:Key="S.sshcfg.proxy">Without a jump server, because they use their own ProxyCommand: {0}. Set one in the server settings if needed.</sys:String>
     <sys:String x:Key="S.import.name.postman">Postman</sys:String>
     <sys:String x:Key="S.import.desc.postman">Collections and environments (+ scripts)</sys:String>
     <sys:String x:Key="S.dlg.importmrng.title">Import from mRemoteNG</sys:String>
