@@ -4,14 +4,17 @@ import Testing
 
 @Suite struct PasswordRefTests {
     @Test(arguments: [("op://Praca/Serwer/password", PasswordManagerKind.onePassword, "op://Praca/Serwer/password"),
-                      (" bitwarden://Serwer web ", .bitwarden, "Serwer web"), ("keepassxc://Serwery/web 01", .keePassXC, "Serwery/web 01")])
+                      (" bitwarden://Serwer web ", .bitwarden, "Serwer web"), ("keepassxc://Serwery/web 01", .keePassXC, "Serwery/web 01"),
+                      ("pass://Praca/Serwer web/password", .protonPass, "pass://Praca/Serwer web/password"),
+                      ("pass://Praca/Serwer web/", .protonPass, "pass://Praca/Serwer web/password"),   // samo „pass://sejf/wpis" oddaje cały wpis
+                      ("pass://Praca/Serwer/Baza.hasło", .protonPass, "pass://Praca/Serwer/Baza.hasło")])
     func wskazanie(text: String, kind: PasswordManagerKind, entry: String) throws {
         let r = try #require(PasswordRef(text))
         #expect(r.kind == kind && r.entry == entry)
         #expect(PasswordRef(r.text) == r)
     }
 
-    @Test(arguments: ["", "moje hasło", "op://Praca", "bitwarden://", "bitwarden://--session=x", "keepassxc://-a", "keepassxc://a\nb"])
+    @Test(arguments: ["", "moje hasło", "op://Praca", "pass://Praca", "bitwarden://", "bitwarden://--session=x", "keepassxc://-a", "keepassxc://a\nb"])
     func niepoprawneWskazanie(text: String) { #expect(PasswordRef(text) == nil) }
 
     @Test func zProfiluPrzyLaczeniu() {
@@ -53,6 +56,30 @@ import Testing
         #expect(f.problem("op://v/i/p") == .notSignedIn)
         f.answer = { _, _, _ in (1, "", "[ERROR] 2026/12/31 18:19:16 could not read secret\n") }
         #expect(throws: PasswordManagers.Failure(problem: .failed, kind: .onePassword, detail: "could not read secret")) { try f.read("op://v/i/p") }
+    }
+
+    @Test func protonPass() throws {
+        #expect(PasswordRef(PasswordRef(kind: .protonPass, entry: "Praca/Serwer").text)?.text == "pass://Praca/Serwer/password")
+        let f = Fake { _, _, _ in (0, "tajne \n", "") }
+        #expect(try f.read("pass://Praca/Serwer web") == "tajne ")
+        #expect(f.calls == ["item view --output human -- pass://Praca/Serwer web/password"])
+        for (error, problem) in [
+            ("ERROR main.rs:378: no session\nError: This operation requires an authenticated client\n", PasswordManagers.Problem.notSignedIn),
+            ("Session is locked. Please unlock your session and try again.\nError: Error retrieving item\n\nCaused by:\n    1: Could not perform operation. Reason: SessionLocked\n", .locked),
+            ("Error: Error retrieving item\n\nCaused by:\n    0: Error finding vault by name\n    1: Could not find vault Praca\n", .notFound),
+            ("Error: Field does not exist: password\n", .notFound),
+        ] {
+            f.answer = { _, _, _ in (1, "", error) }
+            #expect(f.problem("pass://Praca/Serwer") == problem)
+        }
+        f.answer = { _, _, _ in (1, "", "Error: x\n\nCaused by:\n    1: Invalid status code: 503\n") }
+        #expect(throws: PasswordManagers.Failure(problem: .failed, kind: .protonPass, detail: "Invalid status code: 503")) { try f.read("pass://a/b") }
+    }
+
+    /// Prawdziwy pass-cli bez zalogowanego konta: WAYPOINT_PROTONPASS = ścieżka programu.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["WAYPOINT_PROTONPASS"] != nil)) func prawdziwyProtonPassBezKonta() {
+        let m = PasswordManagers(find: { _ in ProcessInfo.processInfo.environment["WAYPOINT_PROTONPASS"] })
+        #expect(throws: PasswordManagers.Failure(problem: .notSignedIn, kind: .protonPass)) { try m.read(PasswordRef("pass://Praca/Serwer")!, database: "") { _, _ in nil } }
     }
 
     private func bitwardenVault() -> Fake {

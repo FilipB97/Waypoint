@@ -27,8 +27,8 @@ priorities. Last updated for **v3.8.0**.
   terminal sessions saved to files.
 - ✅ **Shared server list** — Windows and macOS through a synced folder, without passwords
   ([specs/sync.md](specs/sync.md)).
-- ✅ **Password managers** — passwords read from 1Password, Bitwarden or KeePassXC when connecting; the server
-  only stores a reference to the entry.
+- ✅ **Password managers** — passwords read from 1Password, Bitwarden, KeePassXC or Proton Pass when connecting; the
+  server only stores a reference to the entry.
 - ✅ **Tailscale** — tailnet computers on the Dashboard, hints in the connection check.
 - ✅ **Migration** — imports from `~/.ssh/config`, mstsc history, `.rdp`, **mRemoteNG**, **RDCMan**,
   **Remote Desktop Manager**, **FileZilla**; profile export/import.

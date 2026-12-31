@@ -10,36 +10,41 @@ using System.Threading.Tasks;
 
 namespace RdpManager.Core
 {
-    public enum PasswordManagerKind { OnePassword, Bitwarden, KeePassXc }
+    public enum PasswordManagerKind { OnePassword, Bitwarden, KeePassXc, ProtonPass }
 
     /// <summary>
     /// Wskazanie hasła w menedżerze haseł, zapisywane przy serwerze zamiast hasła: „op://Praca/Serwer/password", „bitwarden://nazwa",
-    /// „keepassxc://Grupa/Wpis". Samo nie jest sekretem, więc może iść do wspólnej listy.
+    /// „keepassxc://Grupa/Wpis", „pass://Sejf/Wpis/password" (Proton Pass). Samo nie jest sekretem, więc może iść do wspólnej listy.
     /// </summary>
     public sealed record PasswordRef(PasswordManagerKind Kind, string Entry)
     {
-        private const string Bitwarden = "bitwarden://", KeePassXc = "keepassxc://";
+        private const string Bitwarden = "bitwarden://", KeePassXc = "keepassxc://", ProtonPass = "pass://";
 
-        /// <summary>Entry dla 1Password to całe „op://…", bo tak kopiuje je sam 1Password.</summary>
+        /// <summary>Entry dla 1Password i Proton Pass to całe „op://…" i „pass://…", bo to ich własny zapis.</summary>
         public static PasswordRef Parse(string text)
         {
             string t = (text ?? "").Trim();
             var r = t.StartsWith("op://", StringComparison.OrdinalIgnoreCase) ? new PasswordRef(PasswordManagerKind.OnePassword, t)
                 : t.StartsWith(Bitwarden, StringComparison.OrdinalIgnoreCase) ? new PasswordRef(PasswordManagerKind.Bitwarden, t.Substring(Bitwarden.Length).Trim())
-                : t.StartsWith(KeePassXc, StringComparison.OrdinalIgnoreCase) ? new PasswordRef(PasswordManagerKind.KeePassXc, t.Substring(KeePassXc.Length).Trim()) : null;
+                : t.StartsWith(KeePassXc, StringComparison.OrdinalIgnoreCase) ? new PasswordRef(PasswordManagerKind.KeePassXc, t.Substring(KeePassXc.Length).Trim())
+                : t.StartsWith(ProtonPass, StringComparison.OrdinalIgnoreCase) ? new PasswordRef(PasswordManagerKind.ProtonPass, WithField(t.TrimEnd('/'))) : null;
             return r != null && r.IsValid ? r : null;
         }
 
+        // „pass://Sejf/Wpis" bez pola oddałoby cały wpis, a nam chodzi o hasło.
+        private static string WithField(string t) => Regex.IsMatch(t, "^pass://[^/]+/[^/]+$", RegexOptions.IgnoreCase) ? t + "/password" : t;
+
         /// <summary>Wpis trafia do argumentów programu, więc nie może wyglądać jak jego opcja.</summary>
         public bool IsValid => Entry.Length > 0 && !Entry.Any(char.IsControl)
-            && (Kind == PasswordManagerKind.OnePassword ? Regex.IsMatch(Entry, @"^op://[^/]+/[^/]+/.+$", RegexOptions.IgnoreCase) : Entry[0] != '-');
+            && (Kind is PasswordManagerKind.OnePassword or PasswordManagerKind.ProtonPass ? Regex.IsMatch(Entry, "^(op|pass)://[^/]+/[^/]+/.+$", RegexOptions.IgnoreCase) : Entry[0] != '-');
 
-        public override string ToString() => Kind switch { PasswordManagerKind.Bitwarden => Bitwarden + Entry, PasswordManagerKind.KeePassXc => KeePassXc + Entry, _ => Entry };
+        public override string ToString() => Kind switch { PasswordManagerKind.Bitwarden => Bitwarden + Entry, PasswordManagerKind.KeePassXc => KeePassXc + Entry,
+            PasswordManagerKind.ProtonPass when !Entry.StartsWith(ProtonPass, StringComparison.OrdinalIgnoreCase) => ProtonPass + Entry, _ => Entry };
 
-        public static string DisplayName(PasswordManagerKind kind) => kind switch { PasswordManagerKind.Bitwarden => "Bitwarden", PasswordManagerKind.KeePassXc => "KeePassXC", _ => "1Password" };
+        public static string DisplayName(PasswordManagerKind kind) => kind switch { PasswordManagerKind.Bitwarden => "Bitwarden", PasswordManagerKind.KeePassXc => "KeePassXC", PasswordManagerKind.ProtonPass => "Proton Pass", _ => "1Password" };
     }
 
-    public enum PasswordProblem { NotInstalled, NotSignedIn, Cancelled, NotFound, Ambiguous, NoDatabase, Failed }
+    public enum PasswordProblem { NotInstalled, NotSignedIn, Cancelled, NotFound, Ambiguous, NoDatabase, Locked, Failed }
 
     public sealed class PasswordManagerException : Exception
     {
@@ -51,7 +56,7 @@ namespace RdpManager.Core
     }
 
     /// <summary>
-    /// Czyta jedno hasło programem menedżera haseł (op, bw, keepassxc-cli). Hasło główne idzie wejściem albo zmienną procesu, nigdy
+    /// Czyta jedno hasło programem menedżera haseł (op, bw, keepassxc-cli, pass-cli). Hasło główne idzie wejściem albo zmienną procesu, nigdy
     /// argumentem (te widać w menedżerze zadań), i zostaje w pamięci do zamknięcia aplikacji. Odpowiednik na Macu: PasswordRef.swift.
     /// </summary>
     public sealed class PasswordManagers
@@ -81,6 +86,7 @@ namespace RdpManager.Core
                 string password = r.Kind switch
                 {
                     PasswordManagerKind.OnePassword => await OnePasswordAsync(tool, r, cancel),
+                    PasswordManagerKind.ProtonPass => await ProtonPassAsync(tool, r, cancel),
                     PasswordManagerKind.Bitwarden => await BitwardenAsync(tool, r, ask, cancel),
                     _ => await KeePassAsync(tool, r, ask, cancel)
                 };
@@ -99,6 +105,22 @@ namespace RdpManager.Core
                 throw new PasswordManagerException(PasswordProblem.NotSignedIn, r.Kind);
             // „[ERROR] 2026/12/31 18:19:16 could not read secret…"
             throw new PasswordManagerException(PasswordProblem.Failed, r.Kind, Regex.Replace(LastLine(o.Error), @"^\[ERROR\]\s+\S+\s+\S+\s+", ""));
+        }
+
+        // ---------- Proton Pass ----------
+
+        // Komunikaty według kodu programu (protonpass/pass-cli 2.8). Sesję trzyma sam program, po jednorazowym „pass-cli login".
+        private async Task<string> ProtonPassAsync(string tool, PasswordRef r, CancellationToken cancel)
+        {
+            var o = await Run(r.Kind, tool, new[] { "item", "view", "--output", "human", "--", r.Entry }, Quick, cancel);
+            if (o.ExitCode == 0) return TrimEnd(o.Text);
+            bool Says(params string[] texts) => texts.Any(t => o.Error.Contains(t, StringComparison.OrdinalIgnoreCase));
+            if (Says("requires an authenticated client")) throw new PasswordManagerException(PasswordProblem.NotSignedIn, r.Kind);
+            // Kod blokady program czyta tylko z terminala, więc nie da się go podać stąd.
+            if (Says("Session is locked", "SessionLocked")) throw new PasswordManagerException(PasswordProblem.Locked, r.Kind);
+            if (Says("Could not find vault", "Could not find item", "Item not found", "Field does not exist")) throw new PasswordManagerException(PasswordProblem.NotFound, r.Kind);
+            // Ostatni wiersz to najgłębsza przyczyna: „    1: Could not perform operation…"
+            throw new PasswordManagerException(PasswordProblem.Failed, r.Kind, Regex.Replace(LastLine(o.Error), @"^(\d+:|Error:)\s*", ""));
         }
 
         // ---------- Bitwarden ----------

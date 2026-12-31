@@ -20,7 +20,7 @@ namespace RdpManager.Models
         public string Domain { get; set; } = "";
         public string Username { get; set; } = "";
 
-        /// <summary>Skąd brać hasło zamiast z Menedżera poświadczeń: „op://…", „bitwarden://…", „keepassxc://…" (<see cref="Core.PasswordRef"/>). Puste = z Waypointa.</summary>
+        /// <summary>Skąd brać hasło zamiast z Menedżera poświadczeń: „op://…", „bitwarden://…", „keepassxc://…", „pass://…" (<see cref="Core.PasswordRef"/>). Puste = z Waypointa.</summary>
         public string PasswordRef { get; set; } = "";
 
         /// <summary>Klucz w Credential Manager (hasło NIE jest w tym modelu ani w JSON).</summary>

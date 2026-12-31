@@ -372,12 +372,13 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.pm.hint.OnePassword">W 1Password otwórz menu przy polu hasła i wybierz „Copy Secret Reference”. Potrzebny jest program 1Password CLI i włączona w 1Password opcja „Integrate with 1Password CLI”.</sys:String>
     <sys:String x:Key="S.pm.hint.Bitwarden">Potrzebny jest program Bitwarden CLI (bw.exe), zalogowany raz poleceniem „bw login”. O hasło główne Waypoint zapyta raz po uruchomieniu.</sys:String>
     <sys:String x:Key="S.pm.hint.KeePassXc">Ścieżka wpisu w bazie. O hasło do bazy Waypoint zapyta raz po uruchomieniu.</sys:String>
+    <sys:String x:Key="S.pm.hint.ProtonPass">Nazwa sejfu i wpisu, np. pass://Praca/Serwer/password. Potrzebny jest program Proton Pass CLI (w planach płatnych Protona), zalogowany raz poleceniem „pass-cli login”.</sys:String>
     <sys:String x:Key="S.pm.db">Baza: {0}</sys:String>
     <sys:String x:Key="S.pm.db.none">Nie wybrano bazy KeePassXC</sys:String>
     <sys:String x:Key="S.pm.db.pick">Baza KeePassXC</sys:String>
     <sys:String x:Key="S.pm.test">Sprawdź</sys:String>
     <sys:String x:Key="S.pm.test.ok">Działa: hasło zostało odczytane.</sys:String>
-    <sys:String x:Key="S.pm.badref">Podaj wpis z menedżera haseł. Dla 1Password wygląda tak: op://Sejf/Wpis/password.</sys:String>
+    <sys:String x:Key="S.pm.badref">Podaj wpis z menedżera haseł. Dla 1Password wygląda tak: op://Sejf/Wpis/password, dla Proton Pass: pass://Sejf/Wpis/password.</sys:String>
     <sys:String x:Key="S.pm.waiting">Czekam na hasło z {0}…</sys:String>
     <sys:String x:Key="S.pm.master">Hasło główne do {0}. Zostanie w pamięci do zamknięcia Waypointa.</sys:String>
     <sys:String x:Key="S.pm.master.wrong">To hasło nie pasuje. Hasło główne do {0}:</sys:String>
@@ -387,6 +388,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.pm.err.NotFound">W {0} nie ma takiego wpisu albo nie ma on hasła. Popraw go w edycji serwera.</sys:String>
     <sys:String x:Key="S.pm.err.Ambiguous">W {0} pasuje więcej niż jeden wpis. Zamiast nazwy podaj jego ID.</sys:String>
     <sys:String x:Key="S.pm.err.NoDatabase">Wybierz bazę {0} w edycji serwera. Na tym komputerze jej nie wskazano albo pliku już nie ma.</sys:String>
+    <sys:String x:Key="S.pm.err.Locked">{0} jest zablokowany. Odblokuj go w terminalu poleceniem „{2} session unlock” i spróbuj ponownie.</sys:String>
     <sys:String x:Key="S.pm.err.Failed">{0} nie oddał hasła: {1}</sys:String>
     <sys:String x:Key="S.se.redir">Przekierowania</sys:String>
     <sys:String x:Key="S.se.clipboard">Schowek</sys:String>

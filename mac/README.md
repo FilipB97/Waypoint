@@ -99,7 +99,7 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 | Dziennik połączeń (`connections.log`, ten sam format) | ✅ | ✅ |
 | Profile poświadczeń (ten sam `credprofiles.json`, hasło w Pęku kluczy) | ✅ | ✅ (Narzędzia → Profile poświadczeń, edytor serwera) |
 | Hasło serwera w edytorze | ✅ | ✅ (Pęk kluczy) |
-| Hasło z 1Password, Bitwardena, KeePassXC | ✅ | ✅ (edytor serwera, profil) |
+| Hasło z 1Password, Bitwardena, KeePassXC, Proton Pass | ✅ | ✅ (edytor serwera, profil) |
 | RDP w karcie | mstscax | FreeRDP (albo Microsoft Windows App — wybór w edycji serwera) |
 | „Połącz jako…" | ✅ | ✅ |
 | Generator haseł / tokenów / GUID | ✅ | ✅ (⌥⌘G) |
@@ -134,7 +134,7 @@ nieznanego klucza hosta i pytania 2FA. Monit wypisany przez serwer po zalogowani
 nigdy nie trafia do askpass, więc zapisanego hasła nie da się wyłudzić.
 
 Zamiast hasła serwer albo profil może mieć wskazanie wpisu w menedżerze haseł (`PasswordRef`, np.
-`op://Praca/Serwer/password`). Waypoint czyta je wtedy programem `op`, `bw` albo `keepassxc-cli`
+`op://Praca/Serwer/password`). Waypoint czyta je wtedy programem `op`, `bw`, `keepassxc-cli` albo `pass-cli`
 (`PasswordRef.swift`). Hasło główne idzie na wejście albo do zmiennej procesu, nigdy do linii poleceń.
 
 Skróty: Enter / dwuklik na serwerze — połącz, ⌘W — zamknij kartę, ⌘1…⌘9 — karta, ⌘⇧[ / ⌘⇧] —

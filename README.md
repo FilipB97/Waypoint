@@ -81,7 +81,7 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
 - **Shared credential profiles** — one login reused across many servers.
 - Built-in **password / token / key generator**; credential prompt at connect time and "connect as"
   for retrying with other credentials.
-- **Password managers** — keep the password in **1Password**, **Bitwarden** or **KeePassXC** and only store a
+- **Password managers** — keep the password in **1Password**, **Bitwarden**, **KeePassXC** or **Proton Pass** and only store a
   reference to the entry with the server or profile. Waypoint reads it through the manager's own command-line
   tool when you connect. References are not secret, so they work with the shared server list.
 - **One-click migration** — import from **mstsc history**, **`.rdp` files**, **mRemoteNG**
@@ -176,7 +176,7 @@ UI and RDP-control behavior require a real Windows desktop session and are verif
 - **Server list** (`%APPDATA%\RdpManager\servers.json`) and **settings**
   (`%APPDATA%\RdpManager\settings.json`) contain only non-secret metadata (host, port,
   username, redirection flags). The password field is `[JsonIgnore]`.
-- **Password-manager entries** are read with `op`, `bw` or `keepassxc-cli`. The master password goes to them through
+- **Password-manager entries** are read with `op`, `bw`, `keepassxc-cli` or `pass-cli`. The master password goes to them through
   standard input or the process environment, never on the command line, and stays in memory until the app closes.
 - In-memory session passwords are cleared on disconnect when they are not saved.
 - **Server identity verification** is configurable per server and defaults to *warn on failure*
