@@ -124,6 +124,18 @@ namespace RdpManager.Tests
             => Assert.Equal(newer, Assert.Throws<SyncFormatException>(() => SyncDocument.Parse(json)).Newer);
 
         [Fact]
+        public void OdciskListyPomijaStanAWidziBrakiIZmiany()
+        {
+            static JsonObject S(string id, string name, int status = 0) => new JsonObject { ["Id"] = id, ["Name"] = name, ["Status"] = status, ["Pinned"] = false };
+            var none = Array.Empty<JsonObject>();
+            string all = ListSync.Fingerprint(new[] { S("a", "A"), S("b", "B") }, none);
+            Assert.Equal(all, ListSync.Fingerprint(new[] { S("a", "A", 2), S("b", "B") }, none));
+            Assert.NotEqual(all, ListSync.Fingerprint(new[] { S("a", "A") }, none));
+            Assert.NotEqual(all, ListSync.Fingerprint(new[] { S("a", "A"), S("b", "B2") }, none));
+            Assert.NotEqual(all, ListSync.Fingerprint(new[] { S("a", "A"), S("b", "B") }, new[] { S("p", "P") }));
+        }
+
+        [Fact]
         public void HaslaIPolaLokalneNieTrafiajaDoPliku()
         {
             var server = (JsonObject)JsonSerializer.SerializeToNode(new Models.ServerInfo { Name = "n", Host = "h", PrivateKeyPath = "C:\\klucz", SavePassword = true });

@@ -20,6 +20,7 @@ namespace RdpManager.Services
     {
         public const string FileName = "waypoint-sync.json";
         private const string StateName = "sync-state.json";
+        private const string LocalName = "sync-local.txt";   // odcisk listy zapisanej przez aplikację
         private const long MaxBytes = 32 * 1024 * 1024;
 
         private readonly MainWindow _owner;
@@ -47,6 +48,8 @@ namespace RdpManager.Services
         public async void Start()
         {
             if (!Enabled) return;
+            // Listę zmieniło coś poza Waypointem: łączymy jak przy pierwszym dołączeniu, żeby nie rozesłać usunięć.
+            if (!SameAsSaved()) File.Delete(StatePath);
             _poll.Start();
             await RunAsync();
         }
@@ -57,8 +60,26 @@ namespace RdpManager.Services
         public void Request()
         {
             if (!Enabled) return;
+            RememberList();
             _soon.Stop();
             _soon.Start();
+        }
+
+        private static string LocalPath => Path.Combine(SettingsStore.Dir, LocalName);
+
+        private string Fingerprint() => ListSync.Fingerprint(_owner._vm.Servers.Select(ToJson), _owner._credProfiles.Select(ToJson));
+
+        /// <summary>Zapamiętuje, jak wygląda lista zapisana przez aplikację. Wołać po każdym jej zapisie.</summary>
+        public void RememberList()
+        {
+            try { AtomicFile.WriteAllText(LocalPath, Fingerprint()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* najwyżej następny start połączy listy */ }
+        }
+
+        private bool SameAsSaved()
+        {
+            try { return File.Exists(LocalPath) && File.ReadAllText(LocalPath) == Fingerprint(); }
+            catch (IOException) { return false; }
         }
 
         /// <summary>Włącza wspólną listę w folderze. Zwraca liczbę serwerów, które doszły, albo null, gdy się nie udało (powód w <see cref="Status"/>).</summary>
@@ -103,11 +124,17 @@ namespace RdpManager.Services
                 var disk = await Task.Run(() => Read(folder));
                 if (folder != Folder) return null;   // w międzyczasie wyłączono albo zmieniono folder
                 if (ComponentDispatcher.IsThreadModal) { _soon.Start(); return null; }
-                if (disk.Error != null && disk.State == null) { Report(disk.Error, true); return null; }
+                if (disk.Error != null && disk.State == null)
+                {
+                    if (!disk.Retry) _seen = await Task.Run(() => Look(folder));
+                    Report(disk.Error, true);
+                    return null;
+                }
 
                 var r = ListSync.Merge(_owner._vm.Servers.Select(ToJson).ToList(), _owner._credProfiles.Select(ToJson).ToList(),
                     disk.State, disk.Remote, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 if (r.LocalChanged) _owner.ApplySync(r);
+                RememberList();
 
                 string text = r.Document.Serialize();
                 string error = await Task.Run(() => Write(folder, disk, text));
@@ -146,6 +173,8 @@ namespace RdpManager.Services
             public List<string> Copies = new List<string>();
             /// <summary>Folderu ani pliku nie wolno teraz ruszać; zmiany zbieramy tylko w stanie lokalnym.</summary>
             public string Error;
+            /// <summary>Błąd chwilowy (plik zajęty): próbujemy ponownie, nie czekając na zmianę w folderze.</summary>
+            public bool Retry;
         }
 
         private Disk Read(string folder)
@@ -175,7 +204,7 @@ namespace RdpManager.Services
                 }
             }
             catch (SyncFormatException ex) { d.Error = L(ex.Newer ? "S.sync.newer" : "S.sync.bad"); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { d.Error = string.Format(L("S.sync.err"), ex.Message); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { d.Error = string.Format(L("S.sync.err"), ex.Message); d.Retry = true; }
             if (d.Error != null) d.Remote.Clear();
             return d;
         }
@@ -190,8 +219,12 @@ namespace RdpManager.Services
 
         private string Write(string folder, Disk disk, string text)
         {
-            AtomicFile.WriteAllText(StatePath, text);
-            if (disk.Error != null) return disk.Error;
+            if (disk.State?.Serialize() != text) AtomicFile.WriteAllText(StatePath, text);
+            if (disk.Error != null)
+            {
+                if (!disk.Retry) _seen = Look(folder);
+                return disk.Error;
+            }
             try
             {
                 if (disk.Remote.Count != 1 || disk.MainText == null || disk.Remote[0].Serialize() != text)

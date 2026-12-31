@@ -399,6 +399,18 @@ if ($Only -eq "lista") {
     Shot "lista-uszkodzony-plik"
     if ((Get-Content $shared -Raw).Trim() -ne "{ uciety") { throw "uszkodzony plik został nadpisany" }
   }
+
+  Scenario "lista" "Wspólna lista: uszkodzona lista na tym komputerze nie kasuje serwerów u innych" {
+    Remove-Item (Join-Path $cloud "*") -Force
+    Start-Waypoint @{ SyncFolder = $cloud }
+    WaitFor { Test-Path $shared } 20 "utworzenie wspólnego pliku"; Start-Sleep 2
+    Stop-Process -Id $script:p.Id -Force; $script:p.WaitForExit()
+    Set-Content (Join-Path $dir "servers.json") "[]" -Encoding utf8
+    $script:p = Start-Process $Exe -PassThru
+    WaitFor { HasText "Pulpit A" } 60 "serwery wracają ze wspólnej listy"
+    Start-Sleep 3
+    if ((Live (Read-Json $shared)) -ne "e2erdp1,e2erdp2,e2essh,e2evnc") { throw "ze wspólnego pliku zniknęły serwery: $(Live (Read-Json $shared))" }
+  }
 }
 
 # ---------- VNC ----------

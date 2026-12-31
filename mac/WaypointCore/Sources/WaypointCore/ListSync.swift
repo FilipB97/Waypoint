@@ -151,6 +151,12 @@ public enum ListSync {
                       added: newServers.filter { !had.contains(id($0)) }.count)
     }
 
+    /// Opis listy, którą aplikacja sama zapisała. Inny przy starcie = plik zmieniło coś z zewnątrz (uszkodzenie, odtworzenie kopii);
+    /// brakujących serwerów nie wolno wtedy uznać za usunięte przez użytkownika.
+    public static func fingerprint(servers: [JSONObject], profiles: [JSONObject]) -> String {
+        [servers, profiles].map { list in list.map { id($0) + "=" + canonical(.object(clean($0))) + "\n" }.joined() + "--\n" }.joined()
+    }
+
     private static func isShared(_ s: JSONObject) -> Bool { !localProtocols.contains(text(s, "Protocol")) }
     private static func id(_ o: JSONObject) -> String { text(o, "Id") }
     private static func text(_ o: JSONObject, _ key: String) -> String {

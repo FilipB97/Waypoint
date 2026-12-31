@@ -1866,6 +1866,7 @@ namespace RdpManager
             string prompt = string.Format(L("S.msg.importprofile.confirm"), data.Servers.Count);
             if (_sessions.Count > 0)
                 prompt += "\n" + string.Format(L("S.msg.importprofile.confirmSessions"), _sessions.Count);
+            if (_sync?.Enabled == true) prompt += "\n" + L("S.sync.importnote");
             if (AppMessage.Show(prompt, L("S.msg.importprofile.title"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;

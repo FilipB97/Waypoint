@@ -196,7 +196,7 @@ namespace RdpManager.Core
             IntPtr text = Marshal.StringToHGlobalAnsi(name);
             try
             {
-                var data = new CopyData { Id = (IntPtr)(long)CopyDataId, Size = name.Length + 1, Data = text };
+                var data = new CopyData { Id = (UIntPtr)CopyDataId, Size = name.Length + 1, Data = text };
                 // Limit czasu, bo Pageant potrafi czekać na potwierdzenie użytkownika, ale zawieszony nie może zatrzymać nas na zawsze.
                 if (SendMessageTimeout(window, WmCopyData, IntPtr.Zero, ref data, 0, 60000, out IntPtr ok) == IntPtr.Zero || ok == IntPtr.Zero)
                     throw new IOException("Pageant nie odpowiedział.");
@@ -213,7 +213,7 @@ namespace RdpManager.Core
         }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct CopyData { public IntPtr Id; public int Size; public IntPtr Data; }
+        private struct CopyData { public UIntPtr Id; public int Size; public IntPtr Data; }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr FindWindow(string cls, string title);

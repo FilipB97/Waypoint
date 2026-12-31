@@ -74,6 +74,26 @@ import Testing
         }
     }
 
+    @Test func uszkodzonaListaNieKasujeSerwerowUInnych() throws {
+        try withRoot { root in
+            let a = Computer(root, "a", [server("x"), server("y")]), b = Computer(root, "b", [])
+            func mark(_ c: Computer) -> String { ListSync.fingerprint(servers: c.servers, profiles: []) }
+            try a.run(now: 100); a.sync.remember(mark(a))
+            try b.run(now: 200)
+            // Start po uszkodzeniu servers.json: lista pusta, a stan mówi, że serwery były.
+            a.servers = []
+            a.sync.forgetStateIfListChanged(mark(a))
+            try a.run(now: 300); a.sync.remember(mark(a))
+            #expect(a.names == ["X", "Y"])
+            #expect(try !b.run(now: 400).localChanged)
+            // Zwykły start: usunięcie przez użytkownika nadal działa.
+            a.servers.removeFirst(); a.sync.remember(mark(a))
+            a.sync.forgetStateIfListChanged(mark(a))
+            try a.run(now: 500)
+            #expect(try b.run(now: 600).removedServers == ["x"])
+        }
+    }
+
     @Test func zmianyZCzasuBezFolderuNieGina() throws {
         try withRoot { root in
             let a = Computer(root, "a", [server("x")]), b = Computer(root, "b", [])

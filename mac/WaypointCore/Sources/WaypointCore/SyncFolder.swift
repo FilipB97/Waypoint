@@ -25,16 +25,26 @@ public struct SyncFolder: Sendable {
 
     public let folder: URL
     public let stateURL: URL
+    private let localURL: URL
 
     public init(folder: URL, dataDirectory: URL) {
         self.folder = folder
         stateURL = dataDirectory.appendingPathComponent("sync-state.json")
+        localURL = dataDirectory.appendingPathComponent("sync-local.txt")
     }
 
     public var fileExists: Bool { FileManager.default.fileExists(atPath: folder.appendingPathComponent(Self.fileName).path) }
 
     /// Zapomina stan: następne scalenie będzie pierwszym dołączeniem.
     public func forgetState() { try? FileManager.default.removeItem(at: stateURL) }
+
+    /// Zapamiętuje, jak wygląda lista zapisana przez aplikację (`ListSync.fingerprint`). Wołać po każdym jej zapisie.
+    public func remember(_ fingerprint: String) { try? Data(fingerprint.utf8).write(to: localURL, options: .atomic) }
+
+    /// Listę zmieniło coś poza Waypointem: następne scalenie ma być jak pierwsze dołączenie, żeby nie rozesłać usunięć.
+    public func forgetStateIfListChanged(_ fingerprint: String) {
+        if (try? Data(contentsOf: localURL)) != Data(fingerprint.utf8) { forgetState() }
+    }
 
     public func read() -> Snapshot {
         var s = Snapshot()
@@ -67,7 +77,7 @@ public struct SyncFolder: Sendable {
         do {
             let data = try doc.serialized()
             try FileManager.default.createDirectory(at: stateURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: stateURL, options: .atomic)
+            if s.state != doc { try data.write(to: stateURL, options: .atomic) }
             if let f = s.failure { throw f }
             if s.main != doc { try data.write(to: folder.appendingPathComponent(Self.fileName), options: .atomic) }
             for copy in s.copies { try FileManager.default.removeItem(at: copy) }   // ich zmiany są już we wspólnym pliku

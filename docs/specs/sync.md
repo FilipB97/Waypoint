@@ -49,6 +49,9 @@ i usuwane po zapisaniu wspólnego pliku.
 - Brak folderu, pliku nie da się odczytać, inny format albo nowsza `version`: nic nie jest zapisywane, Ustawienia pokazują powód.
 - Usunięcie serwera na jednym komputerze usuwa na pozostałych także zapisane do niego hasło. Przed usunięciem lista trafia do
   `servers.before-sync.json`.
+- `sync-local.txt` trzyma odcisk listy zapisanej przez aplikację. Jeśli przy starcie lista jest inna (plik uszkodzony, cofnięty przez
+  antywirus, odtworzony z kopii), scalanie rusza jak pierwsze dołączenie. Bez tego brakujące serwery wyglądałyby na usunięte
+  i zniknęłyby na wszystkich komputerach.
 - Zmiany z zewnątrz czekają, gdy otwarte jest okno dialogowe (np. edycja serwera).
 
 ## Kod

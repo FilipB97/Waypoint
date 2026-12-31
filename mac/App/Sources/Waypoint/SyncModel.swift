@@ -30,6 +30,7 @@ final class SyncModel {
 
     func start() {
         guard enabled, poll == nil else { return }
+        if let mark = fingerprint { files.forgetStateIfListChanged(mark) }
         poll = Task { [weak self] in
             await self?.run()
             while !Task.isCancelled {
@@ -49,6 +50,18 @@ final class SyncModel {
     /// Lista na tym komputerze się zmieniła; kilka zmian pod rząd to jedno scalenie.
     func request() {
         guard enabled else { return }
+        rememberList()
+        schedule()
+    }
+
+    private var fingerprint: String? {
+        guard let s = try? model.servers.map(Self.json), let p = try? model.profiles.map(Self.json) else { return nil }
+        return ListSync.fingerprint(servers: s, profiles: p)
+    }
+
+    private func rememberList() { if let mark = fingerprint { files.remember(mark) } }
+
+    private func schedule() {
         soon?.cancel()
         soon = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
@@ -95,21 +108,26 @@ final class SyncModel {
         guard enabled else { return nil }
         if busy { again = true; return nil }
         // Otwarte okno edycji serwera albo profili zapisze swoją kopię listy; zmiany z zewnątrz czekają, aż się zamknie.
-        if model.editing != nil || model.profileManagerOpen { request(); return nil }
+        if model.editing != nil || model.profileManagerOpen { schedule(); return nil }
         busy = true
         defer {
             busy = false
-            if again { again = false; request() }
+            if again { again = false; schedule() }
         }
         let files = self.files
         let disk = await background { files.read() }
         guard enabled, files.folder == self.files.folder else { return nil }   // w międzyczasie wyłączono albo zmieniono folder
-        if model.editing != nil || model.profileManagerOpen { request(); return nil }
-        if let f = disk.failure, disk.state == nil { report(describe(f), failed: true); return nil }
+        if model.editing != nil || model.profileManagerOpen { schedule(); return nil }
+        if let f = disk.failure, disk.state == nil {
+            if case .io = f { seen = nil } else { seen = await background { files.fingerprint() } }
+            report(describe(f), failed: true)
+            return nil
+        }
         do {
             let r = ListSync.merge(servers: try model.servers.map(Self.json), profiles: try model.profiles.map(Self.json),
                                    state: disk.state, remote: disk.remote, now: Int64(Date().timeIntervalSince1970 * 1000))
             if r.localChanged { try model.applySync(r) }
+            rememberList()
             let written: Result<String, SyncFolder.Failure> = await background {
                 do { try files.write(r.document, after: disk); return .success(files.fingerprint()) }
                 catch let f as SyncFolder.Failure { return .failure(f) }
@@ -121,7 +139,8 @@ final class SyncModel {
                 report(String(format: L("sync.ok"), Date().formatted(date: .omitted, time: .shortened)), failed: false)
                 return r.added
             case .failure(let f):
-                seen = nil   // spróbujemy ponownie
+                // Zajęty plik: spróbujemy ponownie. Brak folderu albo obcy plik: czekamy, aż coś się tam zmieni.
+                if case .io = f { seen = nil } else { seen = await background { files.fingerprint() } }
                 report(describe(f), failed: true)
                 return nil
             }

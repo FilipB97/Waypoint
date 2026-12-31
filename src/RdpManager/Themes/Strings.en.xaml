@@ -114,6 +114,7 @@
     <sys:String x:Key="S.sync.bad">The shared list file is damaged or comes from another program. It was left unchanged.</sys:String>
     <sys:String x:Key="S.sync.newer">The shared list was saved by a newer version of Waypoint. Update this one to keep syncing.</sys:String>
     <sys:String x:Key="S.sync.err">Could not sync: {0}</sys:String>
+    <sys:String x:Key="S.sync.importnote">The list is shared, so it will also change on your other computers.</sys:String>
     <sys:String x:Key="S.set.data.backup">Backup of servers and settings</sys:String>
     <sys:String x:Key="S.set.data.passwords">Passwords</sys:String>
     <sys:String x:Key="S.set.data.passwords.sub">A separate file encrypted with a password you choose when exporting.</sys:String>

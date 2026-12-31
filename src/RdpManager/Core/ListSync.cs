@@ -174,6 +174,21 @@ namespace RdpManager.Core
             };
         }
 
+        /// <summary>
+        /// Odcisk listy, którą aplikacja sama zapisała. Inny przy starcie = plik zmieniło coś z zewnątrz (uszkodzenie, cofnięcie
+        /// przez antywirus, odtworzenie kopii). Brakujących serwerów nie wolno wtedy uznać za usunięte przez użytkownika.
+        /// </summary>
+        public static string Fingerprint(IEnumerable<JsonObject> servers, IEnumerable<JsonObject> profiles)
+        {
+            var sb = new StringBuilder();
+            foreach (var list in new[] { servers, profiles })
+            {
+                foreach (var o in list) sb.Append(Id(o)).Append('=').Append(Canonical(Clean(o))).Append('\n');
+                sb.Append("--\n");
+            }
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant();
+        }
+
         private static bool IsShared(JsonObject server) => !LocalProtocols.Contains(Text(server, "Protocol"));
         private static string Id(JsonObject o) => Text(o, "Id");
         private static string Text(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue(out string s) ? s : o[key]?.ToJsonString() ?? "";

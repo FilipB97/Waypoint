@@ -114,6 +114,7 @@
     <sys:String x:Key="S.sync.bad">Plik wspólnej listy jest uszkodzony albo pochodzi z innego programu. Nic w nim nie zmieniam.</sys:String>
     <sys:String x:Key="S.sync.newer">Wspólną listę zapisała nowsza wersja Waypointa. Zaktualizuj tę, żeby synchronizować dalej.</sys:String>
     <sys:String x:Key="S.sync.err">Nie udało się zsynchronizować: {0}</sys:String>
+    <sys:String x:Key="S.sync.importnote">Lista jest wspólna, więc zmieni się też na pozostałych komputerach.</sys:String>
     <sys:String x:Key="S.set.data.backup">Kopia serwerów i ustawień</sys:String>
     <sys:String x:Key="S.set.data.passwords">Hasła</sys:String>
     <sys:String x:Key="S.set.data.passwords.sub">Osobny plik zaszyfrowany hasłem, które podasz przy eksporcie.</sys:String>
