@@ -594,6 +594,29 @@ enum Smoke {
                                      : "FAIL: link waypoint:// (nieznany=\(linkMissing), powrót=\(linkBack))", out)
         ok = ok && linkMissing && linkBack
 
+        // Aktualizacja: ta sama aplikacja przechodzi, zmieniona i podpisana inaczej (ad-hoc) nie.
+        let signCopy = FileManager.default.temporaryDirectory.appendingPathComponent("wp-sign-\(UUID().uuidString).app")
+        func tool(_ path: String, _ args: [String]) -> Bool {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: path)
+            p.arguments = args
+            guard (try? p.run()) != nil else { return false }
+            p.waitUntilExit()
+            return p.terminationStatus == 0
+        }
+        let own = CodeIdentity.check(Bundle.main.bundleURL)
+        _ = tool("/usr/bin/ditto", [Bundle.main.bundlePath, signCopy.path])
+        let same = CodeIdentity.check(signCopy)
+        try? Data("x".utf8).write(to: signCopy.appendingPathComponent("Contents/Resources/obcy.txt"))
+        let changed = CodeIdentity.check(signCopy)
+        _ = tool("/usr/bin/codesign", ["--force", "--sign", "-", signCopy.path])
+        let resigned = CodeIdentity.check(signCopy)
+        try? FileManager.default.removeItem(at: signCopy)
+        let signOK = own == .match && same == .match && changed == .tampered && resigned == .different
+        note(signOK ? "OK: aktualizacja — podpis wydawcy sprawdzany (zmieniona i obca paczka odrzucone)"
+                    : "FAIL: podpis aktualizacji (własna=\(own), kopia=\(same), zmieniona=\(changed), ad-hoc=\(resigned))", out)
+        ok = ok && signOK
+
         // Sejf haseł: wpis ze starszej wersji (osobny w Pęku kluczy, zapisany tą aplikacją — wpis
         // z narzędzia `security` wywołałby systemowe pytanie) jest czytany i trafia do sejfu.
         let legacyAdd: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Keychain.service,

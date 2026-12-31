@@ -10,13 +10,15 @@ import WaypointCore
 @MainActor
 enum Updater {
     enum Failure: LocalizedError {
-        case notWritable(String), translocated, badArchive, wrongBundle, tool(String)
+        case notWritable(String), translocated, badArchive, wrongBundle, wrongSigner, untrustedURL, tool(String)
         var errorDescription: String? {
             switch self {
             case .notWritable(let dir): return String(format: L("upd.err.write"), dir)
             case .translocated: return L("upd.err.translocated")
             case .badArchive: return L("upd.err.archive")
             case .wrongBundle: return L("upd.err.bundle")
+            case .wrongSigner: return L("upd.err.signer")
+            case .untrustedURL: return L("upd.err.url")
             case .tool(let m): return m
             }
         }
@@ -34,6 +36,7 @@ enum Updater {
     static func install(_ release: UpdateCheck.Release, progress: @escaping (String) -> Void) async throws {
         if let b = blocker() { throw b }
         guard let zipURL = release.macZipURL else { throw Failure.badArchive }
+        guard UpdateCheck.isTrustedDownload(zipURL) else { throw Failure.untrustedURL }
         progress(String(format: L("upd.downloading"), release.versionText))
         var req = URLRequest(url: zipURL, timeoutInterval: 120)
         req.setValue("Waypoint-mac", forHTTPHeaderField: "User-Agent")
@@ -56,6 +59,9 @@ enum Updater {
         guard info?["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               let v = info?["CFBundleShortVersionString"] as? String,
               UpdateCheck.parseVersion(v) == release.version else { throw Failure.wrongBundle }
+        // Ten sam wydawca co działająca aplikacja: podmieniona paczka w wydaniu nie przejdzie, a dopiero po
+        // tym sprawdzeniu zdejmujemy kwarantannę.
+        guard CodeIdentity.check(newApp).acceptable else { throw Failure.wrongSigner }
         try? await run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
 
         let current = Bundle.main.bundleURL

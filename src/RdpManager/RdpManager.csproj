@@ -5,6 +5,8 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- Restore ostrzega o znanych podatnościach także w zależnościach pośrednich. -->
+    <NuGetAuditMode>all</NuGetAuditMode>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <Platforms>x64</Platforms>
