@@ -531,7 +531,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.jump.err.auth">Serwer pośredni „{0}” odrzucił logowanie: {1}</sys:String>
     <sys:String x:Key="S.jump.nouser">Serwer SSH „{0}”, przez który idzie połączenie, nie ma nazwy użytkownika. Uzupełnij ją w edycji serwera.</sys:String>
     <sys:String x:Key="S.jump.loop">Serwery pośrednie tworzą pętlę: „{0}” prowadzi z powrotem do siebie. Zmień to w edycji serwera.</sys:String>
-    <sys:String x:Key="S.jump.via"> przez „{0}”</sys:String>
+    <sys:String x:Key="S.jump.via">przez „{0}”</sys:String>
     <sys:String x:Key="S.jump.hint">Połączenie idzie przez „{0}”. Sprawdź, czy stamtąd widać {1}:{2}.</sys:String>
     <sys:String x:Key="S.ssh.agent.none">Agent SSH nie działa. Uruchom usługę „OpenSSH Authentication Agent” albo program Pageant.</sys:String>
     <sys:String x:Key="S.ssh.agent.empty">Agent SSH nie ma żadnych kluczy. Dodaj klucz poleceniem ssh-add albo w programie Pageant.</sys:String>

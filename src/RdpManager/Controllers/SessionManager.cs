@@ -1112,7 +1112,7 @@ namespace RdpManager.Controllers
                     ? _owner.EffUser(s.Server) + "@" + s.Server.Host + ":" + s.Server.Port
                     : s.Server.Host + (s.Server.Protocol == RemoteProtocol.Serial ? " @" + s.Server.Port : ":" + s.Server.Port);
                 StartTranscript(s, target);
-                if (s.IsSsh && s.Jump != null) target += string.Format(L("S.jump.via"), s.Jump.Server.Name);
+                if (s.IsSsh && s.Jump != null) target += " " + string.Format(L("S.jump.via"), s.Jump.Server.Name);
                 s.Term.WriteLocal("\x1b[90m" + string.Format(L("S.st.connecting"), target) + "\x1b[0m\r\n");
 
                 switch (s.Server.Protocol)

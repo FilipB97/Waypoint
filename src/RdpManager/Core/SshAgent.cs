@@ -178,7 +178,7 @@ namespace RdpManager.Core
     {
         private const int MapSize = 262144;   // AGENT_MAX_MSGLEN w PuTTY
         private const int WmCopyData = 0x004A;
-        private const uint CopyDataId = 0x804e50ba;
+        private const uint CopyDataId = 0x804e50ba;   // porównywany jako liczba bez znaku na 64 bitach
 
         public byte[] Exchange(byte[] request)
         {
@@ -196,7 +196,7 @@ namespace RdpManager.Core
             IntPtr text = Marshal.StringToHGlobalAnsi(name);
             try
             {
-                var data = new CopyData { Id = (IntPtr)unchecked((int)CopyDataId), Size = name.Length + 1, Data = text };
+                var data = new CopyData { Id = (IntPtr)(long)CopyDataId, Size = name.Length + 1, Data = text };
                 // Limit czasu, bo Pageant potrafi czekać na potwierdzenie użytkownika, ale zawieszony nie może zatrzymać nas na zawsze.
                 if (SendMessageTimeout(window, WmCopyData, IntPtr.Zero, ref data, 0, 60000, out IntPtr ok) == IntPtr.Zero || ok == IntPtr.Zero)
                     throw new IOException("Pageant nie odpowiedział.");

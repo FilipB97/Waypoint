@@ -199,7 +199,8 @@ namespace RdpManager
                 }
 
                 var ask = TrustHostKey;
-                bool trust = ask != null ? ask(_hostKeyHost + ":" + _hostKeyPort, fp, changed) : !changed;
+                string shown = _hostKeyHost + ":" + _hostKeyPort + (Via == null ? "" : " " + string.Format(LocalizationManager.S("S.jump.via"), Via.Server.Name));
+                bool trust = ask != null ? ask(shown, fp, changed) : !changed;
                 if (trust)
                 {
                     // Ponowny odczyt świeżego stanu i zapis pod lockiem. TOCTOU nieszkodliwe: inna sesja mogła

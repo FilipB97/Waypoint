@@ -51,6 +51,7 @@ function Check($id, [bool]$on) {
 }
 function Center($e) { $r = $e.Current.BoundingRectangle; ,@([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
 function Mouse($at, $flag) { [W.Api]::SetCursorPos($at[0], $at[1]) | Out-Null; Start-Sleep -Milliseconds 150; if ($flag) { [W.Api]::mouse_event($flag, 0, 0, 0, [IntPtr]::Zero) } }
+function ClickMouse($e) { $c = Center $e; Mouse $c 2; Mouse $c 4; Start-Sleep -Milliseconds 500 }
 function RightClick($e) { $c = Center $e; Mouse $c 8; Mouse $c 16; Start-Sleep -Milliseconds 500 }
 function TabOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -lt 40 } }
 function RowOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -gt 40 -and $_.Current.BoundingRectangle.X -lt 200 } }
@@ -318,7 +319,7 @@ if ($Only -eq "posredni") {
     }
     WaitFor { Visible "DisconnectBtn" } 60 "terminal za serwerem pośrednim"
     Start-Sleep 3
-    Type-Terminal "echo test-zapisu-%USERNAME%"
+    Type-Terminal "whoami"
     Start-Sleep 2; Shot "posredni-polaczony"
     Type-Terminal "exit"
     WaitFor { Visible "BarText" } 30 "koniec po exit"
@@ -326,7 +327,7 @@ if ($Only -eq "posredni") {
     if (-not $file) { throw "nie powstał plik z zapisem sesji" }
     $text = Get-Content $file.FullName -Raw
     Write-Host "--- $($file.Name)`n$text`n---"
-    if ($text -notmatch "(?m)^test-zapisu-wpdwa") { throw "w zapisie nie ma wyniku polecenia" }
+    if ($text -notmatch "(?m)^\S+\\wpdwa\s*$") { throw "w zapisie nie ma wyniku polecenia" }
     if ($text -match "\x1b") { throw "w zapisie zostały kody sterujące" }
     if ($text -notmatch "Koniec sesji") { throw "zapis nie jest domknięty" }
 
@@ -340,9 +341,11 @@ if ($Only -eq "posredni") {
     Stop-Service ssh-agent -Force
     choco install putty.portable winscp.portable -y --no-progress | Select-Object -Last 2
     $winscp = Get-ChildItem "$env:ChocolateyInstall\lib\winscp.portable" -Recurse -Filter WinSCP.com | Select-Object -First 1
-    $pageant = Get-ChildItem "$env:ChocolateyInstall\lib\putty.portable" -Recurse -Filter pageant.exe | Select-Object -First 1
+    $pageant = Get-ChildItem "$env:ChocolateyInstall\lib\putty.portable" -Recurse -Filter pageant.exe | Where-Object FullName -NotMatch "arm|32" | Select-Object -First 1
+    Write-Host "Pageant: $($pageant.FullName)"
     & $winscp.FullName /keygen $sshKey /output="$sshKey.ppk" | Write-Host
     $pg = Start-Process $pageant.FullName "`"$sshKey.ppk`"" -PassThru; Start-Sleep 3
+    Shot "pageant-uruchomiony"
     try {
       Start-Waypoint $cfg $jumpList
       WaitFor { Visible "DisconnectBtn" } 60 "terminal z kluczem z Pageanta"
@@ -391,7 +394,7 @@ if ($Only -eq "lista") {
 
     # Uszkodzony plik: nic nie ginie i nic nie jest nadpisywane.
     Set-Content $shared "{ uciety" -Encoding utf8
-    ClickName "Ustawienia"; Start-Sleep 1; ClickName "Dane aplikacji"; Start-Sleep 18
+    ClickId "PanelSettings"; Start-Sleep 1; ClickMouse (Get-One $AE::NameProperty "Dane aplikacji"); Start-Sleep 18
     WaitFor { HasText "Plik wspólnej listy jest uszkodzony albo pochodzi z innego programu. Nic w nim nie zmieniam." } 20 "komunikat o uszkodzonym pliku"
     Shot "lista-uszkodzony-plik"
     if ((Get-Content $shared -Raw).Trim() -ne "{ uciety") { throw "uszkodzony plik został nadpisany" }
