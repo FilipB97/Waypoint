@@ -155,4 +155,23 @@ extension AppModel {
             toast = L("log.empty")
         }
     }
+
+    // MARK: Zapis sesji terminala
+
+    func chooseTermLogFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = settings.termLogDirectory
+        if panel.runModal() == .OK, let url = panel.url { settings.termLogFolder = url.path }
+    }
+
+    func openTermLogFolder() {
+        let dir = settings.termLogDirectory
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(dir)
+        } catch { alert = AppAlert(title: L("set.termlog.folder"), message: error.localizedDescription) }
+    }
 }

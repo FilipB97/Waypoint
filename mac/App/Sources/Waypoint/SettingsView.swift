@@ -104,6 +104,19 @@ private struct GeneralSettings: View {
                 Toggle(L("set.log"), isOn: $model.settings.connectionLogEnabled)
                 Button(L("log.reveal")) { model.revealConnectionLog() }
             }
+            Section {
+                Toggle(L("set.termlog"), isOn: $model.settings.termLogEnabled)
+                if model.settings.termLogEnabled {
+                    LabeledContent(L("set.termlog.folder")) {
+                        Text((model.settings.termLogDirectory.path as NSString).abbreviatingWithTildeInPath)
+                            .lineLimit(1).truncationMode(.middle).help(model.settings.termLogDirectory.path)
+                        Button(L("edit.choose")) { model.chooseTermLogFolder() }
+                        Button(L("set.termlog.open")) { model.openTermLogFolder() }
+                    }
+                }
+            } footer: {
+                Text(L("set.termlog.hint")).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)

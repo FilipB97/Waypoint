@@ -127,6 +127,7 @@ final class TerminalSession: Identifiable {
     private(set) var warnings: [String] = []
 
     @ObservationIgnored let view: SessionTerminalView
+    @ObservationIgnored private var transcript: SessionTranscript?
     /// Koniec procesu ssh (kod wyjścia) — do dziennika połączeń.
     @ObservationIgnored var onEnded: ((Int32?) -> Void)?
     @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
@@ -151,6 +152,7 @@ final class TerminalSession: Identifiable {
 
     func start() {
         state = .running
+        startTranscript()
         // Telnet i port szeregowy: ten sam plik wykonywalny w trybie pomocniczym (StreamHelper).
         if server.proto == .telnet || server.proto == .serial {
             let args = server.proto == .telnet
@@ -170,6 +172,25 @@ final class TerminalSession: Identifiable {
                           execName: "ssh")
     }
 
+    /// Zapis sesji do pliku (Ustawienia → Aplikacja). Każde połączenie ma własny plik.
+    private func startTranscript() {
+        transcript?.close()
+        transcript = nil
+        let settings = AppModel.shared.settings
+        guard settings.termLogEnabled else { return }
+        let log = SessionTranscript(folder: settings.termLogDirectory, name: server.displayName, address: server.loginAddress,
+                                    fullScreenNote: L("term.log.fullscreen"),
+                                    endNote: { String(format: L("term.log.end"), SessionTranscript.stamp($0, "yyyy-MM-dd HH:mm:ss")) })
+        transcript = log
+        view.feed(text: "\u{1B}[90m" + String(format: L("term.log.on"), log.url.path) + "\u{1B}[0m\r\n")
+    }
+
+    /// Dane z ssh, zanim pokaże je terminal.
+    func received(_ slice: ArraySlice<UInt8>) {
+        do { try transcript?.append(slice) }
+        catch { view.feed(text: "\r\n\u{1B}[93m" + String(format: L("term.log.failed"), error.localizedDescription) + "\u{1B}[0m\r\n") }
+    }
+
     func reconnect() {
         guard !isRunning else { return }
         view.feed(text: "\r\n")
@@ -180,6 +201,7 @@ final class TerminalSession: Identifiable {
     /// Zamknięcie karty: odpowiada „anuluj" na wiszące pytanie i kończy ssh.
     func close() {
         auth.stop()
+        transcript?.close()
         if isRunning { view.terminate() }
     }
 
@@ -188,6 +210,7 @@ final class TerminalSession: Identifiable {
         let code = raw.map { ($0 & 0x7F) == 0 ? ($0 >> 8) & 0xFF : 128 + ($0 & 0x7F) }
         state = .ended(code)
         auth.stop()
+        transcript?.close()
         onEnded?(code)
     }
 }
@@ -209,6 +232,11 @@ final class SessionTerminalView: LocalProcessTerminalView {
         super.init(coder: coder)
         bridge.owner = self
         processDelegate = bridge
+    }
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        MainActor.assumeIsolated { session?.received(slice) }
+        super.dataReceived(slice: slice)
     }
 
     /// Linki z wyjścia terminala: tylko http/https (treść pochodzi z serwera — jak w wersji Windows).
