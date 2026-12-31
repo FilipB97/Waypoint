@@ -55,6 +55,12 @@ function ClickMouse($e) { $c = Center $e; Mouse $c 2; Mouse $c 4; Start-Sleep -M
 function RightClick($e) { $c = Center $e; Mouse $c 8; Mouse $c 16; Start-Sleep -Milliseconds 500 }
 function TabOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -lt 40 } }
 function RowOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -gt 40 -and $_.Current.BoundingRectangle.X -lt 200 } }
+# Klucz serwera mógł zatwierdzić już poprzedni scenariusz na tej maszynie, więc pytanie o niego jest opcjonalne.
+function WaitConnected($what) {
+  WaitFor { (HasText "Pierwsze połączenie z tym serwerem") -or (Visible "DisconnectBtn") } 60 $what
+  if (HasText "Pierwsze połączenie z tym serwerem") { ClickName "Zaufaj i połącz" }
+  WaitFor { Visible "DisconnectBtn" } 60 $what
+}
 function Type-Terminal($text) { Mouse @(500, 400) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait($text + "{ENTER}") }
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -480,9 +486,7 @@ if ($Only -eq "systemy") {
     if ($s.Username -ne "wpjeden" -or -not $s.SavePassword) { throw "serwer nie dostał loginu i zapisanego hasła" }
     if ((Get-Content (Join-Path $dir "servers.json") -Raw) -match [regex]::Escape($pass)) { throw "hasło trafiło do servers.json" }
     ClickMouse (RowOf "Z Protona")
-    WaitFor { (HasText "Pierwsze połączenie z tym serwerem") -or (Visible "DisconnectBtn") } 40 "połączenie"
-    if (HasText "Pierwsze połączenie z tym serwerem") { ClickName "Zaufaj i połącz" }
-    WaitFor { Visible "DisconnectBtn" } 60 "terminal z hasłem z Protona"
+    WaitConnected "terminal z hasłem z Protona"
     Start-Sleep 2; Shot "proton-polaczony"
   }
 
@@ -505,9 +509,7 @@ if ($Only -eq "systemy") {
     Type-Into "MaskedBox" "zle"; ClickName "OK"
     WaitFor { @(All $AE::NameProperty "To hasło nie pasuje. Hasło główne do KeePassXC:").Count -gt 0 } 30 "ponowne pytanie"
     Type-Into "MaskedBox" $master; ClickName "OK"
-    WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 40 "pytanie o klucz serwera"
-    ClickName "Zaufaj i połącz"
-    WaitFor { Visible "DisconnectBtn" } 60 "terminal z hasłem z KeePassXC"
+    WaitConnected "terminal z hasłem z KeePassXC"
     Start-Sleep 3; Shot "keepassxc-polaczony"
     if ((Get-Content (Join-Path $dir "servers.json") -Raw) -match [regex]::Escape($pass)) { throw "hasło trafiło do servers.json" }
     RightClick (RowOf "Z KeePassXC"); ClickName "Edytuj…"
