@@ -168,11 +168,13 @@ public final class PasswordManagers: @unchecked Sendable {
         var wrong = false
         while true {
             guard let master = ask(kind, wrong) else { throw Failure(problem: .cancelled, kind: kind) }
+            if master.isEmpty { wrong = true; continue }
             let o = try start(kind, tool, ["unlock", "--raw", "--nointeraction", "--passwordenv", "WAYPOINT_BW"], env: ["WAYPOINT_BW": master])
             let session = o.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
             if o.status == 0 && !session.isEmpty { bitwardenSession = session; return }
             let text = o.stderrText + o.stdoutText
-            if !text.lowercased().contains("invalid master password") { throw Failure(problem: .failed, kind: kind, detail: Self.lastLine(text)) }
+            // Zależnie od wersji i konta złe hasło to „Invalid master password." albo „Cryptography error, The decryption operation failed".
+            if !text.lowercased().contains("invalid master password") && !text.lowercased().contains("decryption operation failed") { throw Failure(problem: .failed, kind: kind, detail: Self.lastLine(text)) }
             wrong = true
         }
     }

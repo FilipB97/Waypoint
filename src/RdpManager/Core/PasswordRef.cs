@@ -139,10 +139,12 @@ namespace RdpManager.Core
             for (bool wrong = false; ; wrong = true)
             {
                 string master = await ask(kind, wrong) ?? throw new PasswordManagerException(PasswordProblem.Cancelled, kind);
+                if (master.Length == 0) continue;
                 var o = await Run(kind, tool, new[] { "unlock", "--raw", "--nointeraction", "--passwordenv", "WAYPOINT_BW" }, Quick, cancel, env: new Dictionary<string, string> { ["WAYPOINT_BW"] = master });
                 if (o.ExitCode == 0 && o.Text.Trim().Length > 0) { _bitwardenSession = o.Text.Trim(); return; }
                 string error = o.Error + o.Text;
-                if (!error.Contains("Invalid master password", StringComparison.OrdinalIgnoreCase)) throw new PasswordManagerException(PasswordProblem.Failed, kind, LastLine(error));
+                // Zależnie od wersji i konta złe hasło to „Invalid master password." albo „Cryptography error, The decryption operation failed".
+                if (!error.Contains("Invalid master password", StringComparison.OrdinalIgnoreCase) && !error.Contains("decryption operation failed", StringComparison.OrdinalIgnoreCase)) throw new PasswordManagerException(PasswordProblem.Failed, kind, LastLine(error));
             }
         }
 

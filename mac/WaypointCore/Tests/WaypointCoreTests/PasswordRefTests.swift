@@ -59,7 +59,8 @@ import Testing
         Fake { a, env, _ in
             switch a[0] {
             case "status": return (0, #"{"serverUrl":null,"status":"locked"}"#, "")
-            case "unlock": return env["WAYPOINT_BW"] == "glowne" ? (0, "SESJA", "") : (1, "", "Invalid master password.")
+            case "unlock": return env["WAYPOINT_BW"] == "glowne" ? (0, "SESJA", "")
+                : (1, "", env["WAYPOINT_BW"] == "stare" ? "Invalid master password." : "ERROR bitwarden_core: error=x\n\nCryptography error, The decryption operation failed")
             case "get" where env["BW_SESSION"] != "SESJA": return (1, "", "Vault is locked.")
             case "get" where a[2] == "web": return (0, "tajne\n", "")
             case "get" where a[2] == "dwa": return (1, "", "More than one result was found. Try getting a specific object by `id` instead.")
@@ -71,10 +72,10 @@ import Testing
 
     @Test func bitwardenPytaRazOHasloGlowne() throws {
         let f = bitwardenVault()
-        f.master = ["zle", "glowne"]
+        f.master = ["stare", "zle", "", "glowne"]
         #expect(try f.read("bitwarden://web") == "tajne")
         #expect(try f.read("bitwarden://web") == "tajne")
-        #expect(f.asked == [false, true])
+        #expect(f.asked == [false, true, true, true])
         #expect(!f.calls.contains { $0.contains("glowne") })   // hasło główne nie idzie argumentem
     }
 
@@ -98,6 +99,16 @@ import Testing
         #expect(f.problem("keepassxc://nie/ma", database: db.path) == .notFound)
         #expect(f.asked == [false, true])
         #expect(f.problem("keepassxc://Serwery/web", database: db.path + ".nie-ma") == .noDatabase)
+    }
+
+    /// Prawdziwy bw z kontem na serwerze testowym: WAYPOINT_BITWARDEN = „program|hasło główne|wpis|hasło|nazwa pasująca do dwóch wpisów".
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["WAYPOINT_BITWARDEN"] != nil)) func prawdziwyBitwarden() throws {
+        let p = ProcessInfo.processInfo.environment["WAYPOINT_BITWARDEN"]!.split(separator: "|").map(String.init)
+        let m = PasswordManagers(find: { _ in p[0] })
+        var answers = ["zle", p[1]]
+        #expect(try m.read(PasswordRef("bitwarden://" + p[2])!, database: "") { _, _ in answers.removeFirst() } == p[3])
+        #expect(throws: PasswordManagers.Failure(problem: .ambiguous, kind: .bitwarden)) { try m.read(PasswordRef("bitwarden://" + p[4])!, database: "") { _, _ in nil } }
+        #expect(throws: PasswordManagers.Failure(problem: .notFound, kind: .bitwarden)) { try m.read(PasswordRef("bitwarden://nie-ma-takiego")!, database: "") { _, _ in nil } }
     }
 
     /// Prawdziwy keepassxc-cli: WAYPOINT_KEEPASSXC = „program|baza|hasło główne|wpis|hasło".

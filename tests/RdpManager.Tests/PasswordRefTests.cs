@@ -68,7 +68,8 @@ namespace RdpManager.Tests
             Answer = (a, _, env) => a[0] switch
             {
                 "status" => (0, "{\"serverUrl\":null,\"status\":\"locked\"}", ""),
-                "unlock" => env["WAYPOINT_BW"] == master ? (0, "SESJA", "") : (1, "", "Invalid master password."),
+                "unlock" => env["WAYPOINT_BW"] == master ? (0, "SESJA", "") : env["WAYPOINT_BW"] == "stare" ? (1, "", "Invalid master password.")
+                    : (1, "", "ERROR bitwarden_crypto::keys::master_key: error=The decryption operation failed\n\nCryptography error, The decryption operation failed"),
                 "get" when env.GetValueOrDefault("BW_SESSION") != "SESJA" => (1, "", "Vault is locked."),
                 "get" when a[2] == "web" => (0, "tajne\n", ""),
                 "get" when a[2] == "dwa" => (1, "", "More than one result was found. Try getting a specific object by `id` instead."),
@@ -81,10 +82,10 @@ namespace RdpManager.Tests
         public async Task BitwardenPytaRazOHasloGlowne()
         {
             var f = BitwardenVault();
-            f.Master.Enqueue("zle"); f.Master.Enqueue("glowne");
+            foreach (var m in new[] { "stare", "zle", "", "glowne" }) f.Master.Enqueue(m);
             Assert.Equal("tajne", await f.Read("bitwarden://web"));
             Assert.Equal("tajne", await f.Read("bitwarden://web"));
-            Assert.Equal(new[] { false, true }, f.Asked);
+            Assert.Equal(new[] { false, true, true, true }, f.Asked);
             Assert.DoesNotContain(f.Calls, c => c.Contains("glowne"));   // hasło główne nie idzie argumentem
         }
 
@@ -136,6 +137,22 @@ namespace RdpManager.Tests
         {
             var m = new PasswordManagers(_ => null, null, () => "");
             Assert.Equal(PasswordProblem.NotInstalled, (await Assert.ThrowsAsync<PasswordManagerException>(() => m.ReadAsync(PasswordRef.Parse("op://a/b/c"), null))).Problem);
+        }
+
+        /// <summary>
+        /// Prawdziwy bw z kontem na serwerze testowym: WAYPOINT_BITWARDEN = „program|hasło główne|wpis|hasło|nazwa pasująca do dwóch wpisów".
+        /// Sejf na wejściu zablokowany.
+        /// </summary>
+        [Fact]
+        public async Task PrawdziwyBitwarden()
+        {
+            var p = Environment.GetEnvironmentVariable("WAYPOINT_BITWARDEN")?.Split('|');
+            if (p == null) return;
+            var m = new PasswordManagers(_ => p[0], (path, args, t, input, env, c) => CommandLineTool.RunAsync(path, args, t, input, env, c), () => "");
+            var answers = new Queue<string>(new[] { "zle", p[1] });
+            Assert.Equal(p[3], await m.ReadAsync(PasswordRef.Parse("bitwarden://" + p[2]), (_, _) => Task.FromResult(answers.Dequeue())));
+            Assert.Equal(PasswordProblem.Ambiguous, (await Assert.ThrowsAsync<PasswordManagerException>(() => m.ReadAsync(PasswordRef.Parse("bitwarden://" + p[4]), null))).Problem);
+            Assert.Equal(PasswordProblem.NotFound, (await Assert.ThrowsAsync<PasswordManagerException>(() => m.ReadAsync(PasswordRef.Parse("bitwarden://nie-ma-takiego"), null))).Problem);
         }
 
         /// <summary>Prawdziwy keepassxc-cli: WAYPOINT_KEEPASSXC = „program|baza|hasło główne|wpis|hasło".</summary>
