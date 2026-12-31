@@ -369,7 +369,7 @@ namespace RdpManager.Controllers
         // ---------- Logowanie, łączenie i rozłączenie w miejscu sesji ----------
 
         private static SessionPane PaneOf(Session s) => s.IsRest ? SessionPane.None : SessionPaneRule.For(s.Connected, s.StatusKind == StatusKind.Connecting,
-            s.AskLogin, s.EverConnected, textual: s.IsTerm || s.IsFiles, ownProgress: s.IsTerm || s.IsFiles || s.IsGlass);
+            s.AskLogin, s.EverConnected, textual: s.IsTerm || s.IsFiles, ownProgress: (s.IsTerm || s.IsFiles || s.IsGlass) && s.PasswordFetch == null);
 
         private Session _barSession;   // której sesji dotyczy pasek (w podziale nie musi to być aktywna)
         private Session _loginFor;     // czyje dane są teraz w formularzu
@@ -459,7 +459,7 @@ namespace RdpManager.Controllers
             _owner.LoginDomain.Text = d.Domain ?? "";
             _owner.LoginPass.Password = d.Password ?? "";
             _owner.LoginSave.IsChecked = d.Save;
-            _owner.LoginSave.Visibility = On(saved && !profile);   // serwer spoza listy zostawiłby hasło bez właściciela
+            _owner.LoginSave.Visibility = On(saved && !profile && _owner.EffPasswordRef(srv).Length == 0);   // serwer spoza listy zostawiłby hasło bez właściciela
             _owner.LoginWinAuth.Visibility = On(rdp);
             _owner.LoginWinAuth.IsChecked = rdp && d.WindowsAccount;
             _owner.LoginError.Visibility = Visibility.Collapsed;
@@ -661,6 +661,7 @@ namespace RdpManager.Controllers
                 _owner.SessionContainer.Children.Remove(session.Host);
                 try { session.Host.Dispose(); } catch { }   // zwalnia hosta i kontrolkę ActiveX (HWND)
             }
+            session.PasswordFetch?.Cancel();
             session.Jump?.Dispose();
             _owner._tabs.OnSessionClosed(session);   // odłącz kartę od paska/grupy + wyczyść wpisy elementów karty
             if (_loginFor == session) LeaveLogin();
@@ -709,8 +710,73 @@ namespace RdpManager.Controllers
         {
             if (s.IsRest) return;   // REST: narzędzie bez cyklu łączenia (wysyłka per żądanie w konsoli)
             LoadSavedPassword(s);
+            if (!PasswordsReady(s, () => BeginConnect(s))) return;
             if (CanAuto(s)) ConnectSession(s);
             else PromptAndConnect(s, null);
+        }
+
+        // ---------- Hasła z menedżera haseł ----------
+
+        private static bool NeedsPassword(ServerInfo s) => s.Protocol switch
+        {
+            RemoteProtocol.Rdp => !s.UseWindowsAccount,
+            RemoteProtocol.Ftp => !s.FtpAnonymous,
+            RemoteProtocol.Ssh or RemoteProtocol.Sftp or RemoteProtocol.Vnc => true,
+            _ => false
+        };
+
+        /// <summary>
+        /// Czy hasła trzymane w menedżerze haseł są już odczytane: do tego serwera i do pośrednich. Jeśli nie, odczytuje je w tle
+        /// (program może czekać na odcisk palca) i woła <paramref name="retry"/>.
+        /// </summary>
+        private bool PasswordsReady(Session s, Action retry)
+        {
+            if (s.PasswordFetch != null) return false;   // już czekamy
+            var missing = new List<(ServerInfo Server, string Reference)>();
+            if (string.IsNullOrEmpty(s.Password) && NeedsPassword(s.Server) && _owner.EffPasswordRef(s.Server).Length > 0) missing.Add((s.Server, _owner.EffPasswordRef(s.Server)));
+            var visited = new HashSet<string> { s.Server.Id };
+            for (var hop = s.Server; hop != null && hop.IsOverSsh && visited.Add(hop.SshServerId);)
+            {
+                hop = _owner._vm.Servers.FirstOrDefault(x => x.Id == hop.SshServerId);
+                if (hop != null && !s.JumpPasswords.ContainsKey(hop.Id) && _owner.EffPasswordRef(hop).Length > 0) missing.Add((hop, _owner.EffPasswordRef(hop)));
+            }
+            if (missing.Count == 0) return true;
+            FetchPasswords(s, missing, retry);
+            return false;
+        }
+
+        private async void FetchPasswords(Session s, List<(ServerInfo Server, string Reference)> missing, Action retry)
+        {
+            using var cts = new System.Threading.CancellationTokenSource();
+            s.PasswordFetch = cts;
+            _owner.SetTabStatus(s, SessionState.Connecting);
+            SetSessionStatus(s, string.Format(L("S.pm.waiting"), string.Join(", ", missing.Select(m => Core.PasswordRef.Parse(m.Reference)).Where(r => r != null).Select(r => Core.PasswordRef.DisplayName(r.Kind)).Distinct())), StatusKind.Connecting);
+            RefreshIfActive(s);
+            string error = null;
+            bool own = false;
+            try
+            {
+                foreach (var (server, reference) in missing)
+                {
+                    own = server == s.Server;
+                    string password = await _owner.Passwords.ReadAsync(reference, cancel: cts.Token);
+                    if (own) s.Password = password; else s.JumpPasswords[server.Id] = password;
+                }
+            }
+            catch (OperationCanceledException) { s.ClosedByUser = true; }
+            catch (Core.PasswordManagerException ex) { error = Services.PasswordManagerService.Describe(ex); }
+            finally { s.PasswordFetch = null; }
+
+            if (_owner._closing || !_owner._sessions.Contains(s)) return;
+            if (s.ClosedByUser || error != null)
+            {
+                s.MarkDisconnected(false);
+                _owner.SetTabStatus(s, SessionState.Disconnected);
+                if (error != null && own) PromptAndConnect(s, error);   // hasło można jeszcze wpisać ręcznie
+                else SetEnded(s, error);
+                return;
+            }
+            retry();
         }
 
         /// <summary>Pokazuje w karcie formularz logowania; po zatwierdzeniu łączy (SubmitLogin).</summary>
@@ -736,6 +802,7 @@ namespace RdpManager.Controllers
             if (s.IsRest) return;   // REST: brak łączenia; wysyłka odbywa się w konsoli
             s.ClosedByUser = false;
             s.EndReason = s.EndHint = null;
+            if (!PasswordsReady(s, () => ConnectSession(s))) return;
             if (s.IsTerm) { ConnectTerm(s); return; }
             if (s.IsVnc) { ConnectVnc(s); return; }
             if (s.IsGlass) { ConnectGlass(s); return; }
@@ -1053,6 +1120,7 @@ namespace RdpManager.Controllers
             if (_owner._active == null) return;
             if (_owner._active.IsRest) return;   // REST: brak połączenia do zerwania
             _owner._active.ClosedByUser = true;
+            if (_owner._active.PasswordFetch is { } fetch) { fetch.Cancel(); return; }
             // Anulowanie w chwili, gdy stara sesja RDP dopiero się zamyka: rozłączanie już trwa, tylko nie łącz potem na nowo.
             if (_owner._active.ConnectWhenClosed) { _owner._active.ConnectWhenClosed = false; return; }
             if (_owner._active.IsTerm) { _owner._active.Term.Disconnect(); return; }
@@ -1348,12 +1416,20 @@ namespace RdpManager.Controllers
             _owner._tabs.RefreshTitleIcons();
         }
 
-        internal void OpenInNewWindow(ServerInfo server, string password = null)
+        internal async void OpenInNewWindow(ServerInfo server, string password = null)
         {
             if (server == null) return;
             _owner.RecordRecent(server);
             string pw = password ?? "";
             if (string.IsNullOrEmpty(pw) && _owner.EffSavedPw(server)) CredentialStore.TryRead(_owner.EffCredTarget(server), out pw);
+            if (string.IsNullOrEmpty(pw) && NeedsPassword(server) && _owner.EffPasswordRef(server).Length > 0)
+            {
+                _owner.SetStatus(string.Format(L("S.pm.waiting"), Core.PasswordRef.Parse(_owner.EffPasswordRef(server)) is { } r ? Core.PasswordRef.DisplayName(r.Kind) : ""), StatusKind.Connecting);
+                try { pw = await _owner.Passwords.ReadAsync(_owner.EffPasswordRef(server)); }
+                catch (Core.PasswordManagerException ex) { AppMessage.Show(Services.PasswordManagerService.Describe(ex), server.Name, MessageBoxButton.OK, MessageBoxImage.Warning); }
+                _owner.HideToast();
+                if (_owner._closing) return;
+            }
             var win = new SessionWindow(server, _owner._settings, pw, _owner.EffUser(server), _owner.EffDomain(server), _owner.PersistServers, DockSessionFromWindow);
             _owner._sessionWindows.Add(win);
             win.Closed += (s, e) => _owner._sessionWindows.Remove(win);

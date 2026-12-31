@@ -260,6 +260,7 @@ namespace RdpManager.Controllers
             if (s.UseWindowsAccount) return L("S.page.login");
             if (s.SshAgent) return L("S.page.agent");
             if (!string.IsNullOrWhiteSpace(s.PrivateKeyPath)) return F("S.page.key", Path.GetFileName(s.PrivateKeyPath));
+            if (Core.PasswordRef.Parse(_owner.EffPasswordRef(s)) is { } r) return F("S.page.manager", Core.PasswordRef.DisplayName(r.Kind));
             return L(!string.IsNullOrEmpty(s.CredentialProfileId) ? "S.page.profile" : s.SavePassword ? "S.page.savedpass" : "S.page.login");
         }
 

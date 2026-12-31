@@ -1881,6 +1881,7 @@ namespace RdpManager
 
             if (data.Settings != null)
             {
+                data.Settings.KeePassDatabase = _settings.KeePassDatabase;
                 data.Settings.SyncFolder = _settings.SyncFolder;   // folder należy do tego komputera, nie do profilu
                 _settings = data.Settings;
                 SettingsStore.Save(_settings);
@@ -3769,6 +3770,8 @@ namespace RdpManager
         internal string EffUser(ServerInfo s)       { var p = ProfileFor(s); return p != null ? p.Username : s.Username; }
         internal string EffDomain(ServerInfo s)     { var p = ProfileFor(s); return p != null ? p.Domain   : s.Domain; }
         internal string EffCredTarget(ServerInfo s) { var p = ProfileFor(s); return p != null ? p.CredTarget : s.CredTarget; }
+        /// <summary>Wskazanie hasła w menedżerze haseł: z profilu, jeśli serwer go używa, inaczej własne.</summary>
+        internal string EffPasswordRef(ServerInfo s) => (ProfileFor(s)?.PasswordRef ?? s.PasswordRef) ?? "";
         internal bool   EffSavedPw(ServerInfo s)    { var p = ProfileFor(s); return p != null || s.SavePassword; }
 
         // Tożsamość do łączenia: kontrolka SSH czyta server.Username WEWNĘTRZNIE (auth + SFTP), więc gdy jest
@@ -3868,6 +3871,9 @@ namespace RdpManager
         internal void WakeServer(ServerInfo server) => _reach?.WakeServer(server);
 
         internal void DiagnoseServer(ServerInfo server) => _reach?.DiagnoseServer(server);
+
+        private Services.PasswordManagerService _passwords;
+        internal Services.PasswordManagerService Passwords => _passwords ??= new Services.PasswordManagerService(this);
 
         internal Services.TailscaleService Tailscale { get; } = new Services.TailscaleService();
 

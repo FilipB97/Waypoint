@@ -72,6 +72,7 @@ namespace RdpManager
             System.Windows.Automation.AutomationProperties.SetAutomationId(_verdict, "CheckVerdict");
             _hint = Text("", "TextSec", 13);
             _hint.Margin = new Thickness(0, 3, 0, 0);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(_hint, "CheckHint");
             _result = new Border
             {
                 Background = Res("Elevated"), CornerRadius = Radii.Xs, Padding = new Thickness(14, 11, 14, 11), Margin = new Thickness(0, 12, 0, 0),

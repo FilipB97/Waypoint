@@ -1037,9 +1037,12 @@ namespace RdpManager.Controllers
             {
                 AddCopy("S.m.copy.user", () => _owner.EffUser(server));
                 if (rdp) AddCopy("S.m.copy.domain", () => _owner.EffDomain(server));
-                copyMenu.Items.Add(new Separator());
-                AddCopy("S.m.copy.pass", () => _owner.ReadEffPassword(server));
-                AddCopy("S.m.copy.userpass", () => _owner.EffUser(server) + "\t" + _owner.ReadEffPassword(server));
+                if (_owner.EffPasswordRef(server).Length == 0)   // z menedżera haseł kopiuje się w nim samym
+                {
+                    copyMenu.Items.Add(new Separator());
+                    AddCopy("S.m.copy.pass", () => _owner.ReadEffPassword(server));
+                    AddCopy("S.m.copy.userpass", () => _owner.EffUser(server) + "\t" + _owner.ReadEffPassword(server));
+                }
             }
 
             var diagItem = new MenuItem { Header = L("S.m.diag") };

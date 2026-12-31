@@ -1,7 +1,7 @@
 # Prawdziwe sesje: Waypoint łączy się z maszyną, na której działa (RDP przez 127.0.0.2 i .3, SSH, VNC), a skrypt klika
 # przez UI Automation. Uruchamiane w CI (.github/workflows/sessions.yml) na jednorazowej maszynie: zakłada konta
 # i włącza Pulpit zdalny, więc NIE uruchamiać na własnym komputerze.
-param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "lista", "vnc")][string]$Only)
+param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "lista", "systemy", "vnc")][string]$Only)
 $ErrorActionPreference = "Stop"
 if (-not $env:CI) { throw "Tylko w CI: skrypt zakłada konta i włącza Pulpit zdalny." }
 
@@ -410,6 +410,81 @@ if ($Only -eq "lista") {
     WaitFor { HasText "Pulpit A" } 60 "serwery wracają ze wspólnej listy"
     Start-Sleep 3
     if ((Live (Read-Json $shared)) -ne "e2erdp1,e2erdp2,e2essh,e2evnc") { throw "ze wspólnego pliku zniknęły serwery: $(Live (Read-Json $shared))" }
+  }
+}
+
+# ---------- Tailscale, ~/.ssh/config, menedżer haseł ----------
+if ($Only -eq "systemy") {
+  $work = Join-Path $env:TEMP "wp-systemy"; New-Item -ItemType Directory -Force $work | Out-Null
+
+  # Podstawiony program tailscale.exe: oddaje tę samą odpowiedź, którą sprawdzają testy jednostkowe.
+  $sample = (Resolve-Path (Join-Path $PSScriptRoot "../shared/tailscale-status.json")).Path
+  $code = 'using System; class P { static int Main(string[] a) { if (string.Join(" ", a) != "status --json") return 2; Console.OutputEncoding = new System.Text.UTF8Encoding(false); Console.Write(System.IO.File.ReadAllText(@"' + $sample + '")); return 0; } }'
+  $code | Set-Content (Join-Path $work "ts.cs") -Encoding utf8
+  powershell.exe -NoProfile -Command "Add-Type -TypeDefinition (Get-Content '$work\ts.cs' -Raw) -OutputType ConsoleApplication -OutputAssembly '$work\tailscale.exe'"
+  if (-not (Test-Path "$work\tailscale.exe")) { throw "nie zbudował się podstawiony tailscale.exe" }
+  $env:PATH = "$work;$env:PATH"
+
+  Scenario "systemy" "Tailscale: komputery na Pulpicie i podpowiedź" {
+    Start-Waypoint @{} @(@{ Id = "ts1"; Name = "Serwer w domu"; Host = "serwer.tail1234.ts.net"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "x" })
+    WaitFor { (HasText "Mac Studio") -and (HasText "BIURO-PC") } 30 "komputery z Tailscale"
+    if (HasText "iPhone") { throw "telefon na liście komputerów" }
+    Start-Sleep 1; Shot "tailscale-pulpit"
+    Press (All $AE::NameProperty "Dodaj" | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button } | Select-Object -First 1)
+    WaitFor { Visible "HostBox" } 15 "okno nowego serwera"
+    $added = (Get-One $AE::AutomationIdProperty "HostBox").GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+    if ($added -ne "biuro-pc.tail1234.ts.net") { throw "w oknie jest adres $added" }
+    Shot "tailscale-dodaj"
+    ClickName "Anuluj"; Start-Sleep 1
+    RightClick (RowOf "Serwer w domu"); ClickName "Sprawdź połączenie…"
+    WaitFor { @(All $AE::AutomationIdProperty "CheckHint" | Where-Object { $_.Current.Name -like "Tailscale zgłasza, że ten komputer jest wyłączony*" }).Count -gt 0 } 40 "podpowiedź z Tailscale"
+    Shot "tailscale-podpowiedz"
+  }
+
+  Scenario "systemy" "Import z ~/.ssh/config" {
+    $cfgDir = Join-Path $env:USERPROFILE ".ssh"; New-Item -ItemType Directory -Force $cfgDir | Out-Null
+    "Host brama`n  HostName 10.9.9.1`n  User ops`nHost baza`n  HostName 10.9.9.2`n  ProxyJump brama`nHost github.com`n  User git`n" | Set-Content (Join-Path $cfgDir "config") -Encoding utf8NoBOM
+    Start-Waypoint @{}
+    ClickName "Więcej"; Start-Sleep 1; ClickName "Importuj…"
+    Start-Sleep 1; Shot "import-okno"
+    ClickMouse (Get-One $AE::NameProperty "Konfiguracja SSH")
+    WaitFor { HasText "Import z konfiguracji SSH" } 15 "wynik importu"
+    Shot "import-wynik"; ClickName "OK"; Start-Sleep 1
+    $list = Get-Content (Join-Path $dir "servers.json") -Raw | ConvertFrom-Json
+    $jump = $list | Where-Object Name -eq "brama"; $db = $list | Where-Object Name -eq "baza"
+    if (-not $jump -or $db.SshServerId -ne $jump.Id -or $db.Host -ne "10.9.9.2") { throw "import nie połączył serwera z bramą" }
+    if ($list | Where-Object Name -eq "github.com") { throw "wpis Gita trafił na listę" }
+  }
+
+  Scenario "systemy" "Hasło z KeePassXC" {
+    choco install keepassxc -y --no-progress | Select-Object -Last 2
+    $cli = Join-Path $env:ProgramFiles "KeePassXC\keepassxc-cli.exe"
+    if (-not (Test-Path $cli)) { throw "brak keepassxc-cli.exe" }
+    $db = Join-Path $work "hasła testowe.kdbx"
+    $master = "Główne-" + [guid]::NewGuid().ToString("N").Substring(0, 12)
+    $env:ENCODING_OVERRIDE = "UTF-8"; $OutputEncoding = [Text.UTF8Encoding]::new($false)
+    "$master`n$master" | & $cli db-create -q -p $db
+    $master | & $cli mkdir -q $db "Serwery"
+    "$master`n$pass" | & $cli add -q -p -u wpjeden $db "Serwery/terminal żółty"
+    Remove-Item Env:ENCODING_OVERRIDE
+    Start-Waypoint @{ AutoConnectServerIds = @("e2ekp"); KeePassDatabase = $db } @(
+      @{ Id = "e2ekp"; Name = "Z KeePassXC"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpjeden"; PasswordRef = "keepassxc://Serwery/terminal żółty" })
+    WaitFor { Visible "MaskedBox" } 30 "pytanie o hasło główne"
+    Shot "keepassxc-pytanie"
+    Type-Into "MaskedBox" "zle"; ClickName "OK"
+    WaitFor { @(All $AE::NameProperty "To hasło nie pasuje. Hasło główne do KeePassXC:").Count -gt 0 } 30 "ponowne pytanie"
+    Type-Into "MaskedBox" $master; ClickName "OK"
+    WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 40 "pytanie o klucz serwera"
+    ClickName "Zaufaj i połącz"
+    WaitFor { Visible "DisconnectBtn" } 60 "terminal z hasłem z KeePassXC"
+    Start-Sleep 3; Shot "keepassxc-polaczony"
+    if ((Get-Content (Join-Path $dir "servers.json") -Raw) -match [regex]::Escape($pass)) { throw "hasło trafiło do servers.json" }
+    RightClick (RowOf "Z KeePassXC"); ClickName "Edytuj…"
+    WaitFor { Visible "HostBox" } 15 "okno edycji"
+    ClickMouse (Get-One $AE::NameProperty "Logowanie"); Start-Sleep 1
+    ClickName "Sprawdź"
+    WaitFor { HasText "Działa: hasło zostało odczytane." } 30 "sprawdzenie wpisu"
+    Shot "keepassxc-edycja"
   }
 }
 

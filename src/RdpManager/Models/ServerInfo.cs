@@ -67,6 +67,9 @@ namespace RdpManager.Models
         /// <summary>Czy hasło ma być zapisane w Windows Credential Manager.</summary>
         public bool SavePassword { get; set; }
 
+        /// <summary>Skąd brać hasło zamiast z Menedżera poświadczeń: „op://…", „bitwarden://…", „keepassxc://…" (<see cref="Core.PasswordRef"/>). Puste = z Waypointa.</summary>
+        public string PasswordRef { get; set; } = "";
+
         /// <summary>Odnośnik do współdzielonego profilu poświadczeń ([[CredentialProfile]]); puste = własny login.
         /// Gdy ustawiony, przy łączeniu login/domena/hasło pochodzą z profilu, nie z pól tego serwera.</summary>
         public string CredentialProfileId { get; set; } = "";
