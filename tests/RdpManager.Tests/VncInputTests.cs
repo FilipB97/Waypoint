@@ -9,6 +9,12 @@ namespace RdpManager.Tests
     public class VncInputTests
     {
         [Theory]
+        [InlineData("mac.local", "MAC.local", "127.0.0.1")]   // VNC na tym samym komputerze co SSH
+        [InlineData("localhost", "mac.local", "127.0.0.1")]
+        [InlineData("10.0.0.7", "mac.local", "10.0.0.7")]     // inny komputer za serwerem SSH
+        public void AdresVncWidzianyZSerweraSsh(string vnc, string ssh, string target) => Assert.Equal(target, VncInput.TunnelTarget(vnc, ssh));
+
+        [Theory]
         [InlineData('a', 0x61)]
         [InlineData('A', 0x41)]      // wielka litera jako własny keysym, nie „a” + Shift
         [InlineData('!', 0x21)]      // znak specjalny jako on sam, nie „1” + Shift

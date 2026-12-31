@@ -24,6 +24,9 @@ namespace RdpManager
         public VncView Vnc { get; }
         public bool IsVnc => Vnc != null;
 
+        /// <summary>Hasło do serwera SSH tunelu VNC, gdy nie jest zapisane (tylko w pamięci tej karty).</summary>
+        public string TunnelPassword { get; set; } = "";
+
         /// <summary>Podgląd Glass (WebView2) — null dla pozostałych protokołów.</summary>
         public GlassView Glass { get; }
         public bool IsGlass => Glass != null;

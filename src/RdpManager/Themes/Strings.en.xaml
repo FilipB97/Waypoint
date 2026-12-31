@@ -72,7 +72,7 @@
     <sys:String x:Key="S.set.timeout.sub">Seconds before aborting the attempt (reachability probe)</sys:String>
     <sys:String x:Key="S.set.about.sub">Version, updates and changelog.</sys:String>
     <sys:String x:Key="S.about.whatsnew">What's new</sys:String>
-    <sys:String x:Key="S.about.installedver">Installed version {0} · .NET 8 · Windows</sys:String>
+    <sys:String x:Key="S.about.installedver">Installed version {0} · .NET 10 · Windows</sys:String>
     <sys:String x:Key="S.about.updateavailable">Update available — {0}</sys:String>
     <sys:String x:Key="S.about.updateready">Ready to download and install · {0}</sys:String>
     <sys:String x:Key="S.about.install">Install and restart</sys:String>
@@ -434,6 +434,17 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.se.glass.token">Access token (optional)</sys:String>
     <sys:String x:Key="S.se.glass.hint">Paste the whole link from Glass ("glass link" or from the QR code) into the address field. The token is taken out of it and kept in Windows Credential Manager. On a Tailscale network a token is usually not needed.</sys:String>
     <sys:String x:Key="S.se.vnc.clip">Share the text clipboard with this computer</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh">Connect through SSH (encrypted)</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.none">No tunnel (not encrypted)</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.missing">Deleted SSH server: choose another</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.hint">Pick a saved SSH server. Waypoint uses its login, password or key. Enter the host as the SSH server sees it. For the same computer, use the same address as in SSH.</sys:String>
+    <sys:String x:Key="S.vnc.ssh.pass.title">SSH password</sys:String>
+    <sys:String x:Key="S.vnc.ssh.pass">Password for the SSH tunnel ({0}@{1}):</sys:String>
+    <sys:String x:Key="S.vnc.err.nossh">The SSH server chosen for this connection no longer exists. Choose another one in the server settings.</sys:String>
+    <sys:String x:Key="S.vnc.err.nosshuser">The SSH server chosen for this connection has no user name.</sys:String>
+    <sys:String x:Key="S.vnc.err.sshauth">SSH server "{0}" rejected the login: {1}</sys:String>
+    <sys:String x:Key="S.vnc.err.ssh">could not connect to SSH server "{0}": {1}</sys:String>
+    <sys:String x:Key="S.vnc.err.sshforward">SSH server "{0}" cannot reach {1}:{2}. Check that VNC is enabled there.</sys:String>
     <sys:String x:Key="S.glass.err.cert">The site certificate is invalid or does not match the address. Check the address and the system date.</sys:String>
     <sys:String x:Key="S.glass.err.net">Could not open the Glass page ({0}). Check that Glass is running on that computer and that it is reachable.</sys:String>
     <sys:String x:Key="S.glass.err.crash">The viewer closed unexpectedly.</sys:String>

@@ -855,7 +855,7 @@ namespace RdpManager
         private void AddRestCollection_Click(object sender, RoutedEventArgs e)
         {
             var server = new ServerInfo { Group = "HTTP", Status = ServerStatus.Offline, Protocol = RemoteProtocol.Rest };
-            var dlg = new ServerEditWindow(server, "", _credProfiles) { Owner = this };
+            var dlg = new ServerEditWindow(server, "", _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() != true) return;
             _vm.Add(server);
             PersistServers();
@@ -2755,7 +2755,7 @@ namespace RdpManager
                 RedirectDrives = _settings.DefaultRedirectDrives,
                 RedirectPrinters = _settings.DefaultRedirectDrives
             };
-            var dlg = new ServerEditWindow(server, "", _credProfiles) { Owner = this };
+            var dlg = new ServerEditWindow(server, "", _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 _vm.Add(server);
@@ -3114,14 +3114,14 @@ namespace RdpManager
                 AuthenticationLevel = src.AuthenticationLevel, UseAllMonitors = src.UseAllMonitors,
                 AdminSession = src.AdminSession, MacAddress = src.MacAddress,
                 RemoteAppProgram = src.RemoteAppProgram, RemoteAppArgs = src.RemoteAppArgs,
-                GatewayHostname = src.GatewayHostname, GatewayUsageMethod = src.GatewayUsageMethod,
+                GatewayHostname = src.GatewayHostname, GatewayUsageMethod = src.GatewayUsageMethod, SshServerId = src.SshServerId,
                 SavePassword = src.SavePassword, Status = ServerStatus.Offline
             };
 
             string pw = "";
             if (src.SavePassword) CredentialStore.TryRead(src.CredTarget, out pw);
 
-            var dlg = new ServerEditWindow(copy, pw, _credProfiles) { Owner = this };
+            var dlg = new ServerEditWindow(copy, pw, _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() != true) return;
             _vm.Add(copy);
             if (copy.Protocol == RemoteProtocol.Rest) DuplicateRestData(src.Id, copy.Id);   // skopiuj też drzewo kolekcji
@@ -3153,7 +3153,7 @@ namespace RdpManager
             string current = "";
             if (server.SavePassword) CredentialStore.TryRead(server.CredTarget, out current);
 
-            var dlg = new ServerEditWindow(server, current, _credProfiles) { Owner = this };
+            var dlg = new ServerEditWindow(server, current, _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 PersistServers();

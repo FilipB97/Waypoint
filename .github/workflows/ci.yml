@@ -19,10 +19,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Cache pakietów NuGet (klucz po hashu plików .csproj) — szybszy restore.
       - name: Cache NuGet
@@ -41,3 +41,39 @@ jobs:
 
       - name: Test
         run: dotnet test RdpManager.sln -c Release --no-build --verbosity normal
+
+      # Ten sam plik co w wydaniu, naprawdę uruchomiony: okno główne ma się pokazać, a crash.log nie powstać.
+      # Błędy zasobów XAML i brakujące biblioteki natywne wychodzą dopiero przy starcie.
+      - name: Publish jak w wydaniu
+        run: >
+          dotnet publish src/RdpManager/RdpManager.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish
+
+      - name: Uruchomienie Waypoint.exe
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:APPDATA "RdpManager\crash.log"
+          $p = Start-Process publish/Waypoint.exe -PassThru
+          for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
+          Start-Sleep 12
+          $p.Refresh()
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD/waypoint-start.png")
+          if (Test-Path $log) { Get-Content $log -Raw; throw "crash.log powstal przy starcie" }
+          if ($p.HasExited) { throw "Waypoint zakonczyl sie przy starcie (kod $($p.ExitCode))" }
+          if ($p.MainWindowHandle -eq 0) { throw "okno glowne sie nie pokazalo" }
+          "Okno: $($p.MainWindowTitle)"
+          Stop-Process -Id $p.Id
+
+      - name: Zrzut okna
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Waypoint-windows-start
+          path: waypoint-start.png
+          if-no-files-found: ignore
+          retention-days: 7

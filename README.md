@@ -1,7 +1,7 @@
 # Waypoint
 
 **Waypoint** is a modern, tabbed **multi-protocol connection manager** for Windows, built with WPF
-(.NET 8) and the Windows 11 **Fluent / Mica** design. It handles **RDP, SSH, VNC, Telnet and serial**
+(.NET 10) and the Windows 11 **Fluent / Mica** design. It handles **RDP, SSH, VNC, Telnet and serial**
 sessions, an **SFTP/FTP file manager** and a built-in **REST/API client** — all in one window. RDP uses
 the official Microsoft ActiveX control (`mstscax`); SSH / Telnet / serial run on an embedded
 **xterm.js terminal**. It aims to be a comfortable daily replacement for `mstsc.exe`, PuTTY, WinSCP and
@@ -33,7 +33,8 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
   local **port-forwarding tunnels**, copy-on-select, Ctrl+Shift+C/V, Ctrl+wheel font size.
 - **VNC** — connect to any VNC server in a tab, next to your RDP and SSH sessions: the remote cursor,
   lossless compression (ZRLE), a shared text clipboard, a pixel-for-pixel **sharp text** mode, and
-  automatic recovery when the remote resolution changes.
+  automatic recovery when the remote resolution changes. Can run **through SSH** using one of your saved
+  SSH servers, so the picture and keystrokes are encrypted.
 - **Glass** — open a Mac, PC or Linux machine running [Glass](https://github.com/Ntarasiuk/glass) in a tab:
   low-latency video, sharp text, sound, clipboard and files. Paste a Glass link; the token goes to
   Windows Credential Manager, not to the server list.
@@ -95,7 +96,7 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
 ## Requirements
 
 - Windows 10 / 11 (x64) — the app relies on the Windows RDP ActiveX control.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download) to build (the runtime to run a published build).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build (the runtime to run a published build).
 
 ## Build & run
 

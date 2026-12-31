@@ -126,6 +126,14 @@ namespace RdpManager.Models
         /// </summary>
         public int GatewayUsageMethod { get; set; }
 
+        /// <summary>VNC przez tunel SSH: Id zapisanego serwera SSH, którego loginem i kluczem zestawiamy tunel.
+        /// Puste = połączenie bezpośrednie. Host jest wtedy adresem widzianym z serwera SSH.</summary>
+        public string SshServerId { get; set; } = "";
+
+        /// <summary>Czy to VNC przez tunel SSH (adres może być nieosiągalny z tego komputera).</summary>
+        [JsonIgnore]
+        public bool IsVncOverSsh => Protocol == RemoteProtocol.Vnc && !string.IsNullOrEmpty(SshServerId);
+
         /// <summary>Klucz w Credential Manager (hasło NIE jest trzymane w tym modelu ani w JSON).</summary>
         [JsonIgnore]
         public string CredTarget => "RdpManager:" + Id;

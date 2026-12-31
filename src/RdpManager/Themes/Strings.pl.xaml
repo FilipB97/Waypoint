@@ -72,7 +72,7 @@
     <sys:String x:Key="S.set.timeout.sub">Sekundy do przerwania próby (sonda osiągalności)</sys:String>
     <sys:String x:Key="S.set.about.sub">Wersja, aktualizacje i historia zmian.</sys:String>
     <sys:String x:Key="S.about.whatsnew">Co nowego</sys:String>
-    <sys:String x:Key="S.about.installedver">Zainstalowana wersja {0} · .NET 8 · Windows</sys:String>
+    <sys:String x:Key="S.about.installedver">Zainstalowana wersja {0} · .NET 10 · Windows</sys:String>
     <sys:String x:Key="S.about.updateavailable">Dostępna aktualizacja — {0}</sys:String>
     <sys:String x:Key="S.about.updateready">Gotowe do pobrania i instalacji · {0}</sys:String>
     <sys:String x:Key="S.about.install">Zainstaluj i uruchom ponownie</sys:String>
@@ -434,6 +434,17 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.se.glass.token">Token dostępu (opcjonalnie)</sys:String>
     <sys:String x:Key="S.se.glass.hint">Wklej w polu adresu cały link z Glass („glass link" albo z kodu QR). Token zostanie z niego wyjęty i trafi do Menedżera poświadczeń Windows. W sieci Tailscale token zwykle nie jest potrzebny.</sys:String>
     <sys:String x:Key="S.se.vnc.clip">Wspólny schowek tekstowy z tym komputerem</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh">Połącz przez SSH (szyfrowanie)</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.none">Bez tunelu (bez szyfrowania)</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.missing">Usunięty serwer SSH: wybierz inny</sys:String>
+    <sys:String x:Key="S.se.vnc.ssh.hint">Wybierz zapisany serwer SSH. Waypoint użyje jego loginu, hasła albo klucza. Host podaj tak, jak widzi go serwer SSH. Dla tego samego komputera wystarczy ten sam adres co w SSH.</sys:String>
+    <sys:String x:Key="S.vnc.ssh.pass.title">Hasło SSH</sys:String>
+    <sys:String x:Key="S.vnc.ssh.pass">Hasło do tunelu SSH ({0}@{1}):</sys:String>
+    <sys:String x:Key="S.vnc.err.nossh">Serwer SSH wybrany dla tego połączenia już nie istnieje. Wybierz inny w edycji serwera.</sys:String>
+    <sys:String x:Key="S.vnc.err.nosshuser">Serwer SSH wybrany dla tego połączenia nie ma nazwy użytkownika.</sys:String>
+    <sys:String x:Key="S.vnc.err.sshauth">serwer SSH „{0}” odrzucił logowanie: {1}</sys:String>
+    <sys:String x:Key="S.vnc.err.ssh">nie udało się połączyć z serwerem SSH „{0}”: {1}</sys:String>
+    <sys:String x:Key="S.vnc.err.sshforward">serwer SSH „{0}” nie może połączyć się z {1}:{2}. Sprawdź, czy VNC jest tam włączone.</sys:String>
     <sys:String x:Key="S.glass.err.cert">Certyfikat strony jest nieważny albo nie pasuje do adresu. Sprawdź adres i datę w systemie.</sys:String>
     <sys:String x:Key="S.glass.err.net">Nie można otworzyć strony Glass ({0}). Sprawdź, czy Glass działa na tym komputerze i czy jest do niego dostęp.</sys:String>
     <sys:String x:Key="S.glass.err.crash">Podgląd nieoczekiwanie się zamknął.</sys:String>

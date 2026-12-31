@@ -42,10 +42,10 @@ jobs:
         with:
           fetch-depth: 0   # pełna historia + tagi — do policzenia następnej wersji i listy zmian od poprzedniego wydania
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Wersja liczona jest z ostatniego taga (git), więc nie trzeba jej znać ani wpisywać.
       # Wartości do env (nie inline ${{ }} w skrypcie) — chroni przed script injection.
@@ -239,7 +239,7 @@ jobs:
           ref: ${{ needs.release.outputs.tag }}
       - name: FreeRDP (pamięć podręczna)
         id: freerdp-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/freerdp
           key: freerdp-macos-${{ hashFiles('mac/scripts/build-freerdp.sh') }}

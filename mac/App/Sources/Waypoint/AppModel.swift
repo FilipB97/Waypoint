@@ -249,6 +249,9 @@ final class AppModel {
             // Jedna konsola na kolekcję — druga karta tej samej kolekcji nadpisywałaby zmiany pierwszej.
             if let open = sessions.first(where: { $0.rest?.server.id == s.id }) { activeSessionID = open.id }
             else { add(.rest(RestSession(server: s, dataDirectory: dataDirectory))) }
+        case .vnc? where s.vncNeedsSshTunnel:
+            // Bez tunelu połączenie poszłoby bez szyfrowania (albo na ten komputer, gdy host to localhost).
+            alert = AppAlert(title: s.displayName, message: L("vnc.ssh.windows"))
         case .vnc?:
             openExternal(ExternalLinks.vncURL(s), for: s, opened: L("vnc.opened"))
         case .http?, .glass?:
