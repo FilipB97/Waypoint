@@ -582,6 +582,41 @@ enum Smoke {
         } else {
             note("uwaga: nie otworzyło się okno Ustawień", out)
         }
+        // Wspólna lista: plik powstaje, a serwer dopisany przez „drugi komputer" pojawia się na liście i zachowuje pole z Windows.
+        let cloud = FileManager.default.temporaryDirectory.appendingPathComponent("wp-chmura-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: cloud, withIntermediateDirectories: true)
+        model.settings.syncFolder = cloud.path
+        let shared = cloud.appendingPathComponent(SyncFolder.fileName)
+        await model.sync.run()
+        _ = await waitFor(10, { FileManager.default.fileExists(atPath: shared.path) ? true : nil })
+        var syncOK = false
+        if var doc = (try? Data(contentsOf: shared)).flatMap({ try? SyncDocument(data: $0) }) {
+            let had = doc.servers.count
+            doc.servers["zwindows"] = SyncEntry(time: Int64(Date().timeIntervalSince1970 * 1000), data: [
+                "Name": .string("Dodany w Windows"), "Host": .string("10.0.0.9"), "Port": .number(3389), "Protocol": .string("Rdp"), "AudioMode": .number(1)])
+            try? doc.serialized().write(to: shared, options: .atomic)
+            await model.sync.run()
+            let added = await waitFor(10, { model.servers.first { $0.id == "zwindows" } })
+            syncOK = had > 0 && added?.name == "Dodany w Windows" && added?.rdpAudioMode == 1 && !model.sync.failed
+            if let added { model.delete(added) }
+            await model.sync.run()
+            let gone = await waitFor(10, { (try? Data(contentsOf: shared)).flatMap { try? SyncDocument(data: $0) }?.servers["zwindows"]?.deleted == true ? true : nil })
+            syncOK = syncOK && gone == true
+        }
+        model.sync.disable()
+        try? FileManager.default.removeItem(at: cloud)
+        note(syncOK ? "OK: wspólna lista serwerów — zapis, zmiana z drugiego komputera, usunięcie" : "FAIL: wspólna lista (\(model.sync.status))", out)
+        ok = ok && syncOK
+
+        // Arkusz „Sprawdź połączenie" — zrzut (serwer SSH z testu, na tym komputerze).
+        if let s = model.servers.first(where: { $0.proto == .ssh }), let main = NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.resizable) }) {
+            model.checkConnection(s)
+            try? await Task.sleep(for: .seconds(4))
+            if let sheet = main.attachedSheet { snapshot(sheet, out.appendingPathComponent("12-sprawdzanie.png")) }
+            else { note("uwaga: nie otworzył się arkusz sprawdzania połączenia", out) }
+            model.checkTarget = nil
+        }
+
         // Link waypoint://connect/… (Skróty): nieznany serwer → komunikat; link z menu serwera prowadzi z powrotem do niego.
         model.alert = nil
         model.openLink(URL(string: "waypoint://connect/nie-ma-takiego-serwera")!)

@@ -16,6 +16,8 @@ struct SettingsView: View {
                 .tabItem { Label(L("set.tab.startup"), systemImage: "play.circle") }
             PasswordSettings()
                 .tabItem { Label(L("set.tab.passwords"), systemImage: "key") }
+            DataSettings()
+                .tabItem { Label(L("set.tab.data"), systemImage: "externaldrive") }
         }
         .frame(width: 500)
         .onChange(of: model.settings) { old, new in
@@ -103,20 +105,6 @@ private struct GeneralSettings: View {
                 Toggle(L("set.confirmclose"), isOn: $model.settings.confirmCloseConnected)
                 Toggle(L("set.log"), isOn: $model.settings.connectionLogEnabled)
                 Button(L("log.reveal")) { model.revealConnectionLog() }
-            }
-            SyncSettingsSection()
-            Section {
-                Toggle(L("set.termlog"), isOn: $model.settings.termLogEnabled)
-                if model.settings.termLogEnabled {
-                    LabeledContent(L("set.termlog.folder")) {
-                        Text((model.settings.termLogDirectory.path as NSString).abbreviatingWithTildeInPath)
-                            .lineLimit(1).truncationMode(.middle).help(model.settings.termLogDirectory.path)
-                        Button(L("edit.choose")) { model.chooseTermLogFolder() }
-                        Button(L("set.termlog.open")) { model.openTermLogFolder() }
-                    }
-                }
-            } footer: {
-                Text(L("set.termlog.hint")).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -218,6 +206,33 @@ private struct StartupSettings: View {
         guard let i = ids.firstIndex(of: s.id), ids.indices.contains(i + by) else { return }
         ids.swapAt(i, i + by)
         model.settings.autoConnectServerIds = ids
+    }
+}
+
+/// Wspólna lista serwerów i zapisy sesji terminala.
+private struct DataSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            SyncSettingsSection()
+            Section {
+                Toggle(L("set.termlog"), isOn: $model.settings.termLogEnabled)
+                if model.settings.termLogEnabled {
+                    LabeledContent(L("set.termlog.folder")) {
+                        Text((model.settings.termLogDirectory.path as NSString).abbreviatingWithTildeInPath)
+                            .lineLimit(1).truncationMode(.middle).help(model.settings.termLogDirectory.path)
+                        Button(L("edit.choose")) { model.chooseTermLogFolder() }
+                        Button(L("set.termlog.open")) { model.openTermLogFolder() }
+                    }
+                }
+            } footer: {
+                Text(L("set.termlog.hint")).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

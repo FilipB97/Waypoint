@@ -5,9 +5,9 @@ name: macOS
 on:
   push:
     branches: ["**"]
-    paths: ["mac/**", ".github/workflows/mac.yml"]
+    paths: ["mac/**", "tests/shared/**", ".github/workflows/mac.yml"]
   pull_request:
-    paths: ["mac/**", ".github/workflows/mac.yml"]
+    paths: ["mac/**", "tests/shared/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
 
 concurrency:

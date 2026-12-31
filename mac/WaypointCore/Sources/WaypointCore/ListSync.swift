@@ -7,6 +7,9 @@ public struct SyncEntry: Equatable, Sendable {
     public var time: Int64
     public var data: JSONObject?
     public var deleted: Bool { data == nil }
+
+    public init(time: Int64, data: JSONObject?) { self.time = time; self.data = data }
+
     /// Zapis niezależny od kolejności pól; po nim poznajemy, czy coś się zmieniło.
     var canonical: String { data.map { ListSync.canonical(.object($0)) } ?? "" }
 }
