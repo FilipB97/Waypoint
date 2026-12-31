@@ -49,7 +49,7 @@ jobs:
         run: sudo env "PATH=$RUNNER_TEMP/$SWIFT_DIR/usr/bin:$PATH" bash mac/scripts/core-integration-linux.sh
 
   app-macos:
-    runs-on: macos-15
+    runs-on: macos-26   # Xcode 26+: dopiero z tym SDK macOS daje aplikacji obecny wygląd (szkło)
     steps:
       - uses: actions/checkout@v7
       - name: Wersja Swift / Xcode
