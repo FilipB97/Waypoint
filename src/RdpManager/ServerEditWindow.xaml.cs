@@ -35,6 +35,7 @@ namespace RdpManager
             SavePassCheck.IsChecked = server.SavePassword;
 
             EdClipboard.IsChecked = server.RedirectClipboard;
+            VncClipCheck.IsChecked = server.RedirectClipboard;
             EdDrives.IsChecked = server.RedirectDrives;
             EdPrinters.IsChecked = server.RedirectPrinters;
             EdAdmin.IsChecked = server.AdminSession;
@@ -62,7 +63,8 @@ namespace RdpManager
                 server.Protocol == RemoteProtocol.Vnc ? 5 :
                 server.Protocol == RemoteProtocol.Sftp ? 6 :
                 server.Protocol == RemoteProtocol.Ftp ? 7 :
-                server.Protocol == RemoteProtocol.Rest ? 8 : 0;
+                server.Protocol == RemoteProtocol.Rest ? 8 :
+                server.Protocol == RemoteProtocol.Glass ? 9 : 0;
             KeyPathBox.Text = server.PrivateKeyPath ?? "";
             TunnelsBox.Text = server.Tunnels == null ? "" : string.Join(Environment.NewLine, server.Tunnels);
             FtpTlsCombo.SelectedIndex = Math.Clamp(server.FtpEncryption, 0, 3);
@@ -200,7 +202,7 @@ namespace RdpManager
 
         private static int DefaultPortFor(int protocolIndex)
             => protocolIndex == 1 ? 22 : protocolIndex == 2 ? 23 : protocolIndex == 3 ? 115200
-             : protocolIndex == 4 ? 443 : protocolIndex == 5 ? 5900 : protocolIndex == 6 ? 22 : protocolIndex == 7 ? 21 : 3389;
+             : protocolIndex == 4 || protocolIndex == 9 ? 443 : protocolIndex == 5 ? 5900 : protocolIndex == 6 ? 22 : protocolIndex == 7 ? 21 : 3389;
 
         // Widoczność pól zależnie od protokołu: RDP = wszystko; SSH = poświadczenia + klucz + tunele;
         // Telnet/Serial = bez poświadczeń (logowanie w terminalu); WWW = tylko URL (bez portu).
@@ -208,11 +210,11 @@ namespace RdpManager
         private void ApplyProtocolState()
         {
             int idx = ProtocolCombo.SelectedIndex;
-            bool rdp = idx == 0, ssh = idx == 1, serial = idx == 3, http = idx == 4, vnc = idx == 5, sftp = idx == 6, ftp = idx == 7, rest = idx == 8;
-            bool urlMode = http || rest;   // Host = URL, bez portu i bez poświadczeń w edytorze (REST auth jest w konsoli)
+            bool rdp = idx == 0, ssh = idx == 1, serial = idx == 3, http = idx == 4, vnc = idx == 5, sftp = idx == 6, ftp = idx == 7, rest = idx == 8, glass = idx == 9;
+            bool urlMode = http || rest || glass;   // Host = URL, bez portu i bez poświadczeń w edytorze (REST auth jest w konsoli)
             bool ftpAnon = ftp && FtpAnonCheck.IsChecked == true;   // anonimowy FTP: bez loginu/hasła
             bool user = (rdp || ssh || sftp || ftp) && !ftpAnon;  // login (VNC hasłem; FTP anonimowy = brak)
-            bool pass = (rdp || ssh || vnc || sftp || ftp) && !ftpAnon;   // pole hasła
+            bool pass = (rdp || ssh || vnc || sftp || ftp || glass) && !ftpAnon;   // pole hasła
 
             var rdpVis = rdp ? Visibility.Visible : Visibility.Collapsed;
             TabRdp.Visibility = rdpVis;                 // zakładka „Opcje RDP" tylko dla RDP
@@ -235,6 +237,9 @@ namespace RdpManager
             var passVis = pass ? Visibility.Visible : Visibility.Collapsed;
             PassLabel.Visibility = passVis;
             PassPanel.Visibility = passVis;
+            PassLabel.Text = LocalizationManager.S(glass ? "S.se.glass.token" : "S.pass");
+            GlassHint.Visibility = glass ? Visibility.Visible : Visibility.Collapsed;
+            VncClipCheck.Visibility = vnc ? Visibility.Visible : Visibility.Collapsed;
 
             var portVis = urlMode ? Visibility.Collapsed : Visibility.Visible;   // URL niesie port w sobie
             PortLabel.Visibility = portVis;
@@ -243,7 +248,7 @@ namespace RdpManager
             HostLabel.Text = serial ? LocalizationManager.S("S.se.comport")
                            : urlMode ? LocalizationManager.S("S.se.url") : "Host";
             PortLabel.Text = serial ? LocalizationManager.S("S.se.baud") : "Port";
-            HostBox.PlaceholderText = serial ? "COM3" : urlMode ? "https://…" : "";
+            HostBox.PlaceholderText = serial ? "COM3" : glass ? "https://mac-studio.tailnet.ts.net" : urlMode ? "https://…" : "";
         }
 
         // ---------- Profil poświadczeń ----------
@@ -360,6 +365,7 @@ namespace RdpManager
                          : idx == 6 ? RemoteProtocol.Sftp
                          : idx == 7 ? RemoteProtocol.Ftp
                          : idx == 8 ? RemoteProtocol.Rest
+                         : idx == 9 ? RemoteProtocol.Glass
                          : RemoteProtocol.Rdp;
             bool ssh = protocol == RemoteProtocol.Ssh;
             bool rdp = protocol == RemoteProtocol.Rdp;
@@ -368,7 +374,18 @@ namespace RdpManager
             bool ftp = protocol == RemoteProtocol.Ftp;
             bool anon = ftp && FtpAnonCheck.IsChecked == true;
             bool creds = rdp || ssh || sftp || ftp; // login — Telnet/Serial/WWW/VNC nie mają loginu w modelu
-            bool passProto = creds || vnc;   // hasło (VNC uwierzytelnia samym hasłem)
+            bool glass = protocol == RemoteProtocol.Glass;
+            bool passProto = creds || vnc || glass;   // hasło (VNC uwierzytelnia samym hasłem, Glass tokenem)
+
+            // Wklejony link z Glass niesie po „#" token albo kod: adres zapisujemy bez niego, sekret idzie do Menedżera poświadczeń.
+            string glassAddress = "", glassSecret = "";
+            if (glass && !GlassAddress.TryParse(HostBox.Text, out glassAddress, out glassSecret))
+            {
+                FocusInvalid(HostBox, TabConn);
+                MessageBox.Show(string.Format(LocalizationManager.S("S.st.badurl"), HostBox.Text.Trim()),
+                    LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             // Tunele i MAC: waliduj PRZED zapisem czegokolwiek (błąd = nic się nie zmienia).
             var tunnels = TunnelSpec.ParseAll(TunnelsBox.Text, out string badTunnel);
@@ -408,7 +425,7 @@ namespace RdpManager
             _server.FtpAnonymous = anon;
 
             _server.Name = NameBox.Text.Trim();
-            _server.Host = HostBox.Text.Trim();
+            _server.Host = glass ? glassAddress : HostBox.Text.Trim();
             _server.Port = int.TryParse(PortBox.Text.Trim(), out var p) ? p : DefaultPortFor(idx);
             // Puste pole grupy = domyślny „kosz" lokalizowany przy wyświetlaniu (nie zapisujemy nazwy PL).
             // REST bez grupy → domyślnie „HTTP", żeby kolekcje ładnie zbierały się w drzewie serwerów.
@@ -425,7 +442,7 @@ namespace RdpManager
             _server.Domain = (!useProfile && rdp && !_server.UseWindowsAccount) ? DomainBox.Text.Trim() : "";
             _server.SavePassword = !useProfile && passProto && !_server.UseWindowsAccount && !anon && SavePassCheck.IsChecked == true;
 
-            _server.RedirectClipboard = EdClipboard.IsChecked == true;
+            _server.RedirectClipboard = (vnc ? VncClipCheck : EdClipboard).IsChecked == true;
             _server.RedirectDrives = EdDrives.IsChecked == true;
             _server.RedirectPrinters = EdPrinters.IsChecked == true;
             _server.AdminSession = rdp && EdAdmin.IsChecked == true;
@@ -444,6 +461,7 @@ namespace RdpManager
             _server.Initials = RdpUtils.MakeInitials(_server.Name);   // zawsze z nazwy (leczy stare inicjały z IP)
 
             EnteredPassword = (!useProfile && passProto && !_server.UseWindowsAccount && !anon) ? CurrentPassword() : "";
+            if (glassSecret.Length > 0) { EnteredPassword = glassSecret; _server.SavePassword = true; }
             DialogResult = true;
         }
 

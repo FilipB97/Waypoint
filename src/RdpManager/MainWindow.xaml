@@ -519,6 +519,13 @@
                                     Visibility="Collapsed" ToolTip="{DynamicResource S.tip.cad}" AutomationProperties.Name="{DynamicResource S.tip.cad}">
                                 <ui:SymbolIcon Symbol="Keyboard24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
                             </Button>
+                            <Button x:Name="VncSizeBtn" Style="{DynamicResource IconBtn}" Click="VncActualSize_Click" Visibility="Collapsed">
+                                <ui:SymbolIcon x:Name="VncSizeIcon" Symbol="ZoomFit24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                            </Button>
+                            <Button x:Name="RemoteRefreshBtn" Style="{DynamicResource IconBtn}" Click="RemoteRefresh_Click"
+                                    Visibility="Collapsed" ToolTip="{DynamicResource S.remote.refresh}" AutomationProperties.Name="{DynamicResource S.remote.refresh}">
+                                <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                            </Button>
                             <Button Style="{DynamicResource IconBtn}" Click="ToggleFocus_Click" ToolTip="{DynamicResource S.focus.toggle}" AutomationProperties.Name="{DynamicResource S.focus.toggle}">
                                 <TextBlock Text="&#x25A3;" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}" VerticalAlignment="Center"/>
                             </Button>

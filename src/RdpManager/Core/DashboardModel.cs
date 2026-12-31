@@ -100,6 +100,7 @@ namespace RdpManager.Core
                 case RemoteProtocol.Telnet: return "Telnet";
                 case RemoteProtocol.Serial: return "Serial";
                 case RemoteProtocol.Http: return "HTTP";
+                case RemoteProtocol.Glass: return "Glass";
                 default: return p.ToString().ToUpperInvariant();
             }
         }
@@ -114,6 +115,7 @@ namespace RdpManager.Core
             switch (p)
             {
                 case RemoteProtocol.Rdp:
+                case RemoteProtocol.Glass:
                 case RemoteProtocol.Vnc: return "ProtoRdp";
                 case RemoteProtocol.Ssh: return "ProtoSsh";
                 case RemoteProtocol.Sftp:

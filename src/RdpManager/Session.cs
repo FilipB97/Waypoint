@@ -20,9 +20,13 @@ namespace RdpManager
         public XtermControl Term { get; }
         public bool IsTerm => Term != null;
 
-        /// <summary>Widok VNC (WPF, protokół z RemoteViewing) — null dla pozostałych protokołów.</summary>
+        /// <summary>Widok VNC (WPF, protokół w Core/Rfb) — null dla pozostałych protokołów.</summary>
         public VncView Vnc { get; }
         public bool IsVnc => Vnc != null;
+
+        /// <summary>Podgląd Glass (WebView2) — null dla pozostałych protokołów.</summary>
+        public GlassView Glass { get; }
+        public bool IsGlass => Glass != null;
 
         /// <summary>Terminal SSH, jeśli to sesja SSH (skrót dla ścieżek SSH-owych: SFTP, tunele).</summary>
         public SshTerminalControl Ssh => Term as SshTerminalControl;
@@ -44,6 +48,7 @@ namespace RdpManager
                                       : IsFiles ? (FrameworkElement)Files
                                       : IsRest ? (FrameworkElement)Rest
                                       : IsVnc ? (FrameworkElement)Vnc
+                                      : IsGlass ? (FrameworkElement)Glass
                                       : Host;
 
         public FrameworkElement TabButton { get; set; }
@@ -84,6 +89,13 @@ namespace RdpManager
         {
             Server = server;
             Vnc = vnc;
+        }
+
+        /// <summary>Sesja Glass — strona zdalnego komputera w WebView2.</summary>
+        public Session(ServerInfo server, GlassView glass)
+        {
+            Server = server;
+            Glass = glass;
         }
 
         /// <summary>Sesja plikowa (SFTP/FTP) — panel plików zamiast kontrolki/terminala; łączy się leniwie.</summary>

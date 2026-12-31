@@ -96,6 +96,7 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 | Generator haseł / tokenów / GUID | ✅ | ✅ (⌥⌘G) |
 | Telnet, port szeregowy | ✅ | ✅ (terminal karty; `/dev/cu.*`) |
 | VNC | wbudowany | Udostępnianie ekranu macOS (`vnc://`) |
+| Glass | w karcie | przeglądarka |
 | Strony WWW | przeglądarka | przeglądarka |
 | Import: mRemoteNG, RDCMan, RDM, FileZilla | ✅ | ✅ (Plik → Importuj z innego programu) |
 | Eksport profilu | ✅ | ✅ (format Windows, bez haseł) |

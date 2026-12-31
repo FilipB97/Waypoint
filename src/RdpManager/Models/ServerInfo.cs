@@ -173,7 +173,8 @@ namespace RdpManager.Models
         Vnc,
         Sftp,  // dopisywać na KOŃCU (enum serializowany po nazwie; kolejność ważna dla combo w edytorze)
         Ftp,
-        Rest   // klient HTTP/REST („wpis = jedno API"); Host = bazowy URL
+        Rest,  // klient HTTP/REST („wpis = jedno API"); Host = bazowy URL
+        Glass  // podgląd Glass w karcie; Host = adres strony bez sekretów (token w Menedżerze poświadczeń)
     }
 
     /// <summary>Grupa serwerów w drzewie (Produkcja / Staging / Klienci …).</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,37 +9,54 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using RdpManager.Core;
-using RemoteViewing.Vnc;
+using RdpManager.Core.Rfb;
 
 namespace RdpManager
 {
     /// <summary>
-    /// Widok sesji VNC w WPF. Z RemoteViewing bierze tylko protokół (<see cref="VncClient"/>): obraz, mysz
-    /// i klawiaturę obsługuje sam. Kontrolka WinForms z biblioteki przerysowywała cały obraz w GDI+ przy każdej
-    /// zmianie i wysyłała kody klawiszy zamiast znaków, przez co laguje i hasło na macOS było odrzucane.
-    /// Spec: docs/specs/vnc-wpf-view.md.
+    /// Widok sesji VNC w WPF: obraz, kursor, mysz, klawiatura i schowek. Protokół jest w <see cref="RfbClient"/>.
+    /// Spec: docs/specs/vnc-wpf-view.md i docs/specs/mac-remote.md.
     /// </summary>
     public sealed class VncView : Border
     {
         // Modyfikatory inne niż Shift: puszczane na czas znaku z AltGr (Ctrl+Alt), żeby serwer nie dostał skrótu.
         private static readonly HashSet<int> NonShiftModifiers = new HashSet<int> { 0xFFE3, 0xFFE4, 0xFFE9, 0xFFEA, 0xFFEB, 0xFFEC };
 
-        private readonly Image _image = new Image { Stretch = Stretch.Uniform };
+        private readonly Image _image = new Image { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        private readonly ScrollViewer _scroll;
+        private readonly DispatcherTimer _idle;
         private readonly HashSet<int> _keysDown = new HashSet<int>();
         private readonly object _dirtyLock = new object();
         private Int32Rect _dirty = Int32Rect.Empty;
         private bool _flushQueued;
         private int _wheelDelta;
         private WriteableBitmap _bitmap;
-        private VncClient _client;
+        private RfbClient _client;
+        private RfbCursor _cursor;
+        private double _cursorScale;
+        private bool _actualSize;
+        private bool _drawFailed;
+        private int _burst;
+        private uint _clipSeq;
+
+        /// <summary>Rysowanie się nie udało (raz, do następnego udanego) — bez tego sesja wyglądała na zawieszoną.</summary>
+        public event Action<Exception> DrawFailed;
+
+        /// <summary>Wspólny schowek tekstowy z tą sesją.</summary>
+        public bool ShareClipboard { get; set; } = true;
 
         public VncView()
         {
             Background = Brushes.Black;
             Focusable = true;
             FocusVisualStyle = null;
-            RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.Linear);
-            Child = _image;
+            UseLayoutRounding = true;
+            _scroll = new ScrollViewer { Focusable = false, Content = _image, Background = Brushes.Black };
+            Child = _scroll;
+            _idle = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
+            _idle.Tick += (s, e) => { _idle.Stop(); _burst = 0; ApplyScaling(); };
+            _image.SizeChanged += (s, e) => { ApplyScaling(); ApplyCursor(); };
+            ApplyMode();
 
             _image.MouseDown += (s, e) => { Focus(); _image.CaptureMouse(); SendPointer(e, 0); e.Handled = true; };
             _image.MouseUp += (s, e) =>
@@ -66,7 +84,7 @@ namespace RdpManager
         }
 
         /// <summary>Klient protokołu. Ustawienie null odłącza widok od zamykanego połączenia.</summary>
-        public VncClient Client
+        public RfbClient Client
         {
             get => _client;
             set
@@ -75,25 +93,143 @@ namespace RdpManager
                 {
                     ReleaseKeys();
                     _client.FramebufferChanged -= OnFramebufferChanged;
+                    _client.CursorChanged -= OnCursorChanged;
+                    _client.ClipboardReceived -= OnClipboardReceived;
                 }
                 _client = value;
-                if (_client != null) _client.FramebufferChanged += OnFramebufferChanged;
+                _cursor = null;
+                ApplyCursor();
+                _clipSeq = 0;
+                _drawFailed = false;
+                if (_client != null)
+                {
+                    _client.FramebufferChanged += OnFramebufferChanged;
+                    _client.CursorChanged += OnCursorChanged;
+                    _client.ClipboardReceived += OnClipboardReceived;
+                }
             }
+        }
+
+        // ---------- wielkość i ostrość ----------
+
+        /// <summary>true = piksel w piksel (najostrzejszy tekst, przy większym ekranie zdalnym z przewijaniem),
+        /// false = cały ekran dopasowany do okna.</summary>
+        public bool ActualSize
+        {
+            get => _actualSize;
+            set { _actualSize = value; ApplyMode(); }
+        }
+
+        private double Dpi => VisualTreeHelper.GetDpi(this).DpiScaleX;
+
+        private void ApplyMode()
+        {
+            var bars = _actualSize ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            _scroll.HorizontalScrollBarVisibility = bars;
+            _scroll.VerticalScrollBarVisibility = bars;
+            if (_actualSize && _bitmap != null)
+            {
+                _image.Stretch = Stretch.Fill;
+                _image.Width = _bitmap.PixelWidth / Dpi;
+                _image.Height = _bitmap.PixelHeight / Dpi;
+            }
+            else
+            {
+                _image.Stretch = Stretch.Uniform;
+                _image.Width = _image.Height = double.NaN;
+            }
+            ApplyScaling();
+            ApplyCursor();
+        }
+
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            ApplyMode();
+        }
+
+        // Piksele ekranu lokalnego na jeden zdalny.
+        private double ImageScale => _bitmap == null || _image.ActualWidth <= 0 ? 1 : _image.ActualWidth * Dpi / _bitmap.PixelWidth;
+
+        // Skala 1:1 bez wygładzania. Zmniejszony ekran Retina: gdy obraz stoi, dokładne (wolniejsze) skalowanie, dzięki
+        // któremu tekst jest ostry; w ruchu szybkie. Kilka drobnych zmian (migający kursor) nie przełącza trybu.
+        private void ApplyScaling()
+        {
+            var mode = Math.Abs(ImageScale - 1) < 0.002 ? BitmapScalingMode.NearestNeighbor
+                     : _burst >= 5 ? BitmapScalingMode.Linear : BitmapScalingMode.HighQuality;
+            if (RenderOptions.GetBitmapScalingMode(_image) != mode) RenderOptions.SetBitmapScalingMode(_image, mode);
+        }
+
+        // ---------- kursor ----------
+
+        private void OnCursorChanged(object sender, RfbCursor cursor)
+            => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (!ReferenceEquals(sender, _client)) return;
+                _cursor = cursor;
+                _cursorScale = 0;
+                ApplyCursor();
+            }));
+
+        private void ApplyCursor()
+        {
+            if (_cursor == null || _cursor.IsEmpty) { _image.Cursor = Cursors.Arrow; _cursorScale = 0; return; }
+            double scale = VncInput.CursorScale(_cursor.Width, _cursor.Height, ImageScale, Dpi);
+            if (Math.Abs(scale - _cursorScale) < 0.01) return;
+            _cursorScale = scale;
+            _image.Cursor = VncCursor.Create(_cursor, scale) ?? Cursors.Arrow;
+        }
+
+        // ---------- schowek ----------
+
+        // Schowek wysyłamy, gdy sesja dostaje fokus, a nie przy każdej zmianie w Windows.
+        private void SendClipboard()
+        {
+            if (!ShareClipboard || _client == null || !_client.IsConnected) return;
+            uint seq = GetClipboardSequenceNumber();
+            if (seq == _clipSeq) return;
+            _clipSeq = seq;
+            try { if (Clipboard.ContainsText()) _client.SendClipboard(Clipboard.GetText()); }
+            catch (ExternalException) { _clipSeq = 0; }   // zajęty przez inny program: spróbujemy przy następnym fokusie
+        }
+
+        private void OnClipboardReceived(object sender, string text)
+            => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                // Tylko widoczna sesja: karta w tle nie podmienia schowka.
+                if (!ShareClipboard || !ReferenceEquals(sender, _client) || !IsVisible) return;
+                try
+                {
+                    Clipboard.SetDataObject(text, true);
+                    _clipSeq = GetClipboardSequenceNumber();   // nie odsyłaj tego samego
+                }
+                catch (ExternalException) { /* zajęty przez inny program */ }
+            }));
+
+        [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
+
+        /// <summary>Po połączeniu: fokus i schowek (widok mógł mieć fokus już wcześniej).</summary>
+        public void Activate()
+        {
+            Focus();
+            SendClipboard();
+        }
+
+        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+        {
+            base.OnGotKeyboardFocus(e);
+            SendClipboard();
         }
 
         // ---------- obraz ----------
 
         // Wątek sieciowy: sumuje zmienione obszary i kolejkuje najwyżej jedno kopiowanie naraz. Priorytet Background
         // (niższy niż wejście): przy ciągłych zmianach ekranu mysz i klawiatura nie czekają za obrazem.
-        private void OnFramebufferChanged(object sender, FramebufferChangedEventArgs e)
+        private void OnFramebufferChanged(object sender, RfbRectEventArgs e)
         {
             lock (_dirtyLock)
             {
-                for (int i = 0; i < e.RectangleCount; i++)
-                {
-                    var r = e.GetRectangle(i);
-                    _dirty = VncInput.Union(_dirty, new Int32Rect(r.X, r.Y, r.Width, r.Height));
-                }
+                _dirty = VncInput.Union(_dirty, new Int32Rect(e.X, e.Y, e.Width, e.Height));
                 if (_flushQueued) return;
                 _flushQueued = true;
             }
@@ -111,19 +247,42 @@ namespace RdpManager
             }
             var fb = _client?.Framebuffer;
             if (fb == null) return;
+            try
+            {
+                Draw(fb, dirty);
+                _drawFailed = false;
+            }
+            catch (Exception ex)
+            {
+                _bitmap = null;   // następna klatka zacznie od nowej bitmapy
+                if (_drawFailed) return;
+                _drawFailed = true;
+                DrawFailed?.Invoke(ex);
+                _client?.Refresh();
+            }
+        }
 
+        private void Draw(RfbFramebuffer fb, Int32Rect dirty)
+        {
+            bool resized = false;
             lock (fb.SyncRoot)
             {
                 if (_bitmap == null || _bitmap.PixelWidth != fb.Width || _bitmap.PixelHeight != fb.Height)
                 {
-                    // Bufor RemoteViewing: 32 bpp little-endian, R<<16 G<<8 B, czyli Bgr32.
+                    // 32 bpp little-endian, R<<16 G<<8 B, czyli Bgr32.
                     _bitmap = new WriteableBitmap(fb.Width, fb.Height, 96, 96, PixelFormats.Bgr32, null);
                     _image.Source = _bitmap;
                     dirty = new Int32Rect(0, 0, fb.Width, fb.Height);
+                    resized = true;
                 }
                 dirty = VncInput.Clip(dirty, fb.Width, fb.Height);
-                if (!dirty.IsEmpty) _bitmap.WritePixels(dirty, fb.GetPixels(), fb.Width * 4, dirty.X, dirty.Y);
+                if (!dirty.IsEmpty) _bitmap.WritePixels(dirty, fb.Pixels, fb.Width * 4, dirty.X, dirty.Y);
             }
+            if (resized) { ApplyMode(); return; }
+            _burst++;
+            if (_burst == 5) ApplyScaling();
+            _idle.Stop();
+            _idle.Start();
         }
 
         // ---------- mysz ----------

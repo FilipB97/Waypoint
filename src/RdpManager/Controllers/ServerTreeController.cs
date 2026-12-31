@@ -1041,7 +1041,7 @@ namespace RdpManager.Controllers
             }
             AddCopy("S.m.copy.name", () => server.Name);
             AddCopy("S.m.copy.host", () => server.Host);
-            if (server.Protocol != RemoteProtocol.Http && server.Protocol != RemoteProtocol.Rest)
+            if (server.Protocol != RemoteProtocol.Http && server.Protocol != RemoteProtocol.Rest && server.Protocol != RemoteProtocol.Glass)
                 AddCopy("S.m.copy.port", () => server.Port.ToString());   // WWW/REST: URL niesie port
             if (rdp || server.Protocol == RemoteProtocol.Ssh || server.Protocol == RemoteProtocol.Sftp || server.Protocol == RemoteProtocol.Ftp)
             {
@@ -1086,7 +1086,8 @@ namespace RdpManager.Controllers
             menu.Items.Add(editItem);
             menu.Items.Add(dupItem);
             menu.Items.Add(copyMenu);
-            if (server.Protocol != RemoteProtocol.Serial && server.Protocol != RemoteProtocol.Http && server.Protocol != RemoteProtocol.Rest)
+            if (server.Protocol != RemoteProtocol.Serial && server.Protocol != RemoteProtocol.Http && server.Protocol != RemoteProtocol.Rest
+                && server.Protocol != RemoteProtocol.Glass)
                 menu.Items.Add(diagItem);   // sonda TCP — nie dla COM/URL/REST
             if (!rest) menu.Items.Add(wolItem);   // Wake-on-LAN nie dotyczy kolekcji REST
             if (rdp) menu.Items.Add(exportItem);       // .rdp ma sens tylko dla RDP

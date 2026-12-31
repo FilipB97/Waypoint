@@ -69,6 +69,14 @@ namespace RdpManager.Core
             return (Math.Clamp(rx, 0, remoteWidth - 1), Math.Clamp(ry, 0, remoteHeight - 1));
         }
 
+        /// <summary>Skala kursora: jak obraz, ale dłuższy bok zostaje między 24 a 128 punktami, żeby na mocno
+        /// zmniejszonym ekranie Retina kursor nie znikał (te same granice ma Glass).</summary>
+        public static double CursorScale(int width, int height, double imageScale, double dpi)
+        {
+            double size = Math.Max(1, Math.Max(width, height));
+            return Math.Min(Math.Max(imageScale, 24 * dpi / size), 128 * dpi / size);
+        }
+
         /// <summary>Maska przycisków RFB: lewy=1, środkowy=2, prawy=4.</summary>
         public static int ButtonMask(bool left, bool middle, bool right)
             => (left ? 1 : 0) | (middle ? 2 : 0) | (right ? 4 : 0);

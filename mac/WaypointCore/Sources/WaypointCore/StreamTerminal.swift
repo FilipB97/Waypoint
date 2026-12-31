@@ -256,6 +256,17 @@ public enum ExternalLinks {
         return u
     }
 
+    /// Adres Glass bez sekretów z linku (po „#": token `t`, kod `l`, przepustka `p`/`e`) — plik serwerów jest
+    /// jawny. Na Macu o token zapyta sama strona Glass. Odpowiednik `GlassAddress` z wersji Windows.
+    public static func glassAddress(_ raw: String) -> String {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let hash = t.firstIndex(of: "#") else { return t }
+        let keep = t[t.index(after: hash)...].split(separator: "&").filter { pair in
+            !["t=", "l=", "p=", "e="].contains { pair.hasPrefix($0) }
+        }
+        return String(t[..<hash]) + (keep.isEmpty ? "" : "#" + keep.joined(separator: "&"))
+    }
+
     /// `vnc://user@host:port` dla Udostępniania ekranu (hasło poda ono samo). IPv6 w nawiasach.
     public static func vncURL(_ s: Server) -> URL? {
         let h = s.host.trimmingCharacters(in: .whitespaces)

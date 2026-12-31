@@ -54,6 +54,9 @@ import Glibc
         #expect(ExternalLinks.vncURL(Server(host: "10.0.0.5", proto: .vnc))?.absoluteString == "vnc://10.0.0.5")
         #expect(ExternalLinks.vncURL(Server(host: "pc", port: 5901, username: "jan", proto: .vnc))?.absoluteString == "vnc://jan@pc:5901")
         #expect(ExternalLinks.vncURL(Server(host: "a/b", proto: .vnc)) == nil)
+        #expect(ExternalLinks.glassAddress("https://mac.ts.net/#t=abc") == "https://mac.ts.net/")
+        #expect(ExternalLinks.glassAddress(" https://glassdesk.dev/app/#r=K&l=raz ") == "https://glassdesk.dev/app/#r=K")
+        #expect(ExternalLinks.glassAddress("mac.ts.net") == "mac.ts.net")
     }
 
     /// Prawdziwy serwer TCP: negocjuje, wysyła tekst, odbiera to, co „wpisano", i zamyka.

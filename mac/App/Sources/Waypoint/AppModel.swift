@@ -251,7 +251,7 @@ final class AppModel {
             else { add(.rest(RestSession(server: s, dataDirectory: dataDirectory))) }
         case .vnc?:
             openExternal(ExternalLinks.vncURL(s), for: s, opened: L("vnc.opened"))
-        case .http?:
+        case .http?, .glass?:
             openExternal(ExternalLinks.webURL(s.host), for: s, opened: nil)
         default:
             alert = AppAlert(title: s.displayName, message: L("connect.notyet"))

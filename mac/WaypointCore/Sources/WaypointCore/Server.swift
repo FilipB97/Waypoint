@@ -5,6 +5,8 @@ import Foundation
 public enum RemoteProtocol: String, CaseIterable, Sendable {
     case rdp = "Rdp", ssh = "Ssh", telnet = "Telnet", serial = "Serial", http = "Http"
     case vnc = "Vnc", sftp = "Sftp", ftp = "Ftp", rest = "Rest"
+    /// Podgląd Glass (github.com/Ntarasiuk/glass): strona zdalnego komputera. Host = jej adres.
+    case glass = "Glass"
 
     public var defaultPort: Int {
         switch self {
@@ -13,7 +15,7 @@ public enum RemoteProtocol: String, CaseIterable, Sendable {
         case .telnet: return 23
         case .ftp: return 21
         case .vnc: return 5900
-        case .http, .rest: return 443
+        case .http, .rest, .glass: return 443
         case .serial: return 9600   // w wersji Windows Port = baud
         }
     }
@@ -30,6 +32,7 @@ public enum RemoteProtocol: String, CaseIterable, Sendable {
         case .sftp: return "SFTP"
         case .ftp: return "FTP"
         case .rest: return "REST"
+        case .glass: return "Glass"
         }
     }
 
@@ -37,7 +40,7 @@ public enum RemoteProtocol: String, CaseIterable, Sendable {
     /// z Windows niczego nie gubił), ale łączenie pojawi się w kolejnych krokach albo wcale (COM).
     public var supportedOnMac: Bool {
         switch self {
-        case .ssh, .sftp, .ftp, .rdp, .telnet, .serial, .vnc, .http, .rest: return true
+        case .ssh, .sftp, .ftp, .rdp, .telnet, .serial, .vnc, .http, .rest, .glass: return true
         }
     }
 }
