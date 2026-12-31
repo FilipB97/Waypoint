@@ -178,7 +178,7 @@ namespace RdpManager.Services
 
             string msg = RdpUtils.FormatDiagnostics(host, port, ok, elapsed,
                 L("S.diag.open"), L("S.diag.closed"));
-            _owner.SetStatus(msg, ok ? StatusKind.Ok : StatusKind.Error);
+            _owner.HideToast();   // „Sprawdzam…" zastępuje wynik w oknie
             AppMessage.Show(msg, string.Format(L("S.msg.diag.titlefmt"), server.Name ?? host),
                 MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }

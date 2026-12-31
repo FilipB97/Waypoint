@@ -1014,7 +1014,7 @@ namespace RdpManager.Controllers
             connectAsItem.Click += (s, e) =>
             {
                 _owner.OpenServer(server);
-                if (_owner._active?.Server == server) _owner.PromptAndConnect(_owner._active, L("S.prompt.connectas"));
+                if (_owner._active?.Server == server) _owner.PromptAndConnect(_owner._active, null, replaceProfile: true);
             };
             var editItem = new MenuItem { Header = L("S.m.edit") };
             editItem.Click += (s, e) => _owner.EditServer(server);

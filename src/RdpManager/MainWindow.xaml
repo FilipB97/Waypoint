@@ -162,14 +162,11 @@
             </Setter>
         </Style>
 
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Style x:Key="FormLbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
-            <Setter Property="LineHeight" Value="{StaticResource LineBody}"/>
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
+            <Setter Property="Margin" Value="0,10,0,5"/>
         </Style>
-
         <!-- Styl „Card" przeniesiony do Themes/Metrics.xaml — dzieli go okno sesji (karta stanu). -->
         <Style x:Key="CardHead" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
@@ -611,36 +608,14 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- session toolbar: two states -->
-                <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}"
-                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="12,6">
-                    <Grid>
-                        <!-- disconnected -> kompaktowy pasek połączenia (pełna edycja jest w oknie serwera) -->
-                        <StackPanel x:Name="ConnectForm" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border x:Name="CfAvatar" Width="18" Height="18" CornerRadius="{StaticResource RadiusSm}" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <!-- 9.5, nie FontMicro (7.5): dwa wersaliki na kafelku 18 px zlewały się w plamę.
-                                     Ta sama wartość co w awatarach kart i wierszy listy. FontMicro zostaje dla
-                                     strzałek sortowania, gdzie 7.5 px wystarcza (to glif, nie tekst). -->
-                                <TextBlock x:Name="CfAvatarText" Foreground="{DynamicResource TextOnColor}" FontSize="9.5" FontWeight="Bold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock x:Name="CfName" Foreground="{DynamicResource TextPrim}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="CfHost" FontFamily="{DynamicResource Mono}" Foreground="{DynamicResource TextTer}"
-                                       VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            <CheckBox x:Name="WinAuthCheck" Content="{DynamicResource S.winauth}" Foreground="{DynamicResource TextSec}"
-                                      VerticalAlignment="Center" Margin="16,0,0,0" Checked="WinAuth_Changed" Unchecked="WinAuth_Changed"/>
-                            <StackPanel x:Name="CfPassGroup" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <TextBlock Text="{DynamicResource S.pass}" Style="{DynamicResource FieldLabel}"/>
-                                <PasswordBox x:Name="PassBox" Width="150" VerticalContentAlignment="Center" KeyDown="PassBox_KeyDown"/>
-                            </StackPanel>
-                            <ui:Button x:Name="ConnectBtn" Content="{DynamicResource S.connect}" Appearance="Primary" Click="Connect_Click" Margin="16,0,0,0"/>
-                            <Ellipse x:Name="CfStatusDot" Width="7" Height="7" Fill="{DynamicResource TextTer}"
-                                     VerticalAlignment="Center" Margin="14,0,-6,0" Visibility="Collapsed"/>
-                            <TextBlock x:Name="StatusText" Text="—" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                       MaxWidth="460" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-
-                    </Grid>
+                <!-- Rozłączony terminal, pliki albo połowa podziału: treść zostaje, a nad nią powód i „Połącz ponownie". -->
+                <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}" Visibility="Collapsed"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,8,12,8">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="{DynamicResource S.reconnect}" Appearance="Primary" Click="Reconnect_Click"/>
+                        <ui:SymbolIcon x:Name="BarIcon" Symbol="PlugDisconnected24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="BarText" Foreground="{DynamicResource TextPrim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"/>
+                    </DockPanel>
                 </Border>
 
                 <Border x:Name="HotZone" Grid.Row="1" Background="Transparent"/>
@@ -669,48 +644,71 @@
                     <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="6" Visibility="Collapsed"
                                   HorizontalAlignment="Center" VerticalAlignment="Stretch"
                                   ResizeBehavior="PreviousAndNext" Background="{DynamicResource Border}"/>
-
-                    <!-- Stan sesji gdy kontrolka RDP jest schowana (łączenie / rozłączono).
-                         Karta, a nie sam spinner na środku pustki: w tym miejscu użytkownik pyta „z czym
-                         się właśnie łączę i co się dzieje", więc tożsamość serwera (inicjały, nazwa, adres)
-                         jest tu ważniejsza niż animacja. Nazwy elementów zgodne z SessionManager.UpdateCanvas. -->
-                    <Border x:Name="SessionOverlay" Grid.ColumnSpan="3" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
-                        <Border Style="{DynamicResource Card}" Padding="26,22" MinWidth="360" MaxWidth="460"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Border x:Name="OverlayAvatar" Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}"
-                                            Background="{DynamicResource Accent}" VerticalAlignment="Center">
-                                        <TextBlock x:Name="OverlayInitials" Foreground="White" FontSize="14" FontWeight="Bold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="OverlayServerName" Foreground="{DynamicResource TextPrim}"
-                                                   FontSize="{StaticResource FontBodyLg}" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock x:Name="OverlayHost" Foreground="{DynamicResource TextTer}"
-                                                   FontFamily="{DynamicResource Mono}" FontSize="{StaticResource FontSmall}"
-                                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,16"/>
-
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:ProgressRing x:Name="OverlaySpinner" IsIndeterminate="True" Width="18" Height="18"
-                                                     Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock x:Name="OverlayTitle" Foreground="{DynamicResource TextPrim}"
-                                               FontSize="{StaticResource FontBody}" FontWeight="Medium"
-                                               VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <TextBlock x:Name="OverlayMsg" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}"
-                                           TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                <ui:Button x:Name="OverlayReconnect" Content="{DynamicResource S.reconnect}" Appearance="Primary"
-                                           Click="OverlayAction_Click" HorizontalAlignment="Left" Margin="0,18,0,0" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-                    </Border>
                 </Grid>
+
+                <!-- Logowanie, łączenie i rozłączenie w miejscu sesji. Poza SessionContainer, bo tamten znosi zoom interfejsu.
+                     Co widać, ustala Core/SessionPane; wypełnia SessionManager.UpdateCanvas. -->
+                <ScrollViewer x:Name="SessionOverlay" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,24,64">
+                        <DockPanel>
+                            <Border Width="52" Height="52" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Margin="0,0,16,0">
+                                <Grid>
+                                    <ui:SymbolIcon x:Name="PaneIcon" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <ui:ProgressRing x:Name="PaneSpinner" IsIndeterminate="True" Width="24" Height="24"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="PaneTitle" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="PaneSub" Foreground="{DynamicResource TextSec}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <StackPanel x:Name="LoginPane" Margin="0,20,0,0">
+                            <TextBlock x:Name="LoginNote" Foreground="{DynamicResource TextSec}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                            <CheckBox x:Name="LoginWinAuth" Content="{DynamicResource S.login.windows}" Margin="0,0,0,8" Click="LoginWinAuth_Click"/>
+                            <StackPanel x:Name="LoginFields">
+                                <StackPanel x:Name="LoginUserRow">
+                                    <TextBlock Text="{DynamicResource S.se.user}" Style="{DynamicResource FormLbl}"/>
+                                    <ui:TextBox x:Name="LoginUser" KeyDown="Login_KeyDown" AutomationProperties.Name="{DynamicResource S.se.user}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="LoginDomainRow">
+                                    <TextBlock Text="{DynamicResource S.cp.domainopt}" Style="{DynamicResource FormLbl}"/>
+                                    <ui:TextBox x:Name="LoginDomain" KeyDown="Login_KeyDown" AutomationProperties.Name="{DynamicResource S.cp.domainopt}"/>
+                                </StackPanel>
+                                <TextBlock Text="{DynamicResource S.pass}" Style="{DynamicResource FormLbl}"/>
+                                <PasswordBox x:Name="LoginPass" KeyDown="Login_KeyDown" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.pass}"/>
+                                <CheckBox x:Name="LoginSave" Content="{DynamicResource S.login.remember}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="LoginError" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                            <ui:Button x:Name="LoginBtn" Content="{DynamicResource S.connect}" Appearance="Primary" HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="Login_Click"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <Button x:Name="LoginCancel" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.cancel}" Click="LoginCancel_Click"/>
+                                <Button x:Name="LoginProfile" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.login.profile}" Click="LoginProfile_Click"/>
+                                <Button x:Name="LoginEdit" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.login.edit}" Click="PaneEdit_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button x:Name="ConnectCancel" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.cancel}" HorizontalAlignment="Left" Margin="60,8,0,0" Click="Disconnect_Click"/>
+
+                        <StackPanel x:Name="EndedPane" Margin="0,18,0,0">
+                            <WrapPanel>
+                                <ui:Button x:Name="EndReconnect" Appearance="Primary" Margin="0,0,8,8" Click="Reconnect_Click"/>
+                                <ui:Button x:Name="EndDiagnose" Content="{DynamicResource S.home.diagnose}" Margin="0,0,8,8" Click="PaneDiagnose_Click"/>
+                                <ui:Button x:Name="EndLogin" Content="{DynamicResource S.login.other}" Margin="0,0,8,8" Click="PaneLogin_Click"/>
+                                <ui:Button x:Name="EndEdit" Content="{DynamicResource S.page.edit}" Margin="0,0,8,8" Click="PaneEdit_Click"/>
+                            </WrapPanel>
+                            <Border x:Name="EndDetails" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}" Padding="16,10,8,10" Margin="0,6,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.m.copy}" VerticalAlignment="Center" Click="PaneCopy_Click"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="EndReason" Foreground="{DynamicResource TextPrim}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="EndHint" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
             <!-- /SessionsView -->
 
@@ -1377,6 +1375,16 @@
         <!-- Ściąga ze skrótami (F1). Popup, a nie nakładka w drzewie WPF: kontrolka RDP to okno HWND
              (WindowsFormsHost), które zamalowałoby każdy zwykły overlay — popup ma własne okno i rysuje się
              nad nim. Focusable=False, żeby klawisze nadal trafiały do Window_KeyDown (F1/Esc zamykają). -->
+        <!-- Krótkie potwierdzenia („Skopiowano"). Popup, bo ma być widoczny także nad pulpitem zdalnym. -->
+        <Popup x:Name="ToastPopup" Placement="Custom" PlacementTarget="{Binding ElementName=ContentLayer}" StaysOpen="True" AllowsTransparency="True" Focusable="False" IsHitTestVisible="False">
+            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}"
+                    Padding="14,10" Margin="16" MaxWidth="560" Effect="{DynamicResource ShadowMd}">
+                <DockPanel>
+                    <ui:SymbolIcon x:Name="ToastIcon" FontSize="{StaticResource IconMd}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ToastText" Foreground="{DynamicResource TextPrim}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+        </Popup>
         <Popup x:Name="ShortcutsPopup" Placement="Center" PlacementTarget="{Binding ElementName=BodyGrid}"
                StaysOpen="False" AllowsTransparency="True" Focusable="False">
             <Border Background="{DynamicResource RailBg}" CornerRadius="{StaticResource RadiusLg}" Padding="22,18"

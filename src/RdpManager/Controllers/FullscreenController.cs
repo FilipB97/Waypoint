@@ -341,7 +341,6 @@ namespace RdpManager.Controllers
             _owner.AppTitleBar.Visibility = Visibility.Visible;
             _owner.SetTitleBarChromeHitTest(true);
             _owner.ApplyPanelVisibility(hidden: false);
-            _owner.SessionToolbar.Visibility = Visibility.Visible;
             _owner.SessionHotZoneRow.Height = new GridLength(0);   // brak odstępu pod paskiem kart (kotwica popupu ma 0)
 
             _owner.FsPopup.IsOpen = false;

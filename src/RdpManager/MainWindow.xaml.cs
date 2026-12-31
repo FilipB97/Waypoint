@@ -81,7 +81,7 @@ namespace RdpManager
         private Controllers.SessionManager _sm;
 
         // Współdzielone profile poświadczeń (login/domena + hasło w Credential Manager), wskazywane przez serwery.
-        private List<CredentialProfile> _credProfiles = new List<CredentialProfile>();
+        internal List<CredentialProfile> _credProfiles = new List<CredentialProfile>();
 
         // Skrót do lokalizowanego tekstu (dla UI budowanego w kodzie: menu, komunikaty).
         private static string L(string key) => LocalizationManager.S(key);
@@ -136,7 +136,6 @@ namespace RdpManager
             _tree.BuildServerTree();
             _tree.WireTreeFileDrop();   // import .rdp: upuść pliki z Eksploratora na drzewo serwerów
             _tabs.ApplyTabStripStyle();   // margines paska / rozmiar ikon wg stylu (Domyślny/Minimal) — zanim wejdą karty
-            UpdateToolbarEnabled();
             UpdateToolbarMode();
 
             _reach.Start();   // sonda osiągalności: interwał + limit czasu z ustawień, pierwsza sonda gdy włączone
@@ -2056,15 +2055,11 @@ namespace RdpManager
 
         // ---------- Cykl życia sesji: delegacje do SessionManager (PR 6) ----------
         // Handlery XAML + metody wołane z innych kontrolerów/miejsc — cienki shim zamiast edycji każdego wołania.
-        private void OverlayAction_Click(object sender, RoutedEventArgs e) => _sm.OverlayAction_Click(sender, e);
-        private void Connect_Click(object sender, RoutedEventArgs e) => _sm.Connect_Click(sender, e);
-        private void PassBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) => _sm.PassBox_KeyDown(sender, e);
         private void Files_Click(object sender, RoutedEventArgs e) => _sm.Files_Click(sender, e);
         private void Disconnect_Click(object sender, RoutedEventArgs e) => _sm.Disconnect_Click(sender, e);
         private void RemoteRefresh_Click(object sender, RoutedEventArgs e) => _sm.RemoteRefresh_Click(sender, e);
         private void VncActualSize_Click(object sender, RoutedEventArgs e) => _sm.VncActualSize_Click(sender, e);
         private void SendCtrlAltDel_Click(object sender, RoutedEventArgs e) => _sm.SendCtrlAltDel_Click(sender, e);
-        private void WinAuth_Changed(object sender, RoutedEventArgs e) => _sm.WinAuth_Changed(sender, e);
         internal void OpenServer(ServerInfo server, bool autoConnect = false, bool forceNew = false) => _sm.OpenServer(server, autoConnect, forceNew);
         internal void LaunchServer(ServerInfo server, bool autoConnect, bool forceNew = false) => _sm.LaunchServer(server, autoConnect, forceNew);
         internal void OpenInNewWindow(ServerInfo server, string password = null) => _sm.OpenInNewWindow(server, password);
@@ -2086,13 +2081,75 @@ namespace RdpManager
         internal void ExitSplit() => _sm.ExitSplit();
         internal bool ShowSplitDropZone(Session dragged) => _sm.ShowSplitDropZone(dragged);
         internal void HideSplitDropZone() => _sm.HideSplitDropZone();
-        internal void PromptAndConnect(Session s, string reason) => _sm.PromptAndConnect(s, reason);
-        internal void SetStatus(string text, StatusKind kind = StatusKind.Info) => _sm.SetStatus(text, kind);
+        internal void PromptAndConnect(Session s, string note, bool replaceProfile = false) => _sm.PromptAndConnect(s, note, replaceProfile);
+
+        // Formularz i przyciski w miejscu sesji (SessionManager.ShowPane)
+        private void Login_Click(object sender, RoutedEventArgs e) => _sm.SubmitLogin();
+        private void Login_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) { _sm.SubmitLogin(); e.Handled = true; }
+        }
+        private void LoginWinAuth_Click(object sender, RoutedEventArgs e) => _sm.LoginWinAuthChanged();
+        private void LoginCancel_Click(object sender, RoutedEventArgs e) => _sm.CancelLogin();
+        private void Reconnect_Click(object sender, RoutedEventArgs e) => _sm.Reconnect_Click(sender, e);
+        private void PaneEdit_Click(object sender, RoutedEventArgs e) { if (_active != null) EditServer(_active.Server); }
+        private void PaneDiagnose_Click(object sender, RoutedEventArgs e) { if (_active != null) DiagnoseServer(_active.Server); }
+        private void PaneLogin_Click(object sender, RoutedEventArgs e) { if (_active != null) _sm.PromptAndConnect(_active, null, replaceProfile: true); }
+        private void PaneCopy_Click(object sender, RoutedEventArgs e) => CopyToClipboard((EndReason.Text + "\n" + EndHint.Text).Trim());
+
+        private void LoginProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (var p in _credProfiles)
+            {
+                var item = new MenuItem { Header = p.Name };
+                item.Click += (_, __) => _sm.UseProfile(p.Id);
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        }
+
+        private DispatcherTimer _toastTimer;
+
+        /// <summary>Krótka informacja na dole okna („Skopiowano", „Zaimportowano 3 serwery"). Znika sama.</summary>
+        internal void SetStatus(string text, StatusKind kind = StatusKind.Info)
+        {
+            if (_toastTimer == null)
+            {
+                _toastTimer = new DispatcherTimer();
+                _toastTimer.Tick += (_, __) => HideToast();
+                Deactivated += (_, __) => HideToast();   // Popup zostałby nad oknami innych programów
+                ToastPopup.CustomPopupPlacementCallback = (popup, target, _) => new[]
+                {
+                    new System.Windows.Controls.Primitives.CustomPopupPlacement(
+                        new Point((target.Width - popup.Width) / 2, target.Height - popup.Height), System.Windows.Controls.Primitives.PopupPrimaryAxis.None)
+                };
+            }
+            HideToast();
+            if (string.IsNullOrEmpty(text) || WindowState == WindowState.Minimized) return;
+
+            var (symbol, color) = kind switch
+            {
+                StatusKind.Ok => (Wpf.Ui.Controls.SymbolRegular.CheckmarkCircle24, "Online"),
+                StatusKind.Error => (Wpf.Ui.Controls.SymbolRegular.ErrorCircle24, "Danger"),
+                _ => (Wpf.Ui.Controls.SymbolRegular.Info24, "Accent")
+            };
+            ToastIcon.Symbol = symbol;
+            ToastIcon.Foreground = Res(color);
+            ToastText.Text = text;
+            ToastPopup.IsOpen = true;
+            _toastTimer.Interval = TimeSpan.FromSeconds(kind == StatusKind.Error ? 7 : 3.5);
+            _toastTimer.Start();
+        }
+
+        internal void HideToast()
+        {
+            _toastTimer?.Stop();
+            ToastPopup.IsOpen = false;
+        }
         private void BeginConnect(Session s) => _sm.BeginConnect(s);
         private void CloseSession(Session session) => _sm.CloseSession(session);
-        private void LoadToolbar(Session s) => _sm.LoadToolbar(s);
         private void UpdateToolbarMode() => _sm.UpdateToolbarMode();
-        private void UpdateToolbarEnabled() => _sm.UpdateToolbarEnabled();
 
 
         // ---------- Konto Windows ----------
@@ -2716,7 +2773,7 @@ namespace RdpManager
             FsPopup.IsOpen = false;
             CollapseFlyout();
 
-            // Konto Windows/zapisane hasło łączą od razu; brak poświadczeń -> prompt (modalny, działa też w pełnym ekranie).
+            // Konto Windows/zapisane hasło łączą od razu; brak poświadczeń -> formularz w karcie (działa też w pełnym ekranie).
             BeginConnect(s);
         }
 
@@ -3240,9 +3297,9 @@ namespace RdpManager
 
                 // odśwież otwarte sesje tego serwera (etykiety zakładek + pasek aktywnej)
                 RefreshTabTitles();
+                _sm.ServerEdited(server);
                 if (_active?.Server == server)
                 {
-                    LoadToolbar(_active);
                     UpdateToolbarMode();
                     FsName.Text = server.Name + " · " + server.Host;
                 }
@@ -3435,6 +3492,7 @@ namespace RdpManager
             => string.IsNullOrEmpty(s?.CredentialProfileId) ? null
                : _credProfiles.FirstOrDefault(p => p.Id == s.CredentialProfileId);
 
+        internal bool HasProfile(ServerInfo s) => ProfileFor(s) != null;
         internal string EffUser(ServerInfo s)       { var p = ProfileFor(s); return p != null ? p.Username : s.Username; }
         internal string EffDomain(ServerInfo s)     { var p = ProfileFor(s); return p != null ? p.Domain   : s.Domain; }
         internal string EffCredTarget(ServerInfo s) { var p = ProfileFor(s); return p != null ? p.CredTarget : s.CredTarget; }

@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Forms.Integration;
 using AxMSTSCLib;
@@ -64,6 +65,32 @@ namespace RdpManager
         /// Błąd sieci przed zalogowaniem (serwer jeszcze się restartuje) się nie liczy (#284).</summary>
         public bool LoginFailed { get; private set; }
 
+        /// <summary>Czy ta karta była już połączona (terminal ma wtedy treść, której nie zasłaniamy).</summary>
+        public bool EverConnected { get; private set; }
+
+        /// <summary>Czy ostatnia próba doszła do działającej sesji: „przerwane" zamiast „nie udało się".</summary>
+        public bool Dropped { get; private set; }
+
+        /// <summary>Kiedy skończyło się ostatnie połączenie albo próba; null = jeszcze nie łączono.</summary>
+        public DateTime? EndedAt { get; private set; }
+
+        /// <summary>Powód rozłączenia i wskazówka, bez przedrostka „Rozłączono:".</summary>
+        public string EndReason { get; set; }
+        public string EndHint { get; set; }
+
+        /// <summary>Rozłączył użytkownik, więc nie ma błędu do pokazania.</summary>
+        public bool ClosedByUser { get; set; }
+
+        /// <summary>Karta pokazuje formularz logowania; <see cref="LoginNote"/> mówi dlaczego.</summary>
+        public bool AskLogin { get; set; }
+        public string LoginNote { get; set; }
+
+        /// <summary>„Połącz jako…": wpisane dane zastępują profil poświadczeń, a nie tylko uzupełniają hasło.</summary>
+        public bool LoginReplacesProfile { get; set; }
+
+        /// <summary>Nieprzesłany formularz. Trzymany przy karcie, żeby przełączenie na inną (np. po hasło) go nie czyściło.</summary>
+        public LoginDraft Draft { get; set; }
+
         public string Status { get; set; } = LocalizationManager.S("S.st.disconnectedShort");
         public StatusKind StatusKind { get; set; } = StatusKind.Info;
 
@@ -121,6 +148,7 @@ namespace RdpManager
         public void MarkConnected()
         {
             Connected = true;
+            EverConnected = true;
             ConnectionLog.Append("CONNECTED", Server);
         }
 
@@ -132,12 +160,16 @@ namespace RdpManager
             Connected = false;
             LoggedIn = false;
             LoginFailed = !wasLoggedIn && credentialError;
+            Dropped = wasLoggedIn;
+            EndedAt = DateTime.Now;
             ConnectionLog.Append(wasLoggedIn ? "DISCONNECTED" : "FAILED", Server);
             if (!Server.SavePassword) Password = "";
         }
     }
 
-    /// <summary>Rodzaj komunikatu statusu (koloruje pasek sesji).</summary>
+    public sealed record LoginDraft(string User, string Domain, string Password, bool Save, bool WindowsAccount);
+
+    /// <summary>Rodzaj komunikatu statusu.</summary>
     public enum StatusKind
     {
         Info,

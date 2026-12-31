@@ -62,7 +62,7 @@ jobs:
           # Przykładowe serwery, żeby zrzuty pokazywały prawdziwy panel, a nie pustą listę.
           $servers = @(
             @{ Id = "web"; Name = "Produkcja: web"; Host = "github.com"; Port = 22; Protocol = "Ssh"; Username = "deploy"; Tunnels = @("5433:db.internal:5432"); Group = "Produkcja"; Pinned = $true },
-            @{ Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; Group = "Klienci"; Pinned = $true },
+            @{ Id = "rdp"; Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; UseWindowsAccount = $true; Group = "Klienci"; Pinned = $true },
             @{ Id = "db"; Name = "Baza danych"; Host = "github.com"; Port = 443; Protocol = "Ssh"; Group = "Produkcja" },
             @{ Id = "files"; Name = "Serwer plików z długą nazwą"; Host = "127.0.0.1"; Port = 2; Protocol = "Sftp"; Group = "Produkcja" },
             @{ Name = "ERP testowy"; Host = "127.0.0.1"; Port = 3; Protocol = "Rdp"; Group = "Klienci"; AvatarColor = "#E8567F" },
@@ -85,14 +85,16 @@ jobs:
           }
           $recent = @("web", "db", "files", "telnet")
           $scenes["jasny-pulpit"] = @{ Theme = "Light"; ShowLatency = $true; RecentIds = $recent; Do = { Click "PanelDashboard" } }
-          $scenes["ciemny-serwer"] = @{ Theme = "Dark"; ShowLatency = $true; Do = { RightClick 100 336; ClickName "Szczegóły" } }
+          $scenes["ciemny-serwer"] = @{ Theme = "Dark"; ShowLatency = $true; Do = { RightClickOn "Produkcja: web"; ClickName "Szczegóły" } }
           $scenes["ciemny-szukaj"] = @{ Theme = "Dark"; Do = { Click "QuickSwitchBtn"; Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("prod") } }
-
           $scenes["ciemny-ustawienia"] = @{ Theme = "Dark"; Do = { Click "PanelSettings" } }
-          $scenes["jasny-edycja"] = @{ Theme = "Light"; Do = { RightClick 100 336; ClickName "Edytuj…" } }
-          $scenes["ciemny-haslo"] = @{ Theme = "Dark"; AutoConnectServerIds = @("db") }
-          $scenes["ciemny-statystyki"] = @{ Theme = "Dark"; Do = { Click "PanelDashboard"; Start-Sleep 1; LeftClick 950 82; Start-Sleep 3 } }
-          $scenes["ciemny-ostatnie"] = @{ Theme = "Dark"; RecentIds = $recent; Do = { Click "PanelRecent" } }
+          $scenes["jasny-ustawienia"] = @{ Theme = "Light"; Do = { Click "PanelSettings" } }
+          $scenes["jasny-edycja"] = @{ Theme = "Light"; Do = { RightClickOn "Produkcja: web"; ClickName "Edytuj…" } }
+          $scenes["ciemny-usuwanie"] = @{ Theme = "Dark"; Do = { RightClickOn "ERP testowy"; ClickName "Usuń…" } }
+          $scenes["ciemny-logowanie"] = @{ Theme = "Dark"; AutoConnectServerIds = @("db") }
+          $scenes["jasny-przerwane"] = @{ Theme = "Light"; AutoConnectServerIds = @("rdp") }
+          $scenes["ciemny-filtr"] = @{ Theme = "Dark"; Do = { Click "FilterBtn" } }
+          $scenes["ciemny-statystyki"] = @{ Theme = "Dark"; Do = { ClickAt (Center (Find $AE::AutomationIdProperty "StatsTab")) 2 4; Start-Sleep 3 } }
 
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
           Add-Type -Namespace W -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);'
@@ -111,14 +113,12 @@ jobs:
           function Invoke-Element($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
           function Click($id) { Invoke-Element (Find $AE::AutomationIdProperty $id) }
           function ClickName($n) { Invoke-Element (Find $AE::NameProperty $n) }
-          function RightClick($x, $y) {
-            [W.Mouse]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300
-            [W.Mouse]::mouse_event(8, 0, 0, 0, [IntPtr]::Zero); [W.Mouse]::mouse_event(16, 0, 0, 0, [IntPtr]::Zero)
+          function Center($e) { $r = $e.Current.BoundingRectangle; return @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
+          function ClickAt($at, $down, $up) {
+            [W.Mouse]::SetCursorPos($at[0], $at[1]) | Out-Null; Start-Sleep -Milliseconds 300
+            [W.Mouse]::mouse_event($down, 0, 0, 0, [IntPtr]::Zero); [W.Mouse]::mouse_event($up, 0, 0, 0, [IntPtr]::Zero)
           }
-          function LeftClick($x, $y) {
-            [W.Mouse]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300
-            [W.Mouse]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [W.Mouse]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
-          }
+          function RightClickOn($n) { ClickAt (Center (Find $AE::NameProperty $n)) 8 16 }
           $day = (Get-Date).AddDays(-1).ToString("yyyy-MM-dd")
           "$day 16:02:00  CONNECTED    Produkcja: web (github.com:22) user=-", "$day 16:14:00  DISCONNECTED Produkcja: web (github.com:22) user=-" |
             Set-Content (Join-Path $dir "connections.log") -Encoding utf8
