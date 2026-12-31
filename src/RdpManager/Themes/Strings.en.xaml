@@ -46,6 +46,47 @@
     <sys:String x:Key="S.panel.more">More</sys:String>
     <sys:String x:Key="S.row.offline">offline</sys:String>
     <sys:String x:Key="S.set.panelauto">Collapse the side panel for remote desktops (RDP, VNC, Glass)</sys:String>
+    <sys:String x:Key="S.home.overview">Overview</sys:String>
+    <sys:String x:Key="S.home.stats">Statistics</sys:String>
+    <sys:String x:Key="S.home.quick">Address, user@address or a server name</sys:String>
+    <sys:String x:Key="S.home.recent">Recently used</sys:String>
+    <sys:String x:Key="S.home.check">Needs attention</sys:String>
+    <sys:String x:Key="S.home.noanswer">{0} is not responding</sys:String>
+    <sys:String x:Key="S.home.diagnose">Check connection</sys:String>
+    <sys:String x:Key="S.home.updatesub">Installing closes open sessions</sys:String>
+    <sys:String x:Key="S.home.install">Install</sys:String>
+    <sys:String x:Key="S.home.sets">Sets</sys:String>
+    <sys:String x:Key="S.home.openset">{0}: open all ({1})</sys:String>
+    <sys:String x:Key="S.home.empty">Add your first server. It will show up here once you connect.</sys:String>
+    <sys:String x:Key="S.m.page">Details</sys:String>
+    <sys:String x:Key="S.page.edit">Edit</sys:String>
+    <sys:String x:Key="S.page.gone">This server is no longer on the list.</sys:String>
+    <sys:String x:Key="S.page.connection">Connection</sys:String>
+    <sys:String x:Key="S.page.address">Address</sys:String>
+    <sys:String x:Key="S.page.addressport">Address, port {0}</sys:String>
+    <sys:String x:Key="S.page.serial">Serial port, {0} baud</sys:String>
+    <sys:String x:Key="S.page.login">Login</sys:String>
+    <sys:String x:Key="S.page.key">Login, key {0}</sys:String>
+    <sys:String x:Key="S.page.profile">Login from a shared profile</sys:String>
+    <sys:String x:Key="S.page.savedpass">Login, password in Credential Manager</sys:String>
+    <sys:String x:Key="S.page.autostart">Connect when the app starts</sys:String>
+    <sys:String x:Key="S.page.autostart.sub">Opens together with Waypoint</sys:String>
+    <sys:String x:Key="S.page.tunnels">Tunnels</sys:String>
+    <sys:String x:Key="S.page.tunnelto">Leads to {0}, starts with the session</sys:String>
+    <sys:String x:Key="S.page.notes">Notes</sys:String>
+    <sys:String x:Key="S.page.history">Recent connections</sys:String>
+    <sys:String x:Key="S.page.sub.offline">{0}, not responding</sys:String>
+    <sys:String x:Key="S.page.sub.latency">{0}, responds in {1}</sys:String>
+    <sys:String x:Key="S.page.today">Today</sys:String>
+    <sys:String x:Key="S.page.yesterday">Yesterday</sys:String>
+    <sys:String x:Key="S.page.lessmin">Less than a minute</sys:String>
+    <sys:String x:Key="S.page.min">{0} min</sys:String>
+    <sys:String x:Key="S.page.hours">{0} h {1} min</sys:String>
+    <sys:String x:Key="S.cmd.opentab">Open tab</sys:String>
+    <sys:String x:Key="S.cmd.openset">Open the whole group {0}</sys:String>
+    <sys:String x:Key="S.cmd.openset.sub">Servers: {0}</sys:String>
+    <sys:String x:Key="S.cmd.address">Connect to “{0}”</sys:String>
+    <sys:String x:Key="S.cmd.address.sub">Without saving the server</sys:String>
     <sys:String x:Key="S.importRdp">Import .rdp</sys:String>
     <sys:String x:Key="S.importMstsc">Import from mstsc</sys:String>
     <sys:String x:Key="S.importMstsc.tip">Pull the built-in Windows RDP client's connection history</sys:String>
@@ -227,7 +268,7 @@
     <sys:String x:Key="S.empty.title">Choose a connection</sys:String>
     <sys:String x:Key="S.empty.quick.placeholder">host · user@host · host:port</sys:String>
     <sys:String x:Key="S.empty.recent">Recent</sys:String>
-    <sys:String x:Key="S.empty.shortcuts">Ctrl+K search · Ctrl+P command palette · F11 fullscreen</sys:String>
+    <sys:String x:Key="S.empty.shortcuts">Ctrl+K search and run · Ctrl+F server list · F11 fullscreen</sys:String>
     <sys:String x:Key="S.fs.drag">Drag to move the bar</sys:String>
     <sys:String x:Key="S.fs.others">other connections  ▾</sys:String>
     <sys:String x:Key="S.fs.others.up">other connections  ▴</sys:String>
@@ -235,10 +276,10 @@
     <sys:String x:Key="S.fs.pinned">📌 pinned</sys:String>
     <sys:String x:Key="S.fs.minimize">Minimize</sys:String>
     <sys:String x:Key="S.fs.restore">Restore window</sys:String>
-    <sys:String x:Key="S.fs.opensessions">OPEN SESSIONS</sys:String>
-    <sys:String x:Key="S.fs.allservers">ALL SERVERS</sys:String>
-    <sys:String x:Key="S.cmd.placeholder">Search sessions, servers, or commands…</sys:String>
-    <sys:String x:Key="S.cmd.actions">COMMANDS</sys:String>
+    <sys:String x:Key="S.fs.opensessions">Open sessions</sys:String>
+    <sys:String x:Key="S.fs.allservers">Servers</sys:String>
+    <sys:String x:Key="S.cmd.placeholder">Server, address or command…</sys:String>
+    <sys:String x:Key="S.cmd.actions">Commands</sys:String>
     <sys:String x:Key="S.cmd.toggletheme">Toggle theme (light/dark)</sys:String>
 
     <!-- session window -->
@@ -827,7 +868,7 @@ This may indicate an attack (server spoofing) or a certificate rotation. Continu
 
     <!-- Keyboard cheat sheet (F1) -->
     <sys:String x:Key="S.keys.title">Keyboard shortcuts</sys:String>
-    <sys:String x:Key="S.keys.palette">Command palette</sys:String>
+    <sys:String x:Key="S.keys.palette">Search and run</sys:String>
     <sys:String x:Key="S.keys.search">Search servers</sys:String>
     <sys:String x:Key="S.keys.cycle">Next session (with Shift — previous)</sys:String>
     <sys:String x:Key="S.keys.jump">Jump to tab by number</sys:String>

@@ -26,4 +26,11 @@ Makieta: https://claude.ai/artifact/QoNVo1mNYQdPve6YUmTJkZ. Wdrożenie w trzech 
 
 ## 3. Pulpit, strona serwera i Ctrl+K
 
-Do zrobienia. Strona serwera otwierana z menu wiersza.
+- Pulpit ma dwie zakładki: Przegląd (szybkie połączenie, ostatnio używane, do sprawdzenia, zestawy) i dotychczasowe Statystyki.
+- „Do sprawdzenia" pokazuje nową wersję oraz serwery, które nie odpowiadają, ale tylko przypięte i niedawno używane.
+- Zestaw to grupa od 2 do 10 serwerów; otwiera się jednym kliknięciem.
+- Strona serwera: menu wiersza, „Szczegóły". Historia pochodzi z `connections.log`; czas trwania jest tylko tam, gdzie
+  dziennik ma wpis o rozłączeniu (dziś RDP).
+- Ctrl+K (i Ctrl+P) szuka w kartach, serwerach i poleceniach, otwiera całą grupę i łączy z wpisanym adresem. Ctrl+F
+  przenosi do listy serwerów.
+- Kod: `Controllers/PagesController`, `Core/ConnectionHistory`.

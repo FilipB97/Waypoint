@@ -95,6 +95,13 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Karta do kliknięcia na Pulpicie. -->
+        <Style x:Key="CardBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
+            <Setter Property="Height" Value="62"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+        </Style>
         <Style x:Key="PanelIconBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
             <Setter Property="Width" Value="32"/>
             <Setter Property="Padding" Value="0"/>
@@ -626,8 +633,8 @@
                             </StackPanel>
                             <ui:Button x:Name="ConnectBtn" Content="{DynamicResource S.connect}" Appearance="Primary" Click="Connect_Click" Margin="16,0,0,0"/>
                             <Ellipse x:Name="CfStatusDot" Width="7" Height="7" Fill="{DynamicResource TextTer}"
-                                     VerticalAlignment="Center" Margin="14,0,6,0" Visibility="Collapsed"/>
-                            <TextBlock x:Name="StatusText" Text="—" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center"
+                                     VerticalAlignment="Center" Margin="14,0,-6,0" Visibility="Collapsed"/>
+                            <TextBlock x:Name="StatusText" Text="—" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center" Margin="12,0,0,0"
                                        MaxWidth="460" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
@@ -744,10 +751,36 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="{DynamicResource S.nav.dashboard}" Foreground="{DynamicResource TextPrim}"
-                           FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" Margin="28,24,28,14"/>
-                <local:DashboardWebView x:Name="DashboardPanel" Grid.Row="1" Margin="26,0,20,0"/>
+                <Grid Margin="28,24,28,14">
+                    <TextBlock Text="{DynamicResource S.nav.dashboard}" Foreground="{DynamicResource TextPrim}"
+                               FontSize="{StaticResource FontHeading}" FontWeight="SemiBold"/>
+                    <Border Style="{DynamicResource SegBar}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="HomeTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.overview}" IsChecked="True" Click="HomeTab_Click"/>
+                            <RadioButton x:Name="StatsTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.stats}" Click="HomeTab_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <ScrollViewer x:Name="HomeView" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="28,0,28,28" MaxWidth="980">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ui:TextBox x:Name="HomeQuickBox" PlaceholderText="{DynamicResource S.home.quick}" KeyDown="HomeQuick_KeyDown">
+                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Flash24"/></ui:TextBox.Icon>
+                            </ui:TextBox>
+                            <ui:Button Grid.Column="1" Content="{DynamicResource S.connect}" Appearance="Primary" Margin="8,0,0,0" Click="HomeQuick_Click"/>
+                        </Grid>
+                        <StackPanel x:Name="HomePanel"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- WebView2 ma własne okno i nie przewija się z resztą strony, dlatego statystyki są osobną zakładką. -->
+                <local:DashboardWebView x:Name="DashboardPanel" Grid.Row="1" Margin="26,0,20,0" Visibility="Collapsed"/>
             </Grid>
+
+            <!-- Strona serwera (z menu wiersza): PagesController.BuildServer -->
+            <ScrollViewer x:Name="ServerView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
+                <StackPanel x:Name="ServerPanel" Margin="28,24,28,28" MaxWidth="980"/>
+            </ScrollViewer>
 
             <!-- Ostatnie -->
             <ScrollViewer x:Name="RecentView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
@@ -1417,7 +1450,7 @@
                                FontSize="{StaticResource FontBodyLg}" FontWeight="SemiBold" Margin="0,0,0,14"/>
 
                     <StackPanel Style="{StaticResource KeyRow}">
-                        <Border Style="{StaticResource KeyCap}"><TextBlock Text="Ctrl+P" Style="{StaticResource KeyCapText}"/></Border>
+                        <Border Style="{StaticResource KeyCap}"><TextBlock Text="Ctrl+K" Style="{StaticResource KeyCapText}"/></Border>
                         <TextBlock Text="{DynamicResource S.keys.palette}" Style="{StaticResource KeyDesc}"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource KeyRow}">
@@ -1473,7 +1506,7 @@
         <Popup x:Name="QuickSwitchPopup" Placement="Center" PlacementTarget="{Binding ElementName=BodyGrid}"
                StaysOpen="False" AllowsTransparency="True">
             <Border Background="{DynamicResource RailBg}" CornerRadius="{StaticResource RadiusLg}" Padding="8"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="1" Width="460"
+                    BorderBrush="{DynamicResource Border}" BorderThickness="1" Width="600"
                     Effect="{DynamicResource ShadowMd}">
                 <StackPanel>
                     <ui:TextBox x:Name="QuickSwitchSearch" PlaceholderText="{DynamicResource S.cmd.placeholder}"

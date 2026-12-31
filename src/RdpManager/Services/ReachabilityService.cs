@@ -125,6 +125,7 @@ namespace RdpManager.Services
                     if (_latencySamples.Count > 48) _latencySamples.RemoveAt(0);
                 }
                 _owner._vm.RaiseCounts();   // odśwież liczniki pulpitu (Osiągalne)
+                _owner._pages.OnProbed();
             }
             catch
             {

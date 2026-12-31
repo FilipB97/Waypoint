@@ -114,6 +114,7 @@ namespace RdpManager
             }
             ConnectionLog.Enabled = _settings.ConnectionLogEnabled;
             _tree = new Controllers.ServerTreeController(this);   // drzewo serwerów (PR 3); przed _reach — SetRowStatus
+            _pages = new Controllers.PagesController(this);
             _tabs = new Controllers.TabStripController(this);   // pasek kart + grupy (PR 4)
             _fs = new Controllers.FullscreenController(this);   // pełny ekran + tryb skupienia (PR 5)
             _sm = new Controllers.SessionManager(this);   // cykl życia sesji 8 protokołów (PR 6)
@@ -315,6 +316,37 @@ namespace RdpManager
 
         private void TogglePanel_Click(object sender, RoutedEventArgs e) => SetPanelCollapsed(!PanelCollapsed);
 
+        internal Controllers.PagesController _pages;   // Pulpit i strona serwera
+
+        private void HomeTab_Click(object sender, RoutedEventArgs e) => BuildDashboard();
+        private void HomeQuick_Click(object sender, RoutedEventArgs e) => HomeQuick();
+        private void HomeQuick_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter) { HomeQuick(); e.Handled = true; }
+        }
+
+        // Nazwa zapisanego serwera otwiera ten serwer; wszystko inne to adres do szybkiego połączenia.
+        private void HomeQuick()
+        {
+            string text = HomeQuickBox.Text.Trim();
+            if (text.Length == 0) return;
+            HomeQuickBox.Text = "";
+            var saved = _vm.Servers.FirstOrDefault(s => s.Protocol != RemoteProtocol.Rest && string.Equals(s.Name, text, StringComparison.CurrentCultureIgnoreCase));
+            if (saved != null) LaunchServer(saved, true); else QuickConnectFromText(text);
+        }
+
+        internal void StartUpdate() => _update?.Update_Click(this, null);
+
+        internal bool IsAutoConnect(ServerInfo s) => _settings.AutoConnectServerIds?.Contains(s.Id) == true;
+
+        internal void SetAutoConnect(ServerInfo s, bool on)
+        {
+            var ids = _settings.AutoConnectServerIds ??= new List<string>();
+            ids.Remove(s.Id);
+            if (on) ids.Add(s.Id);
+            QueueSettingsSave();
+        }
+
         private void PanelMore_Click(object sender, RoutedEventArgs e)
         {
             var menu = ((Button)sender).ContextMenu;
@@ -346,6 +378,7 @@ namespace RdpManager
             SessionsView.Visibility = (view == "Sessions" || rest) ? Visibility.Visible : Visibility.Collapsed;
             DashboardView.Visibility = view == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
             RecentView.Visibility = view == "Recent" ? Visibility.Visible : Visibility.Collapsed;
+            ServerView.Visibility = view == "Server" ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = view == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
             // Sidebar przełączamy TYLKO przy wejściu/wyjściu z REST (drzewo serwerów jest trwałe między widokami).
@@ -371,6 +404,7 @@ namespace RdpManager
 
             if (view == "Dashboard") BuildDashboard();
             else if (view == "Recent") BuildRecent();
+            else if (view == "Server") _pages.BuildServer();
             else if (view == "Settings") { LoadSettingsForm(); SettingsSearch.Text = ""; }   // wejście = wyczyść filtr (pokaż wszystkie karty)
 
             FadeInView(view);
@@ -385,6 +419,7 @@ namespace RdpManager
         {
             UIElement target = view == "Dashboard" ? (UIElement)DashboardView
                              : view == "Recent" ? RecentView
+                             : view == "Server" ? ServerView
                              : view == "Settings" ? SettingsView : null;
             if (target == null) return;
 
@@ -1755,6 +1790,11 @@ namespace RdpManager
 
         private void BuildDashboard()
         {
+            bool stats14 = StatsTab.IsChecked == true;
+            HomeView.Visibility = stats14 ? Visibility.Collapsed : Visibility.Visible;
+            DashboardPanel.Visibility = stats14 ? Visibility.Visible : Visibility.Collapsed;
+            if (!stats14) { _pages.BuildHome(); return; }
+
             var stats = LoadConnectionStats(14);
             var model = Core.DashboardModel.Build(
                 _vm.Servers,
@@ -2022,7 +2062,13 @@ namespace RdpManager
         internal void OpenServer(ServerInfo server, bool autoConnect = false, bool forceNew = false) => _sm.OpenServer(server, autoConnect, forceNew);
         internal void LaunchServer(ServerInfo server, bool autoConnect, bool forceNew = false) => _sm.LaunchServer(server, autoConnect, forceNew);
         internal void OpenInNewWindow(ServerInfo server, string password = null) => _sm.OpenInNewWindow(server, password);
-        internal void Activate(Session session) => _sm.Activate(session);
+        // Wejście użytkownika (karta, Alt+1, Ctrl+K…): karty widać z każdego widoku, więc najpierw wracamy do sesji.
+        // SessionManager przy zamykaniu karty woła własne Activate i widoku nie zmienia.
+        internal void Activate(Session session)
+        {
+            if (SessionsView.Visibility != Visibility.Visible) ShowView("Sessions");
+            _sm.Activate(session);
+        }
         internal void RequestCloseSession(Session session) => _sm.RequestCloseSession(session);
         internal void CloseOtherSessions(Session keep) => _sm.CloseOtherSessions(keep);
         internal void DuplicateSession(Session s) => _sm.DuplicateSession(s);
@@ -2153,13 +2199,12 @@ namespace RdpManager
 
         // ---------- Szybkie przełączanie z paska kart (tryb skupienia) ----------
 
-        private Action _qsFirstAction;   // Enter w szukajce (bez zaznaczenia strzałkami) = pierwsze trafienie
 
-        // Paleta poleceń (Ctrl+P): płaska lista wierszy do nawigacji klawiaturą (Góra/Dół) + indeks zaznaczenia.
-        private readonly List<(Border row, Brush rest, Action go)> _paletteFlat = new List<(Border, Brush, Action)>();
+        // Szukaj i uruchom (Ctrl+K): płaska lista wierszy do nawigacji klawiaturą (Góra/Dół) + indeks zaznaczenia.
+        private readonly List<(Border row, Action go)> _paletteFlat = new List<(Border, Action)>();
         private int _paletteSel = -1;
 
-        // Wspólne wejście do palety poleceń: z przycisku na pasku (tryb skupienia) i z Ctrl+P (tryb zwykły).
+        // Wspólne wejście do palety poleceń: z przycisku na pasku (tryb skupienia) i z Ctrl+K (tryb zwykły).
         private void QuickSwitch_Click(object sender, RoutedEventArgs e) => OpenCommandPalette();
 
         private void OpenCommandPalette()
@@ -2179,7 +2224,7 @@ namespace RdpManager
             else if (e.Key == Key.Up) { MovePaletteSel(-1); e.Handled = true; }
             else if (e.Key == Key.Enter)
             {
-                var go = (_paletteSel >= 0 && _paletteSel < _paletteFlat.Count) ? _paletteFlat[_paletteSel].go : _qsFirstAction;
+                var go = _paletteFlat.Count == 0 ? null : _paletteFlat[Math.Max(0, _paletteSel)].go;
                 if (go != null) { go(); e.Handled = true; }
             }
             else if (e.Key == Key.Escape) { QuickSwitchPopup.IsOpen = false; e.Handled = true; }
@@ -2193,15 +2238,13 @@ namespace RdpManager
             QsActions.Children.Clear();
             _paletteFlat.Clear();
             _paletteSel = -1;
-            _qsFirstAction = null;
 
             foreach (var s in RankServers(_sessions, x => x.Server, f))
             {
                 var session = s;
                 Action go = () => { QuickSwitchPopup.IsOpen = false; Activate(session); };
-                if (_qsFirstAction == null && s != _active) _qsFirstAction = go;
-                AddPaletteRow(QsSessions, (Border)BuildFlyoutRow(s.Server,
-                    s.Connected ? ServerStatus.Online : ServerStatus.Offline, s == _active, go), go);
+                if (s == _active) continue;   // ta karta jest już na ekranie
+                AddPaletteRow(QsSessions, PaletteRow(_pages.ServerIcon(s.Server, 20), s.Server.Name, DisplayHost(s.Server), L("S.cmd.opentab"), go), go);
             }
 
             // Bez wpisów REST — kolekcje żyją w module REST, nie na liście serwerów (otwarte konsole
@@ -2210,17 +2253,17 @@ namespace RdpManager
             {
                 var srv = server;
                 Action go = () => { QuickSwitchPopup.IsOpen = false; LaunchServer(srv, true); };
-                if (_qsFirstAction == null) _qsFirstAction = go;
-                AddPaletteRow(QsServers, (Border)BuildFlyoutRow(server, server.Status, false, go), go);
+                AddPaletteRow(QsServers, PaletteRow(_pages.ServerIcon(srv, 20), srv.Name, DisplayHost(srv), ProtocolLabel(srv.Protocol), go), go);
             }
 
             foreach (var item in RankActions(f))
             {
                 var act = item.act;
                 Action go = () => { QuickSwitchPopup.IsOpen = false; act(); };
-                if (_qsFirstAction == null) _qsFirstAction = go;
-                AddPaletteRow(QsActions, (Border)BuildActionRow(item.label, go), go);
+                AddPaletteRow(QsActions, PaletteRow(PaletteIcon(item.icon), item.label, item.sub, null, go), go);
             }
+
+            if (f.Length > 0) MovePaletteSel(1);   // Enter uruchamia pierwszy wynik, więc ma być widać który
 
             // Chowaj nagłówek pustej grupy (mniej szumu przy filtrowaniu).
             QsSessionsHeader.Visibility = QsSessions.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -2244,83 +2287,101 @@ namespace RdpManager
         }
 
         // Akcje palety: nawigacja + dodaj/szybkie/import + motyw, oraz akcje aktywnego serwera (gdy jest).
-        private IEnumerable<(string label, Action act)> RankActions(string filter)
+        private IEnumerable<PaletteAction> RankActions(string filter)
         {
-            var all = new List<(string label, Action act)>
+            var all = new List<PaletteAction>
             {
-                (L("S.nav.dashboard"),   () => ShowView("Dashboard")),
-                (L("S.nav.sessions"),    () => ShowView("Sessions")),
-                (L("S.nav.recent"),      () => ShowView("Recent")),
-                (L("S.nav.settings"),    () => ShowView("Settings")),
-                (L("S.quickConnect"),    () => QuickConnect_Click(this, null)),
-                (L("S.addServer"),       () => AddServer_Click(this, null)),
-                (L("S.importRdp"),       () => ImportRdp_Click(this, null)),
-                (L("S.cmd.toggletheme"), ToggleTheme),
-                (L("S.snip.manage"),     ManageSnippets),
+                new(L("S.nav.dashboard"),   Wpf.Ui.Controls.SymbolRegular.Home24,         () => ShowView("Dashboard")),
+                new(L("S.nav.sessions"),    Wpf.Ui.Controls.SymbolRegular.Desktop24,      () => ShowView("Sessions")),
+                new(L("S.nav.recent"),      Wpf.Ui.Controls.SymbolRegular.History24,      () => ShowView("Recent")),
+                new(L("S.nav.settings"),    Wpf.Ui.Controls.SymbolRegular.Settings24,     () => ShowView("Settings")),
+                new(L("S.quickConnect"),    Wpf.Ui.Controls.SymbolRegular.Flash24,        () => QuickConnect_Click(this, null)),
+                new(L("S.panel.add"),       Wpf.Ui.Controls.SymbolRegular.Add24,          () => AddServer_Click(this, null)),
+                new(L("S.importRdp"),       Wpf.Ui.Controls.SymbolRegular.ArrowImport24,  () => ImportRdp_Click(this, null)),
+                new(L("S.nav.tools"),       Wpf.Ui.Controls.SymbolRegular.Key24,          () => OpenPasswordGen_Click(this, null)),
+                new(L("S.cmd.toggletheme"), Wpf.Ui.Controls.SymbolRegular.WeatherMoon24,  ToggleTheme),
+                new(L("S.snip.manage"),     Wpf.Ui.Controls.SymbolRegular.Code24,         ManageSnippets),
             };
 
             // „Snippety…" (wysyłka) tylko wtedy, gdy jest DOKĄD wysłać — inaczej pozycja w palecie
             // obiecywałaby akcję kończącą się komunikatem „brak terminala".
-            if (SnippetTarget() != null) all.Add((L("S.m.snippets"), () => OpenSnippets()));
+            if (SnippetTarget() != null) all.Add(new(L("S.m.snippets"), Wpf.Ui.Controls.SymbolRegular.Code24, () => OpenSnippets()));
 
             var srv = _active?.Server;
             if (srv != null)
             {
-                all.Add((L("S.m.edit"), () => EditServer(srv)));
-                all.Add((L("S.m.diag"), () => DiagnoseServer(srv)));
-                if (!string.IsNullOrWhiteSpace(srv.MacAddress)) all.Add((L("S.m.wol"), () => WakeServer(srv)));
+                all.Add(new(L("S.m.edit"), Wpf.Ui.Controls.SymbolRegular.Edit24, () => EditServer(srv), srv.Name));
+                all.Add(new(L("S.m.diag"), Wpf.Ui.Controls.SymbolRegular.Pulse24, () => DiagnoseServer(srv), srv.Name));
+                if (!string.IsNullOrWhiteSpace(srv.MacAddress)) all.Add(new(L("S.m.wol"), Wpf.Ui.Controls.SymbolRegular.Power24, () => WakeServer(srv), srv.Name));
             }
 
             if (filter.Length == 0) return all;
-            return all
-                .Select(a => new { a, score = Core.CommandPalette.Score(a.label, filter) })
+
+            foreach (var set in Core.HomeModel.Sets(_vm.Servers))
+                all.Add(new(string.Format(L("S.cmd.openset"), set.Name), Wpf.Ui.Controls.SymbolRegular.Flash24, () => _pages.OpenAll(set.Servers),
+                    string.Format(L("S.cmd.openset.sub"), set.Servers.Count), set.Name));
+
+            var ranked = all
+                .Select(a => new { a, score = Math.Max(Core.CommandPalette.Score(a.label, filter), a.also == null ? -1 : Core.CommandPalette.Score(a.also, filter)) })
                 .Where(x => x.score >= 0)
                 .OrderByDescending(x => x.score)
-                .Select(x => x.a);
+                .Select(x => x.a).ToList();
+
+            // Na końcu: wpisany tekst jako adres. Spacja oznacza, że to na pewno nie adres.
+            string typed = QuickSwitchSearch.Text.Trim();
+            if (typed.Length > 0 && !typed.Contains(' '))
+                ranked.Add(new(string.Format(L("S.cmd.address"), typed), Wpf.Ui.Controls.SymbolRegular.PlugConnected24,
+                    () => QuickConnectFromText(typed), L("S.cmd.address.sub")));
+            return ranked;
+        }
+
+        /// <param name="also">Dodatkowy tekst, po którym można znaleźć polecenie (np. nazwa grupy).</param>
+        private sealed record PaletteAction(string label, Wpf.Ui.Controls.SymbolRegular icon, Action act, string sub = null, string also = null);
+
+        private Wpf.Ui.Controls.SymbolIcon PaletteIcon(Wpf.Ui.Controls.SymbolRegular symbol) => new Wpf.Ui.Controls.SymbolIcon
+        {
+            Symbol = symbol, FontSize = 20, Foreground = Res("TextSec"), VerticalAlignment = VerticalAlignment.Center
+        };
+
+        private Border PaletteRow(UIElement icon, string title, string sub, string hint, Action go)
+        {
+            var end = hint == null ? null : new TextBlock
+            {
+                Text = hint, Foreground = Res("TextSec"), FontSize = (double)FindResource("FontSmall"), VerticalAlignment = VerticalAlignment.Center
+            };
+            var row = new Border
+            {
+                MinHeight = 44, Padding = new Thickness(12, 4, 12, 4), CornerRadius = Radii.Sm, Background = Brushes.Transparent, Cursor = Cursors.Hand,
+                Child = _pages.Row(icon, title, sub, end)
+            };
+            // Mysz przejmuje zaznaczenie, żeby na liście nigdy nie było dwóch podświetleń.
+            row.MouseMove += (s, e) => SelectPalette(_paletteFlat.FindIndex(x => x.row == row));
+            row.MouseLeftButtonUp += (s, e) => { e.Handled = true; go(); };
+            return row;
         }
 
         private void AddPaletteRow(Panel group, Border row, Action go)
         {
             group.Children.Add(row);
-            _paletteFlat.Add((row, row.Background, go));
+            _paletteFlat.Add((row, go));
         }
 
-        // Góra/Dół po płaskiej liście wierszy (sesje -> serwery -> polecenia), z zawijaniem. Zaznaczenie = tło „Elevated".
+        // Góra/Dół po płaskiej liście wierszy (sesje -> serwery -> polecenia), z zawijaniem.
         private void MovePaletteSel(int dir)
         {
             if (_paletteFlat.Count == 0) return;
-            if (_paletteSel >= 0 && _paletteSel < _paletteFlat.Count)
-                _paletteFlat[_paletteSel].row.Background = _paletteFlat[_paletteSel].rest;   // przywróć poprzednio zaznaczony
-
-            _paletteSel = _paletteSel < 0
+            SelectPalette(_paletteSel < 0
                 ? (dir > 0 ? 0 : _paletteFlat.Count - 1)
-                : ((_paletteSel + dir) % _paletteFlat.Count + _paletteFlat.Count) % _paletteFlat.Count;
-
-            var sel = _paletteFlat[_paletteSel];
-            sel.row.Background = Res("Elevated");
-            sel.row.BringIntoView();
+                : ((_paletteSel + dir) % _paletteFlat.Count + _paletteFlat.Count) % _paletteFlat.Count);
+            _paletteFlat[_paletteSel].row.BringIntoView();
         }
 
-        // Wiersz AKCJI w palecie (sama etykieta, bez awatara/kropki). Hover/klik jak w BuildFlyoutRow.
-        private FrameworkElement BuildActionRow(string label, Action onClick)
+        private void SelectPalette(int index)
         {
-            var row = new Border
-            {
-                Padding = new Thickness(7, 6, 7, 6),
-                CornerRadius = Radii.Sm,
-                Background = Brushes.Transparent,
-                Cursor = Cursors.Hand,
-                Margin = new Thickness(0, 1, 0, 1),
-                Child = new TextBlock
-                {
-                    Text = label, Foreground = Res("TextPrim"), FontSize = (double)TryFindResource("FontSmall"),
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0)
-                }
-            };
-            row.MouseEnter += (s, e) => row.Background = Res("Elevated");
-            row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
-            row.MouseLeftButtonUp += (s, e) => { e.Handled = true; onClick(); };
-            return row;
+            if (index == _paletteSel) return;
+            if (_paletteSel >= 0 && _paletteSel < _paletteFlat.Count) _paletteFlat[_paletteSel].row.Background = Brushes.Transparent;
+            _paletteSel = index;
+            if (index >= 0) _paletteFlat[index].row.Background = Res("Elevated");
         }
 
         // ---------- Snippety komend ----------
@@ -2416,6 +2477,28 @@ namespace RdpManager
 
             SnipManageHost.Children.Add(BuildActionRow(L("S.snip.manage"),
                 () => { SnippetPopup.IsOpen = false; ManageSnippets(); }));
+        }
+
+        // Wiersz „Zarządzaj…" pod listą snippetów.
+        private FrameworkElement BuildActionRow(string label, Action onClick)
+        {
+            var row = new Border
+            {
+                Padding = new Thickness(7, 6, 7, 6),
+                CornerRadius = Radii.Sm,
+                Background = Brushes.Transparent,
+                Cursor = Cursors.Hand,
+                Margin = new Thickness(0, 1, 0, 1),
+                Child = new TextBlock
+                {
+                    Text = label, Foreground = Res("TextPrim"), FontSize = (double)TryFindResource("FontSmall"),
+                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0)
+                }
+            };
+            row.MouseEnter += (s, e) => row.Background = Res("Elevated");
+            row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+            row.MouseLeftButtonUp += (s, e) => { e.Handled = true; onClick(); };
+            return row;
         }
 
         private FrameworkElement SnippetHint(string text) => new TextBlock
@@ -2673,8 +2756,8 @@ namespace RdpManager
             {
                 if (e.Key == Key.Tab) { CycleSession((mods & ModifierKeys.Shift) != 0 ? -1 : 1); e.Handled = true; }
                 else if (e.Key == Key.W) { if (_active != null) RequestCloseSession(_active); e.Handled = true; }
-                else if (e.Key == Key.F || e.Key == Key.K) { ShowView("Sessions"); if (PanelCollapsed) SetPanelCollapsed(false); SearchBox.Focus(); e.Handled = true; }
-                else if (e.Key == Key.P) { OpenCommandPalette(); e.Handled = true; }   // paleta poleceń (tryb zwykły)
+                else if (e.Key == Key.F) { ShowView("Sessions"); if (PanelCollapsed) SetPanelCollapsed(false); SearchBox.Focus(); e.Handled = true; }
+                else if (e.Key == Key.K || e.Key == Key.P) { OpenCommandPalette(); e.Handled = true; }   // Ctrl+P: wcześniejszy skrót
                 else if (e.Key == Key.D0 || e.Key == Key.NumPad0) { ZoomTo(1.0); e.Handled = true; }
                 else if (e.Key == Key.OemPlus || e.Key == Key.Add) { ZoomTo(_settings.UiScale + 0.1); e.Handled = true; }
                 else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) { ZoomTo(_settings.UiScale - 0.1); e.Handled = true; }
@@ -3316,7 +3399,11 @@ namespace RdpManager
             CheckReachabilityAsync();
         }
 
-        internal void PersistServers() => ServerRepository.Save(_vm.Servers.ToList());
+        internal void PersistServers()
+        {
+            ServerRepository.Save(_vm.Servers.ToList());
+            if (_currentView == "Server") _pages.BuildServer();   // edycja albo usunięcie serwera pokazanego na stronie
+        }
 
         internal void SaveCredential(ServerInfo server, string password)
         {

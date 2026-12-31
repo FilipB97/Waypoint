@@ -184,7 +184,6 @@ namespace RdpManager.Controllers
             tab.MouseLeftButtonUp += (s, e) =>
             {
                 if (_tabDidDrag) { _tabDidDrag = false; return; }   // to było przeciąganie, nie klik
-                if (_owner.SessionsView.Visibility != Visibility.Visible) _owner.ShowView("Sessions");   // karty widać też z Pulpitu i Ustawień
                 _owner.Activate(session);
             };
             // Środkowy klik zamyka kartę (standard z przeglądarek).
@@ -493,8 +492,14 @@ namespace RdpManager.Controllers
         {
             var m = Metrics();
             _owner.UpdateTitleBarLayout();
-            _owner.QuickSwitchBtn.Width = _owner.QuickSwitchBtn.Height = m.ButtonSize;
-            foreach (var b in _owner.SessionActions.Children.OfType<Button>()) b.Width = b.Height = m.ButtonSize;
+            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
+            {
+                b.Width = b.Height = m.ButtonSize;
+                // Kolor z kodu: w treści paska tytułu WPF-UI kolory ikon podane w XAML przez DynamicResource nie
+                // działają (ikony były czarne). Zmiana motywu przebudowuje pasek, więc trafia tu ponownie.
+                if (b.Content is Wpf.Ui.Controls.SymbolIcon icon && icon != _owner.VncSizeIcon)
+                    icon.Foreground = _owner.Res(b == _owner.DisconnectBtn ? "Danger" : "TextSec");
+            }
             foreach (var s in _owner._sessions)
                 if (s.TabButton is Border tab) ApplyTabShape(tab, m);
         }

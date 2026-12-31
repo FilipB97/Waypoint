@@ -1174,7 +1174,7 @@ namespace RdpManager.Controllers
             string sizeTip = L(_owner._settings.VncActualSize ? "S.vnc.fit" : "S.vnc.actual");
             _owner.VncSizeBtn.ToolTip = sizeTip;
             System.Windows.Automation.AutomationProperties.SetName(_owner.VncSizeBtn, sizeTip);
-            _owner.VncSizeIcon.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, _owner._settings.VncActualSize ? "Accent" : "TextTer");
+            _owner.VncSizeIcon.Foreground = _owner.Res(_owner._settings.VncActualSize ? "Accent" : "TextSec");
         }
 
         internal void UpdateToolbarEnabled()
