@@ -539,7 +539,7 @@ namespace RdpManager.Controllers
             {
                 Symbol = MainWindow.ProtocolSymbol(server.Protocol),
                 FontSize = (double)_owner.TryFindResource("IconMd"),
-                Foreground = string.IsNullOrWhiteSpace(server.AvatarColor) ? _owner.ProtocolBrush(server.Protocol) : _owner.AvatarBrush(server),
+                Foreground = _owner.ServerIconBrush(server),
                 VerticalAlignment = VerticalAlignment.Center
             };
             grid.Children.Add(icon);
@@ -573,10 +573,13 @@ namespace RdpManager.Controllers
         private readonly Dictionary<ServerInfo, TextBlock> _rowMeta = new Dictionary<ServerInfo, TextBlock>();
         private readonly HashSet<string> _probed = new HashSet<string>();
 
+        /// <summary>Czy serwer był już sprawdzany w tym uruchomieniu (inaczej „offline" to tylko wartość początkowa).</summary>
+        internal bool WasProbed(ServerInfo s) => _probed.Contains(s.Id);
+
         private void RefreshRowMeta(ServerInfo server)
         {
             if (!_rowMeta.TryGetValue(server, out var text)) return;
-            var kind = RowStatus.For(server, _probed.Contains(server.Id), _owner._settings?.ShowLatency == true);
+            var kind = RowStatus.For(server, WasProbed(server), _owner._settings?.ShowLatency == true);
             text.Text = kind == RowStatus.Kind.Offline ? L("S.row.offline")
                       : kind == RowStatus.Kind.Latency ? RdpUtils.FormatLatency(server.LatencyMs) : "";
         }
@@ -1094,6 +1097,12 @@ namespace RdpManager.Controllers
                 newFolderItem.Click += (s, e) => _owner.AddRestFolderCmd(server, "");
                 menu.Items.Add(newFolderItem);
                 menu.Items.Add(new Separator());
+            }
+            if (!rest)
+            {
+                var pageItem = new MenuItem { Header = L("S.m.page") };
+                pageItem.Click += (s, e) => _owner._pages.ShowServer(server);
+                menu.Items.Add(pageItem);
             }
             menu.Items.Add(pinItem);
             menu.Items.Add(new Separator());

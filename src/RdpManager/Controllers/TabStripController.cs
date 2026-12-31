@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using RdpManager.Core;
 using RdpManager.Models;
 
@@ -83,117 +84,59 @@ namespace RdpManager.Controllers
         internal FrameworkElement BuildTab(Session session)
         {
             var m = Metrics();
-            bool minimal = m.HideAvatar;
 
             var tab = new Border
             {
-                CornerRadius = new CornerRadius(m.Radius),
-                BorderThickness = m.Border,
-                // Blok: prawa krawędź JEST separatorem, więc widoczna od razu. Pozostałe style
-                // trzymają przezroczysty obrys 1 px jako rezerwę miejsca dla wskaźnika „zgrupuj".
-                BorderBrush = m.Mark == TabMark.Top ? _owner.Res("Border") : Brushes.Transparent,
                 Background = Brushes.Transparent,
-                Margin = m.Margin,
+                BorderBrush = Brushes.Transparent,
                 Cursor = Cursors.Hand,
                 Tag = session,
-                ToolTip = session.Server.Name + " — " + MainWindow.DisplayHost(session.Server)
+                ToolTip = session.Server.Name + "\n" + MainWindow.DisplayHost(session.Server)
             };
-            if (m.TabHeight > 0) tab.Height = m.TabHeight;
+            ApplyTabShape(tab, m);
 
-            // Korzeń karty: treść i paski akcentu leżą NA SOBIE (jedna komórka Grida). Dzięki temu
-            // pasek górny i lewy siadają na krawędzi karty, poza jej wewnętrznym marginesem — czyli
-            // tam, gdzie mają być, bez osobnej geometrii dla każdego stylu.
-            var root = new Grid();
-
-            var inner = new Grid
-            {
-                Margin = m.Padding,
-                VerticalAlignment = m.TabHeight > 0 ? VerticalAlignment.Center : VerticalAlignment.Stretch
-            };
-            inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            if (m.ReserveBottom) inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Margin = m.Padding, VerticalAlignment = VerticalAlignment.Center };
             var tabDot = StatusGlyph.Host();
             // Znacznik odzwierciedla ŻYWY stan sesji, nie statyczny status serwera. Startowo „łączenie",
-            // bo karta powstaje dokładnie w chwili, gdy sesja zaczyna się łączyć. Dotąd startowała ze
-            // statusem serwera „Offline", co znaczyło „rozłączona", a wyglądało jak „serwer nie żyje".
+            // bo karta powstaje dokładnie w chwili, gdy sesja zaczyna się łączyć.
             ApplyTabGlyph(tabDot, SessionState.Connecting);
             _tabStatus[session] = tabDot;
 
-            if (minimal)
+            if (m.HideIcon) content.Children.Add(tabDot);
+            else content.Children.Add(new Wpf.Ui.Controls.SymbolIcon
             {
-                // Bez awatara: znacznik PRZED nazwą — niższa, lżejsza karta. Poza gęstością minimalną
-                // dotyczy to trybu skupienia w stylu blokowym (patrz TabMetrics.HideAvatar).
-                content.Children.Add(tabDot);
-            }
-            else
-            {
-                content.Children.Add(new Border
-                {
-                    // 14 px kafelek z inicjałami 7 px był nieczytelny — dwa wersaliki zlewały się w plamę.
-                    Width = 17, Height = 17, CornerRadius = Radii.Xs,
-                    Background = _owner.AvatarBrush(session.Server), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock
-                    {
-                        Text = MainWindow.ServerInitials(session.Server),
-                        Foreground = MainWindow.AvatarInk(_owner.AvatarBrush(session.Server)), FontSize = 9.5, FontWeight = FontWeights.Bold,
-                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-                    }
-                });
-            }
+                Symbol = MainWindow.ProtocolSymbol(session.Server.Protocol), FontSize = (double)_owner.TryFindResource("IconMd"),
+                Foreground = _owner.ServerIconBrush(session.Server), VerticalAlignment = VerticalAlignment.Center
+            });
 
             var tabName = new TextBlock
             {
                 Text = session.Server.Name, Foreground = _owner.Res("TextPrim"), FontSize = (double)_owner.TryFindResource("FontSmall"),
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(minimal ? 8 : 7, 0, 0, 0)
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0),
+                MaxWidth = TabMetrics.NameMaxWidth, TextTrimming = TextTrimming.CharacterEllipsis
             };
             _tabName[session] = tabName;
             content.Children.Add(tabName);
-            // Adres nie jest już na karcie (był w 3 miejscach naraz) — zostaje w pasku bocznym,
-            // podpowiedzi karty i szybkim przełączaniu. Karta = ikona + nazwa + znacznik + ✕.
-            if (!minimal) { tabDot.Margin = new Thickness(7, 0, 0, 0); content.Children.Add(tabDot); }
+            if (!m.HideIcon) { tabDot.Margin = new Thickness(7, 0, 0, 0); content.Children.Add(tabDot); }
             content.Children.Add(BuildTabClose(session));
-            Grid.SetRow(content, 0);
-            inner.Children.Add(content);
 
-            // Dolna kreska. W stylu „lewy znacznik" zostaje jako ROZPÓRKA (na stałe niewidoczna), żeby
-            // przełączenie stylu nie zmieniało wysokości paska i nie przesuwało obszaru sesji.
-            Rectangle bottom = null;
-            if (m.ReserveBottom)
-            {
-                bottom = new Rectangle
-                {
-                    Height = m.MarkSize, Fill = _owner.Res("Accent"), RadiusX = 1, RadiusY = 1,
-                    Margin = new Thickness(2, minimal ? 2 : 4, 2, 0),
-                    Visibility = Visibility.Hidden
-                };
-                Grid.SetRow(bottom, 1);
-                inner.Children.Add(bottom);
-            }
-            root.Children.Add(inner);
+            // Treść i pasek akcentu leżą na sobie, więc akcent siada na krawędzi karty, poza jej marginesem.
+            var root = new Grid();
+            root.Children.Add(content);
 
-            // Pasek akcentu aktywnej karty — jeden element, trzy możliwe krawędzie.
-            Rectangle mark = bottom;
+            Rectangle mark = null;
             if (m.Mark == TabMark.Top)
-            {
-                mark = new Rectangle
-                {
-                    Height = m.MarkSize, Fill = _owner.Res("Accent"),
-                    VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Visibility = Visibility.Hidden
-                };
-                root.Children.Add(mark);
-            }
+                mark = new Rectangle { Height = m.MarkSize, VerticalAlignment = VerticalAlignment.Top };
             else if (m.Mark == TabMark.Left)
-            {
                 mark = new Rectangle
                 {
-                    Width = m.MarkSize, Fill = _owner.Res("Accent"), RadiusX = 1.5, RadiusY = 1.5,
-                    HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Stretch,
-                    Margin = new Thickness(4, minimal ? 4 : 6, 0, minimal ? 4 : 6),
-                    Visibility = Visibility.Hidden
+                    Width = m.MarkSize, RadiusX = 1.5, RadiusY = 1.5,
+                    HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 6, 0, 6)
                 };
+            if (mark != null)
+            {
+                mark.Fill = _owner.Res("Accent");
+                mark.Visibility = Visibility.Hidden;
                 root.Children.Add(mark);
             }
 
@@ -201,6 +144,16 @@ namespace RdpManager.Controllers
             if (mark != null) _tabMark[session] = mark;
             WireTab(tab, session);
             return tab;
+        }
+
+        // Kształt karty. Osobno, bo wejście w tryb skupienia zmienia go istniejącym kartom.
+        private static void ApplyTabShape(Border tab, TabMetrics m)
+        {
+            tab.Height = m.TabHeight;
+            tab.VerticalAlignment = m.AtBottom ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+            tab.CornerRadius = m.Corners;
+            tab.BorderThickness = m.Border;
+            tab.Margin = new Thickness(0, 0, m.Gap, 0);
         }
 
         // ✕ karty (wspólny dla wszystkich stylów): pokazywany na aktywnej/hoverze (Hidden, nie Collapsed — stała szerokość).
@@ -225,7 +178,7 @@ namespace RdpManager.Controllers
         {
             tab.MouseEnter += (s, e) =>
             {
-                if (session != _owner._active) tab.Background = _owner.Res("Elevated") ?? Brushes.Transparent;
+                if (!IsShown(session)) tab.Background = _owner.Res("Elevated") ?? Brushes.Transparent;
                 if (_tabClose.TryGetValue(session, out var c)) c.Visibility = Visibility.Visible;
             };
             tab.MouseLeave += (s, e) => RefreshTabStyles();
@@ -347,20 +300,18 @@ namespace RdpManager.Controllers
             };
         }
 
+        /// <summary>Czy sesja jest właśnie na ekranie. Na Pulpicie czy w Ustawieniach żadna karta nie jest zaznaczona.</summary>
+        private bool IsShown(Session s) => s == _owner._active && _owner.SessionsView.Visibility == Visibility.Visible;
+
         internal void RefreshTabStyles()
         {
             var m = Metrics();
-            bool block = m.Mark == TabMark.Top;
-            var activeFill = _owner.Res(m.ActiveFill) ?? Brushes.Transparent;
             foreach (var s in _owner._sessions)
             {
                 if (!(s.TabButton is Border b)) continue;
-                bool active = s == _owner._active;
-                // Lżej: aktywna = subtelne tło + akcent (underline), bez „pudełkowego" obrysu.
-                b.Background = active ? activeFill : Brushes.Transparent;
-                // W stylu blokowym prawa krawędź jest separatorem między kartami, a nie obrysem
-                // zaznaczenia — wyczyszczenie jej tutaj skleiłoby karty w jedną plamę.
-                b.BorderBrush = block ? (_owner.Res("Border") ?? Brushes.Transparent) : Brushes.Transparent;
+                bool active = IsShown(s);
+                b.Background = active ? _owner.Res("Panel") : Brushes.Transparent;
+                b.BorderBrush = active || m.BorderAlways ? _owner.Res("Border") : Brushes.Transparent;
                 // Hierarchia: nieaktywne karty przygaszone (spokojniejszy pasek).
                 if (_tabName.TryGetValue(s, out var nm))
                     nm.Foreground = _owner.Res(active ? "TextPrim" : "TextSec");
@@ -533,36 +484,41 @@ namespace RdpManager.Controllers
             if (s?.TabButton is FrameworkElement fe && fe.Parent is Panel p) p.Children.Remove(fe);
         }
 
-        // Wysokość paska kart i rozmiar ikon sesji wg stylu (Domyślny / Blok / Lewy znacznik), widoku
-        // (Domyślny / Minimalny) i trybu skupienia.
-        //
-        // Wymiary ISTNIEJĄCYCH kart są aktualizowane w miejscu, a nie przez odbudowę paska: wejście
-        // w tryb skupienia zmienia wysokość karty blokowej, a odbudowa w tej samej chwili gubiłaby
-        // trwające przeciąganie i mrugała paskiem dokładnie wtedy, gdy okno i tak się przelicza.
+        /// <summary>Wysokość paska kart dla bieżących ustawień, przed zoomem UI.</summary>
+        internal double StripHeight => Metrics().StripHeight;
+
+        // Kształt ISTNIEJĄCYCH kart zmienia się w miejscu: odbudowa przy wejściu w tryb skupienia gubiłaby
+        // trwające przeciąganie i mrugała paskiem.
         internal void ApplyTabStripStyle()
         {
             var m = Metrics();
-
-            _owner.TabStrip.Margin = new Thickness(m.StripPadH, m.StripPadV, m.StripPadH, m.StripPadV);
-
-            // Kreska pod paskiem: w stylu zrastającym rysuje ją prostokąt LEŻĄCY POD kartami (żeby
-            // aktywna mogła go zasłonić), w pozostałych — obramowanie hosta, jak dotąd.
-            _owner.TabStripHost.BorderThickness = m.FuseWithContent ? new Thickness(0) : new Thickness(0, 0, 0, 1);
-            _owner.TabStripUnderline.Visibility = m.FuseWithContent ? Visibility.Visible : Visibility.Collapsed;
-
-            // Przyciski okna na pasku kart schodzą do wersji zwartej razem z kartą — inaczej to ONE,
-            // a nie karta, wyznaczałyby wysokość paska i całe obniżenie w skupieniu byłoby pozorne.
-            double btn = m.HideAvatar ? TabMetrics.FocusButtonMinimal : TabMetrics.FocusButton;
-            foreach (var b in _owner.SessionActions.Children.OfType<Button>()) { b.Width = btn; b.Height = btn; }
-            foreach (var b in _owner.FocusControls.Children.OfType<Button>()) { b.Width = btn; b.Height = btn; }
-
+            _owner.UpdateTitleBarLayout();
+            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
+                b.Width = b.Height = m.ButtonSize;
+            RefreshTitleIcons();
             foreach (var s in _owner._sessions)
-            {
-                if (!(s.TabButton is Border b)) continue;
-                if (m.TabHeight > 0) b.Height = m.TabHeight;
-                else b.ClearValue(FrameworkElement.HeightProperty);
-            }
+                if (s.TabButton is Border tab) ApplyTabShape(tab, m);
         }
+
+        /// <summary>
+        /// Koloruje ikony w pasku tytułu. Glif w SymbolIcon dziedziczy kolor po ikonie, a w treści paska tytułu nie
+        /// dostaje koloru ustawionego przed pierwszym narysowaniem i zostaje czarny. Dlatego dopiero po układzie
+        /// i przez ClearValue: ponowne wpisanie tej samej wartości nie wywołałoby dziedziczenia.
+        /// </summary>
+        internal void RefreshTitleIcons() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
+            {
+                if (!b.IsVisible || !(b.Content is Wpf.Ui.Controls.SymbolIcon icon)) continue;
+                icon.ClearValue(Wpf.Ui.Controls.IconElement.ForegroundProperty);
+                icon.Foreground = _owner.Res(b == _owner.DisconnectBtn ? "Danger"
+                    : b == _owner.VncSizeBtn && _owner._settings.VncActualSize ? "Accent" : "TextSec");
+            }
+        }));
+
+        /// <summary>Przewija pasek tak, żeby aktywna karta była widoczna w całości.</summary>
+        internal void ScrollToActive() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,
+            new Action(() => (_owner._active?.TabButton as FrameworkElement)?.BringIntoView()));
 
         private void ShowTabDropIndicator(Border tab, bool group, bool after)
         {
@@ -652,12 +608,14 @@ namespace RdpManager.Controllers
 
             // W stylu blokowym kontener grupy też traci zaokrąglenie i przylega do sąsiadów: zostają
             // boczne krawędzie w kolorze grupy, bo to one mówią, gdzie grupa się zaczyna i kończy.
-            bool block = Metrics().Mark == TabMark.Top;
+            var m = Metrics();
+            bool block = m.Mark == TabMark.Top;
             var box = new Border
             {
-                CornerRadius = block ? new CornerRadius(0) : Radii.Sm,
+                Height = m.TabHeight + m.Border.Top + m.Border.Bottom, VerticalAlignment = m.AtBottom ? VerticalAlignment.Bottom : VerticalAlignment.Center,
+                CornerRadius = m.Corners,
                 Background = tint, BorderBrush = strong,
-                BorderThickness = block ? new Thickness(1, 0, 1, 0) : new Thickness(1),
+                BorderThickness = block ? new Thickness(1, 0, 1, 0) : m.Border,
                 Padding = block ? new Thickness(0, 0, 0, 0) : new Thickness(3, 0, 4, 0),
                 Margin = block ? new Thickness(0) : new Thickness(0, 0, 5, 0)
             };
@@ -697,8 +655,8 @@ namespace RdpManager.Controllers
 
             // Rozwinięta: wszystkie karty. Zwinięta: pastylka + licznik, ale aktywna karta „wychodzi" ze
             // stosu (jak w Vivaldi) — widać, którą sesję się ogląda. Przełączenie aktywnej odświeża pasek.
-            foreach (var m in members)
-                if (!g.Collapsed || m == _owner._active) row.Children.Add(m.TabButton);
+            foreach (var member in members)
+                if (!g.Collapsed || member == _owner._active) row.Children.Add(member.TabButton);
 
             return box;
         }

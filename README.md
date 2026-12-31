@@ -65,11 +65,11 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
   **collapsible sidebar**, search/filter, **drag-and-drop reordering** and reachability dots
   (background TCP probe).
 - **Full-screen mode** with an auto-hiding toolbar and an "other connections" flyout; **focus mode**
-  maximizes and melts the chrome away — just the tab strip and the session.
+  maximizes and hides the side panel — just the tabs in the title bar and the session.
 - **Multi-monitor, mstsc-style** — run several standalone session windows across several screens.
 - **Quick connect** — `host`, `host:port`, `user@host` or `DOMAIN\user@host` without saving.
 - **Keyboard shortcuts** — `Ctrl+Tab` cycle tabs, `Alt+1..9` jump, `Ctrl+W` close,
-  `Ctrl+F`/`Ctrl+K` focus search, `Ctrl+±/0` zoom, `F11` full screen.
+  `Ctrl+K` search and run, `Ctrl+F` server list, `Ctrl+±/0` zoom, `F11` full screen.
 - **Dashboard & recents**, UI zoom (Ctrl+scroll), **dark / light / system theme**,
   **English & Polish** UI (switchable live), system-tray with a global quick-connect hotkey.
 
