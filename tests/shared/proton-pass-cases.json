@@ -1,0 +1,86 @@
+[
+  {
+    "name": "adres, użytkownik i nazwa; kosz, notatki i wpisy bez hasła odpadają",
+    "text": "{\"version\":\"1.31.0\",\"userId\":\"u\",\"vaults\":{\"b\":{\"name\":\"Praca\",\"items\":[{\"state\":1,\"data\":{\"type\":\"login\",\"metadata\":{\"name\":\"Panel WWW\",\"note\":\"\"},\"content\":{\"itemUsername\":\"deploy\",\"itemEmail\":\"\",\"password\":\"p-web\",\"urls\":[\"https://web01.example.com:8443/login\"]}}},{\"state\":2,\"data\":{\"type\":\"login\",\"metadata\":{\"name\":\"stare\"},\"content\":{\"itemUsername\":\"deploy\",\"password\":\"kosz\",\"urls\":[\"web01.example.com\"]}}},{\"state\":1,\"data\":{\"type\":\"note\",\"metadata\":{\"name\":\"web01.example.com\"},\"content\":{}}},{\"state\":1,\"data\":{\"type\":\"login\",\"metadata\":{\"name\":\"web01.example.com\"},\"content\":{\"itemUsername\":\"deploy\",\"password\":\"\",\"urls\":[]}}}]},\"a\":{\"name\":\"Dom\",\"items\":[{\"state\":1,\"data\":{\"type\":\"login\",\"metadata\":{\"name\":\"Baza danych\"},\"content\":{\"itemUsername\":\"postgres\",\"password\":\" p-baza \",\"urls\":[]}}}]}}}",
+    "targets": [
+      { "id": "1", "name": "Produkcja", "host": "WEB01.example.com", "user": "deploy", "domain": "" },
+      { "id": "2", "name": "baza danych", "host": "10.0.0.5", "user": "postgres", "domain": "" },
+      { "id": "3", "name": "Router", "host": "192.168.1.1", "user": "admin", "domain": "" }
+    ],
+    "logins": 2,
+    "expect": [
+      { "id": "1", "logins": ["Panel WWW|deploy|p-web"], "selected": 0 },
+      { "id": "2", "logins": ["Baza danych|postgres| p-baza "], "selected": 0 }
+    ]
+  },
+  {
+    "name": "CSV: cudzysłowy, przecinki, nowe wiersze, kilka adresów, polskie znaki",
+    "text": "type,name,url,email,username,password,note,totp,createTime,modifyTime,vault\r\nlogin,\"Serwer \"\"A\"\"\",\"https://a.example.com/, ssh://root@b.example.com:22\",,root,\"zażółć,\"\"x\"\"\",\"linia 1\r\nlinia 2\",,1,2,Praca\r\nalias,b.example.com,,x@passmail.net,,,,,1,2,Praca\r\nlogin,Tylko e-mail,c.example.com,jan@example.com,,p-c,,,1,2,Praca\r\n",
+    "targets": [
+      { "id": "1", "name": "B", "host": "b.example.com", "user": "root", "domain": "" },
+      { "id": "2", "name": "C", "host": "c.example.com", "user": "", "domain": "" }
+    ],
+    "logins": 2,
+    "expect": [
+      { "id": "1", "logins": ["Serwer \"A\"|root|zażółć,\"x\""], "selected": 0 },
+      { "id": "2", "logins": ["Tylko e-mail|jan@example.com|p-c"], "selected": 0 }
+    ]
+  },
+  {
+    "name": "inny użytkownik nie pasuje, a domena musi się zgadzać",
+    "text": "name,username,password,url\nsrv,admin,p1,srv.firma.local\nsrv,FIRMA\\jan,p2,srv.firma.local\nsrv,INNA\\jan,p3,srv.firma.local\n",
+    "targets": [
+      { "id": "1", "name": "Pulpit", "host": "srv.firma.local", "user": "jan", "domain": "firma.local" },
+      { "id": "2", "name": "Pulpit", "host": "srv.firma.local", "user": "ola", "domain": "" }
+    ],
+    "logins": 3,
+    "expect": [
+      { "id": "1", "logins": ["srv|FIRMA\\jan|p2"], "selected": 0 }
+    ]
+  },
+  {
+    "name": "dwa równie dobre wpisy: różne hasła wybiera użytkownik, takie samo nie przeszkadza",
+    "text": "name,username,password,url\nA,root,p1,x.example.com\nB,root,p2,x.example.com\nC,root,p3,y.example.com\nD,root,p3,y.example.com\nD,root,p3,y.example.com\n",
+    "targets": [
+      { "id": "1", "name": "X", "host": "x.example.com", "user": "root", "domain": "" },
+      { "id": "2", "name": "Y", "host": "y.example.com", "user": "root", "domain": "" }
+    ],
+    "logins": 5,
+    "expect": [
+      { "id": "1", "logins": ["A|root|p1", "B|root|p2"], "selected": null },
+      { "id": "2", "logins": ["C|root|p3", "D|root|p3"], "selected": 0 }
+    ]
+  },
+  {
+    "name": "fragment nazwy i krótka nazwa komputera to tylko podpowiedź",
+    "text": "name,username,password,url\nMSDEV-B (admin),admin,p1,\nMSDEV-B2,admin,p2,\nkopia,backup,p3,https://nas01/\nnas01,backup,p4,\n",
+    "targets": [
+      { "id": "1", "name": "MSDEV-B", "host": "10.1.1.1", "user": "admin", "domain": "" },
+      { "id": "2", "name": "Kopie", "host": "nas01.firma.local", "user": "backup", "domain": "" }
+    ],
+    "logins": 4,
+    "expect": [
+      { "id": "1", "logins": ["MSDEV-B (admin)|admin|p1"], "selected": null },
+      { "id": "2", "logins": ["kopia|backup|p3", "nas01|backup|p4"], "selected": null }
+    ]
+  },
+  {
+    "name": "lepszy wpis pierwszy: adres przed nazwą, ten sam login przed niepewnym; profil bez adresu",
+    "text": "name,username,password,url\nWeb,,p1,\nWeb,jan@firma.pl,p2,\nInny,jan,p3,rdp://web.firma.pl\nAdmin domeny,FIRMA\\administrator,p4,\n",
+    "targets": [
+      { "id": "1", "name": "Web", "host": "web.firma.pl", "user": "jan", "domain": "" },
+      { "id": "profile:9", "name": "Admin domeny", "host": "", "user": "administrator", "domain": "FIRMA" }
+    ],
+    "logins": 4,
+    "expect": [
+      { "id": "1", "logins": ["Inny|jan|p3", "Web||p1", "Web|jan@firma.pl|p2"], "selected": 0 },
+      { "id": "profile:9", "logins": ["Admin domeny|FIRMA\\administrator|p4"], "selected": 0 }
+    ]
+  },
+  { "name": "zaszyfrowany PGP", "text": "-----BEGIN PGP MESSAGE-----\n\nabc\n", "error": "encrypted" },
+  { "name": "zaszyfrowany JSON", "text": "{\"encrypted\":true,\"data\":\"abc\"}", "error": "encrypted" },
+  { "name": "obcy JSON", "text": "{\"items\":[]}", "error": "unrecognized" },
+  { "name": "uszkodzony JSON", "text": "{\"vaults\":{", "error": "unrecognized" },
+  { "name": "zwykły tekst", "text": "to nie jest eksport", "error": "unrecognized" },
+  { "name": "pusty plik", "text": "", "error": "unrecognized" }
+]

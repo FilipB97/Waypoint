@@ -161,6 +161,22 @@
                 </Button>
             </UniformGrid>
 
+            <TextBlock Text="{DynamicResource S.import.hdr.passwords}" Style="{StaticResource SrcHdr}"/>
+            <UniformGrid Columns="2">
+                <Button Style="{StaticResource SrcCard}" Tag="protonpass" Click="Card_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource Elevated}" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Key24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Accent}"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Proton Pass" Foreground="{DynamicResource TextPrim}" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"/>
+                            <TextBlock Text="{DynamicResource S.import.desc.protonpass}" Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </UniformGrid>
+
             <TextBlock Text="{DynamicResource S.import.hdr.rest}" Style="{StaticResource SrcHdr}"/>
             <UniformGrid Columns="2">
                 <Button Style="{StaticResource SrcCard}" Tag="postman" Click="Card_Click">

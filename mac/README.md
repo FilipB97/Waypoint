@@ -108,6 +108,7 @@ ponownego zatwierdzania w Ustawieniach prywatności. Warunek: aplikacja w zapisy
 | Glass | w karcie | przeglądarka |
 | Strony WWW | przeglądarka | przeglądarka |
 | Import: mRemoteNG, RDCMan, RDM, FileZilla | ✅ | ✅ (Plik → Importuj z innego programu) |
+| Hasła z eksportu Proton Pass | ✅ | ✅ (Plik → Importuj hasła z Proton Pass) |
 | Import z `~/.ssh/config` | ✅ | ✅ (Plik → Importuj z innego programu) |
 | Komputery z Tailscale na Pulpicie | ✅ | ✅ |
 | Eksport profilu | ✅ | ✅ (format Windows, bez haseł) |

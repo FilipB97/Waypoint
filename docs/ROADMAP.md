@@ -29,6 +29,7 @@ priorities. Last updated for **v3.8.0**.
   ([specs/sync.md](specs/sync.md)).
 - ✅ **Password managers** — passwords read from 1Password, Bitwarden or KeePassXC when connecting; the server
   only stores a reference to the entry.
+- ✅ **Proton Pass** — passwords from an export file matched to servers and profiles.
 - ✅ **Tailscale** — tailnet computers on the Dashboard, hints in the connection check.
 - ✅ **Migration** — imports from `~/.ssh/config`, mstsc history, `.rdp`, **mRemoteNG**, **RDCMan**,
   **Remote Desktop Manager**, **FileZilla**; profile export/import.

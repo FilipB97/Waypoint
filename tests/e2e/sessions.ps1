@@ -55,6 +55,12 @@ function ClickMouse($e) { $c = Center $e; Mouse $c 2; Mouse $c 4; Start-Sleep -M
 function RightClick($e) { $c = Center $e; Mouse $c 8; Mouse $c 16; Start-Sleep -Milliseconds 500 }
 function TabOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -lt 40 } }
 function RowOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -gt 40 -and $_.Current.BoundingRectangle.X -lt 200 } }
+# Klucz serwera mógł zatwierdzić już poprzedni scenariusz na tej maszynie, więc pytanie o niego jest opcjonalne.
+function WaitConnected($what) {
+  WaitFor { (HasText "Pierwsze połączenie z tym serwerem") -or (Visible "DisconnectBtn") } 60 $what
+  if (HasText "Pierwsze połączenie z tym serwerem") { ClickName "Zaufaj i połącz" }
+  WaitFor { Visible "DisconnectBtn" } 60 $what
+}
 function Type-Terminal($text) { Mouse @(500, 400) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait($text + "{ENTER}") }
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -456,6 +462,34 @@ if ($Only -eq "systemy") {
     if ($list | Where-Object Name -eq "github.com") { throw "wpis Gita trafił na listę" }
   }
 
+  Scenario "systemy" "Hasła z eksportu Proton Pass" {
+    # Prawdziwy układ eksportu: ZIP z „Proton Pass/data.json". Hasło terminala działa, więc import kończy się zalogowaniem.
+    $exp = Join-Path $work "eksport"; New-Item -ItemType Directory -Force "$exp\Proton Pass" | Out-Null
+    $login = { param($name, $user, $pw, $urls) @{ state = 1; data = @{ type = "login"; metadata = @{ name = $name; note = "" }; content = @{ itemUsername = $user; itemEmail = ""; password = $pw; urls = @($urls); totpUri = "" } } } }
+    @{ version = "1.31.0"; userId = "x"; vaults = @{ v1 = @{ name = "Praca"; items = @((& $login "Serwer testowy" "wpjeden" $pass "ssh://127.0.0.1:22"), (& $login "Baza stara" "" "a" @()), (& $login "Baza nowa" "" "b" @())) } } } |
+      ConvertTo-Json -Depth 12 | Set-Content "$exp\Proton Pass\data.json" -Encoding utf8NoBOM
+    $zip = Join-Path $work "Proton Pass_export.zip"; Compress-Archive "$exp\Proton Pass" $zip -Force
+    Start-Waypoint @{} @(
+      @{ Id = "e2eproton"; Name = "Z Protona"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test" },
+      @{ Id = "e2ebaza"; Name = "Baza"; Host = "10.9.9.9"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "x" })
+    ClickName "Więcej"; Start-Sleep 1; ClickName "Importuj…"; Start-Sleep 1
+    ClickMouse (Get-One $AE::NameProperty "Proton Pass")
+    Start-Sleep 3; [System.Windows.Forms.SendKeys]::SendWait(($zip -replace '([~+^%(){}\[\]])', '{$1}'));   # „~” z RUNNER~1 to dla SendKeys Enter
+    Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+    WaitFor { HasText "Zapisz hasła: 1" } 20 "podgląd dopasowań"
+    Shot "proton-podglad"
+    ClickId "ProtonSave"
+    WaitFor { @(All $AE::NameProperty "Tak").Count -gt 0 } 15 "pytanie o usunięcie pliku"
+    Shot "proton-usunac"; ClickName "Tak"; Start-Sleep 1
+    if (Test-Path $zip) { throw "plik eksportu nie został usunięty" }
+    $s = Get-Content (Join-Path $dir "servers.json") -Raw | ConvertFrom-Json | Where-Object Id -eq "e2eproton"
+    if ($s.Username -ne "wpjeden" -or -not $s.SavePassword) { throw "serwer nie dostał loginu i zapisanego hasła" }
+    if ((Get-Content (Join-Path $dir "servers.json") -Raw) -match [regex]::Escape($pass)) { throw "hasło trafiło do servers.json" }
+    ClickMouse (RowOf "Z Protona")
+    WaitConnected "terminal z hasłem z Protona"
+    Start-Sleep 2; Shot "proton-polaczony"
+  }
+
   Scenario "systemy" "Hasło z KeePassXC" {
     choco install keepassxc -y --no-progress | Select-Object -Last 2
     $cli = Join-Path $env:ProgramFiles "KeePassXC\keepassxc-cli.exe"
@@ -475,9 +509,7 @@ if ($Only -eq "systemy") {
     Type-Into "MaskedBox" "zle"; ClickName "OK"
     WaitFor { @(All $AE::NameProperty "To hasło nie pasuje. Hasło główne do KeePassXC:").Count -gt 0 } 30 "ponowne pytanie"
     Type-Into "MaskedBox" $master; ClickName "OK"
-    WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 40 "pytanie o klucz serwera"
-    ClickName "Zaufaj i połącz"
-    WaitFor { Visible "DisconnectBtn" } 60 "terminal z hasłem z KeePassXC"
+    WaitConnected "terminal z hasłem z KeePassXC"
     Start-Sleep 3; Shot "keepassxc-polaczony"
     if ((Get-Content (Join-Path $dir "servers.json") -Raw) -match [regex]::Escape($pass)) { throw "hasło trafiło do servers.json" }
     RightClick (RowOf "Z KeePassXC"); ClickName "Edytuj…"

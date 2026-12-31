@@ -46,6 +46,9 @@ struct ContentView: View {
         .sheet(isPresented: $model.profileManagerOpen) { ProfileManagerView() }
         .sheet(isPresented: $model.generatorOpen) { PasswordGeneratorView() }
         .sheet(item: $model.checkTarget) { CheckView(target: $0) }
+        .sheet(item: $model.protonImport, onDismiss: {
+            if let r = model.protonResult { model.protonResult = nil; model.alert = r }
+        }) { ProtonPassImportView(data: $0) }
         .sheet(item: $model.connectAsTarget) { s in
             ConnectAsView(server: s, login: model.resolved(s).loginText)
         }

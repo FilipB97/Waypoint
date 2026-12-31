@@ -1,0 +1,35 @@
+<ui:FluentWindow x:Class="RdpManager.ProtonPassImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="{DynamicResource S.proton.title}" Width="640" MinWidth="0" MinHeight="0" SizeToContent="Height"
+        Icon="pack://application:,,,/Assets/app.ico"
+        UseLayoutRounding="True"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
+
+    <Grid Background="{DynamicResource CanvasBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar ShowMinimize="False" ShowMaximize="False" Grid.Row="0" Title="{DynamicResource S.proton.title}">
+            <ui:TitleBar.Icon><ui:SymbolIcon Symbol="Key24" Foreground="{DynamicResource Accent}"/></ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <StackPanel Grid.Row="1" Margin="{StaticResource DialogContentMargin}">
+            <TextBlock Text="{DynamicResource S.proton.msg}" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextSec}"/>
+            <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="List" Margin="0,0,14,0"/>
+            </ScrollViewer>
+            <TextBlock x:Name="Rest" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontSmall}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="{StaticResource DialogButtonRowMargin}">
+            <ui:Button Content="{DynamicResource S.cancel}" Appearance="Secondary" Click="Cancel_Click" Margin="0,0,8,0" MinWidth="90" IsCancel="True"/>
+            <ui:Button x:Name="SaveBtn" Appearance="Primary" Click="Save_Click" MinWidth="130" IsDefault="True" AutomationProperties.AutomationId="ProtonSave"/>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>
