@@ -44,11 +44,24 @@ jobs:
 
       # Ten sam plik co w wydaniu, naprawdę uruchomiony: okno główne ma się pokazać, a crash.log nie powstać.
       # Błędy zasobów XAML i brakujące biblioteki natywne wychodzą dopiero przy starcie.
+      # Numer między ostatnim wydaniem a następnym (3.6.0 -> 3.6.99): plik do testów nie proponuje „aktualizacji"
+      # do wydanej, starszej wersji, a następne wydanie zaktualizuje go normalnie.
+      - name: Numer wersji do testów
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE -ne 0 -or $tag -notmatch '^v(\d+)\.(\d+)\.') { throw "Nie znam ostatniego wydania: $tag" }
+          "value=$($Matches[1]).$($Matches[2]).99" >> $env:GITHUB_OUTPUT
+
       - name: Publish jak w wydaniu
         run: >
           dotnet publish src/RdpManager/RdpManager.csproj -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false
+          -p:Version=${{ steps.version.outputs.value }} -o publish
 
       - name: Uruchomienie Waypoint.exe
         shell: pwsh
@@ -154,3 +167,13 @@ jobs:
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+
+      # Program z mastera do ręcznego sprawdzenia przed wydaniem. Niepodpisany; do pobrania ze strony przebiegu CI.
+      - name: Plik do testów
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Waypoint-do-testow
+          path: publish/Waypoint.exe
+          if-no-files-found: error
+          retention-days: 14
