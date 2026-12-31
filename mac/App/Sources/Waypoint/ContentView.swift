@@ -45,6 +45,7 @@ struct ContentView: View {
         .sheet(isPresented: $model.snippetManagerOpen) { SnippetManagerView() }
         .sheet(isPresented: $model.profileManagerOpen) { ProfileManagerView() }
         .sheet(isPresented: $model.generatorOpen) { PasswordGeneratorView() }
+        .sheet(item: $model.checkTarget) { CheckView(target: $0) }
         .sheet(item: $model.connectAsTarget) { s in
             ConnectAsView(server: s, login: model.resolved(s).loginText)
         }

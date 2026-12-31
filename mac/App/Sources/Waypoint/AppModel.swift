@@ -38,6 +38,7 @@ final class AppModel {
     var generatorOpen = false
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
+    var checkTarget: CheckTarget?
     /// Serwer czekający na potwierdzenie usunięcia.
     var pendingDelete: Server?
     /// `openWindow` ze SwiftUI, podstawiane przez WaypointApp (poza widokami nie da się go wywołać).
