@@ -192,6 +192,14 @@
     <sys:String x:Key="S.set.reachinterval">Check interval (s)</sys:String>
     <sys:String x:Key="S.set.confirmclose">Ask before closing a connected session</sys:String>
     <sys:String x:Key="S.set.connlog">Keep a connection audit log (no passwords)</sys:String>
+    <sys:String x:Key="S.set.termlog">Save terminal sessions to files</sys:String>
+    <sys:String x:Key="S.set.termlog.sub">SSH, Telnet and COM. The file contains everything shown in the terminal.</sys:String>
+    <sys:String x:Key="S.set.termlog.folder">Folder for saved sessions</sys:String>
+    <sys:String x:Key="S.set.changefolder">Change…</sys:String>
+    <sys:String x:Key="S.term.log.on">Saving this session to {0}</sys:String>
+    <sys:String x:Key="S.term.log.failed">Could not save the session to a file, the rest is not saved: {0}</sys:String>
+    <sys:String x:Key="S.term.log.fullscreen">[full-screen program, skipped]</sys:String>
+    <sys:String x:Key="S.term.log.end">End of session, {0}</sys:String>
     <sys:String x:Key="S.set.opennewwin">Open connections in a separate window</sys:String>
     <sys:String x:Key="S.set.immersive">Focus mode when maximized (hide the side panel)</sys:String>
     <sys:String x:Key="S.set.checkupdates">Check for updates (at startup and periodically)</sys:String>

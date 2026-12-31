@@ -1239,6 +1239,8 @@ namespace RdpManager
             SetReachInterval.Text = _settings.ReachabilityIntervalSec.ToString();
             SetConfirmClose.IsChecked = _settings.ConfirmCloseConnected;
             SetConnLog.IsChecked = _settings.ConnectionLogEnabled;
+            SetTermLog.IsChecked = _settings.TermLogEnabled;
+            ShowTermLogFolder();
             SetOpenNewWindow.IsChecked = _settings.OpenInNewWindowByDefault;
             SetImmersive.IsChecked = _settings.ImmersiveOnMaximize;
             SetCheckUpdates.IsChecked = _settings.CheckUpdates;
@@ -1546,6 +1548,8 @@ namespace RdpManager
             _settings.ReachabilityIntervalSec = int.TryParse(SetReachInterval.Text.Trim(), out var r) ? Math.Clamp(r, 5, 3600) : 30;
             _settings.ConfirmCloseConnected = SetConfirmClose.IsChecked == true;
             _settings.ConnectionLogEnabled = SetConnLog.IsChecked == true;
+            _settings.TermLogEnabled = SetTermLog.IsChecked == true;
+            ShowTermLogFolder();
             _settings.OpenInNewWindowByDefault = SetOpenNewWindow.IsChecked == true;
             _settings.ImmersiveOnMaximize = SetImmersive.IsChecked == true;
             _settings.CheckUpdates = SetCheckUpdates.IsChecked == true;
@@ -1735,14 +1739,37 @@ namespace RdpManager
                 r.IsChecked = string.Equals(r.Tag as string ?? "", tag ?? "", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+        private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(SettingsStore.Dir);
+
+        private void OpenFolder(string dir)
         {
             try
             {
-                System.IO.Directory.CreateDirectory(SettingsStore.Dir);
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SettingsStore.Dir) { UseShellExecute = true });
+                System.IO.Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
             }
-            catch { /* brak eksploratora / brak uprawnień — ignorujemy */ }
+            catch (Exception ex) { SetStatus(ex.Message, StatusKind.Error); }
+        }
+
+        // ---------- Zapis sesji terminala ----------
+
+        private string TermLogFolder => string.IsNullOrWhiteSpace(_settings.TermLogFolder) ? SessionTranscript.DefaultFolder : _settings.TermLogFolder;
+
+        private void ShowTermLogFolder()
+        {
+            TermLogFolderRow.Visibility = _settings.TermLogEnabled ? Visibility.Visible : Visibility.Collapsed;
+            SetTermLogPath.Text = TermLogFolder;
+        }
+
+        private void TermLogOpen_Click(object sender, RoutedEventArgs e) => OpenFolder(TermLogFolder);
+
+        private void TermLogFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("S.set.termlog.folder"), InitialDirectory = System.IO.Directory.Exists(TermLogFolder) ? TermLogFolder : "" };
+            if (dlg.ShowDialog(this) != true) return;
+            _settings.TermLogFolder = dlg.FolderName;
+            SettingsStore.Save(_settings);
+            ShowTermLogFolder();
         }
 
         private void ExportProfile_Click(object sender, RoutedEventArgs e)

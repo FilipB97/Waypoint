@@ -233,8 +233,23 @@ namespace RdpManager
 
         // ---------- Wyjście do terminala ----------
 
-        /// <summary>Wypycha tekst (może zawierać ANSI) do xterm — z dowolnego wątku.</summary>
+        /// <summary>Zapis tej sesji do pliku albo null. Wymiana zamyka poprzedni.</summary>
+        public SessionTranscript Transcript
+        {
+            get => _transcript;
+            set => Interlocked.Exchange(ref _transcript, value)?.Dispose();
+        }
+        private SessionTranscript _transcript;
+
+        /// <summary>Dane z transportu (mogą zawierać ANSI): do xterm i do zapisu sesji. Z dowolnego wątku.</summary>
         protected void PostToTerminal(string text)
+        {
+            Transcript?.Append(text);
+            WriteLocal(text);
+        }
+
+        /// <summary>Wypycha tekst tylko do xterm: komunikaty Waypointa, których nie ma w zapisie sesji ani w transporcie.</summary>
+        public void WriteLocal(string text)
         {
             try
             {
@@ -245,9 +260,6 @@ namespace RdpManager
             }
             catch { /* dispatcher w trakcie zamykania */ }
         }
-
-        /// <summary>Lokalny komunikat do terminala (status łączenia itp.) — NIE idzie do transportu.</summary>
-        public void WriteLocal(string text) => PostToTerminal(text);
 
         /// <summary>
         /// Wysyła tekst do transportu tak, jakby wpisał go użytkownik — serwer odbije echo, więc komenda
@@ -274,6 +286,7 @@ namespace RdpManager
         public virtual void DisposeTerminal()
         {
             _disposed = true;
+            Transcript = null;   // domyka plik
             try { Web.Dispose(); } catch { }
         }
 

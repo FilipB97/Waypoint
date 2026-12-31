@@ -1111,6 +1111,7 @@ namespace RdpManager.Controllers
                 string target = s.IsSsh
                     ? _owner.EffUser(s.Server) + "@" + s.Server.Host + ":" + s.Server.Port
                     : s.Server.Host + (s.Server.Protocol == RemoteProtocol.Serial ? " @" + s.Server.Port : ":" + s.Server.Port);
+                StartTranscript(s, target);
                 if (s.IsSsh && s.Jump != null) target += string.Format(L("S.jump.via"), s.Jump.Server.Name);
                 s.Term.WriteLocal("\x1b[90m" + string.Format(L("S.st.connecting"), target) + "\x1b[0m\r\n");
 
@@ -1153,6 +1154,19 @@ namespace RdpManager.Controllers
             }
         }
 
+        // Zapis sesji do pliku (Ustawienia → Zachowanie). Ruszamy przed łączeniem, żeby zmieściło się powitanie serwera.
+        private void StartTranscript(Session s, string address)
+        {
+            s.Term.Transcript = null;
+            if (!_owner._settings.TermLogEnabled) return;
+            string folder = string.IsNullOrWhiteSpace(_owner._settings.TermLogFolder) ? SessionTranscript.DefaultFolder : _owner._settings.TermLogFolder;
+            var log = new SessionTranscript(folder, string.IsNullOrWhiteSpace(s.Server.Name) ? s.Server.Host : s.Server.Name, address, DateTime.Now);
+            log.Failed += error => _owner.Dispatcher.BeginInvoke(new Action(() =>
+                s.Term.WriteLocal("\r\n\x1b[93m" + string.Format(L("S.term.log.failed"), error) + "\x1b[0m\r\n")));
+            s.Term.Transcript = log;
+            s.Term.WriteLocal("\x1b[90m" + string.Format(L("S.term.log.on"), log.FilePath) + "\x1b[0m\r\n");
+        }
+
         /// <summary>Zdarzenia terminala (SSH/Telnet/Serial) → stan sesji/karty (marshalowane na wątek UI).</summary>
         private void WireTermEvents(Session s)
         {
@@ -1177,6 +1191,7 @@ namespace RdpManager.Controllers
             s.Term.Disconnected += reason => _owner.Dispatcher.BeginInvoke(new Action(() =>
             {
                 bool was = s.Connected;
+                s.Term.Transcript = null;   // domyka plik; ponowne połączenie zacznie nowy
                 s.MarkDisconnected(was);   // Connected/LoggedIn=false + log + wyczyść hasło (dedup B3/B4)
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
 

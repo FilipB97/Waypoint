@@ -192,6 +192,14 @@
     <sys:String x:Key="S.set.reachinterval">Interwał sprawdzania (s)</sys:String>
     <sys:String x:Key="S.set.confirmclose">Pytaj przed zamknięciem połączonej sesji</sys:String>
     <sys:String x:Key="S.set.connlog">Zapisuj dziennik audytu połączeń (bez haseł)</sys:String>
+    <sys:String x:Key="S.set.termlog">Zapisuj sesje terminala do plików</sys:String>
+    <sys:String x:Key="S.set.termlog.sub">SSH, Telnet i COM. Plik zawiera wszystko, co widać w terminalu.</sys:String>
+    <sys:String x:Key="S.set.termlog.folder">Folder z zapisami</sys:String>
+    <sys:String x:Key="S.set.changefolder">Zmień…</sys:String>
+    <sys:String x:Key="S.term.log.on">Zapisuję sesję do pliku {0}</sys:String>
+    <sys:String x:Key="S.term.log.failed">Nie udało się zapisać sesji do pliku, dalsza część nie jest zapisywana: {0}</sys:String>
+    <sys:String x:Key="S.term.log.fullscreen">[program pełnoekranowy, pominięto]</sys:String>
+    <sys:String x:Key="S.term.log.end">Koniec sesji, {0}</sys:String>
     <sys:String x:Key="S.set.opennewwin">Otwieraj połączenia w osobnym oknie</sys:String>
     <sys:String x:Key="S.set.immersive">Tryb skupienia po zmaksymalizowaniu (ukryj panel boczny)</sys:String>
     <sys:String x:Key="S.set.checkupdates">Sprawdzaj aktualizacje (przy starcie i cyklicznie)</sys:String>

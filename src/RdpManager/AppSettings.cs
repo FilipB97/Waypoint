@@ -76,6 +76,11 @@ namespace RdpManager
         /// <summary>Zapisuj dziennik audytu połączeń (metadane, bez haseł).</summary>
         public bool ConnectionLogEnabled { get; set; } = true;
 
+        /// <summary>Zapisuj treść sesji SSH, Telnet i COM do plików tekstowych.</summary>
+        public bool TermLogEnabled { get; set; }
+        /// <summary>Folder zapisów; puste = Dokumenty\Waypoint.</summary>
+        public string TermLogFolder { get; set; } = "";
+
         /// <summary>Pokazano już jednorazowe ostrzeżenie o braku szyfrowania: Telnet / VNC / zwykły FTP.</summary>
         public bool TelnetWarned { get; set; }
         public bool VncWarned { get; set; }

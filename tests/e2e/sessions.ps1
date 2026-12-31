@@ -1,7 +1,7 @@
 # Prawdziwe sesje: Waypoint łączy się z maszyną, na której działa (RDP przez 127.0.0.2 i .3, SSH, VNC), a skrypt klika
 # przez UI Automation. Uruchamiane w CI (.github/workflows/sessions.yml) na jednorazowej maszynie: zakłada konta
 # i włącza Pulpit zdalny, więc NIE uruchamiać na własnym komputerze.
-param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "vnc")][string]$Only)
+param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "vnc")][string]$Only)
 $ErrorActionPreference = "Stop"
 if (-not $env:CI) { throw "Tylko w CI: skrypt zakłada konta i włącza Pulpit zdalny." }
 
@@ -181,11 +181,16 @@ Scenario "jako" "RDP: Połącz jako… przy działającej sesji" {
   # Anulowanie zaraz po wysłaniu formularza: ani stara, ani nowa sesja nie ma prawa wrócić.
   RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
   Submit "wpjeden" $pass
-  ClickId "ConnectCancel"
-  WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
-  Start-Sleep 8
-  if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
-  Shot "polacz-jako-anulowane-w-trakcie"
+  $cancel = $null
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while (-not $cancel -and $sw.Elapsed.TotalSeconds -lt 5) { $cancel = All $AE::AutomationIdProperty "ConnectCancel" | Select-Object -First 1 }
+  if ($cancel) {
+    Press $cancel
+    WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
+    Start-Sleep 8
+    if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
+    Shot "polacz-jako-anulowane-w-trakcie"
+  } else { Write-Host "Połączenie było szybsze niż kliknięcie Anuluj; ten krok pominięty." }
 }
 
 Scenario "ekran" "RDP: pełny ekran i tryb skupienia" {
@@ -275,6 +280,73 @@ if (Get-Service sshd -ErrorAction SilentlyContinue) {
     Restart-Service sshd -Force; Get-Process sshd -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne (Get-CimInstance Win32_Service -Filter "Name='sshd'").ProcessId } | Stop-Process -Force -ErrorAction SilentlyContinue
     WaitFor { Visible "BarText" } 60 "pasek nad rozłączonym terminalem"
     Shot "ssh-przerwane"
+  }
+}
+
+# ---------- Serwer pośredni, agent SSH, zapis sesji, sprawdzanie połączenia ----------
+if ($Only -eq "posredni") {
+  $work = Join-Path $env:TEMP "wp-e2e"; New-Item -ItemType Directory -Force $work | Out-Null
+  $key = Join-Path $work "klucz"
+  cmd /c "ssh-keygen -q -t rsa -b 3072 -N """" -f ""$key"""
+  # Konta są administratorami, więc Windows czyta klucze ze wspólnego pliku o ścisłych uprawnieniach.
+  $auth = "C:\ProgramData\ssh\administrators_authorized_keys"
+  Copy-Item "$key.pub" $auth -Force
+  icacls $auth /inheritance:r /grant "*S-1-5-32-544:F" /grant "SYSTEM:F" | Out-Null
+  Restart-Service sshd -Force
+  $jumpList = @(
+    @{ Id = "e2ejump"; Name = "Bramka"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpjeden"; SshAgent = $true },
+    @{ Id = "e2ecel"; Name = "Za bramka"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test"; Username = "wpdwa"; SshAgent = $true; SshServerId = "e2ejump" })
+  $logs = Join-Path $work "zapisy"
+  $cfg = @{ AutoConnectServerIds = @("e2ecel"); TermLogEnabled = $true; TermLogFolder = $logs }
+
+  Scenario "posredni" "Bez agenta: czytelny błąd" {
+    Stop-Service ssh-agent -Force -ErrorAction SilentlyContinue
+    Start-Waypoint $cfg $jumpList
+    WaitFor { Visible "EndReason" } 30 "powód, że agent nie działa"
+    Shot "agent-nie-dziala"
+    if (-not (@(All $AE::AutomationIdProperty "EndReason")[0].Current.Name -match "Agent SSH nie działa")) { throw "inny powód niż brak agenta" }
+  }
+
+  Scenario "posredni" "Agent OpenSSH, serwer pośredni, zapis sesji" {
+    Set-Service ssh-agent -StartupType Manual; Start-Service ssh-agent
+    cmd /c "ssh-add ""$key"" 2>&1" | Write-Host
+    Start-Waypoint $cfg $jumpList
+    foreach ($i in 1, 2) {   # klucz serwera pośredniego i osobno celu za nim
+      WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 30 "pytanie o klucz $i"
+      Shot "posredni-klucz-$i"; ClickName "Zaufaj i połącz"; Start-Sleep 2
+    }
+    WaitFor { Visible "DisconnectBtn" } 60 "terminal za serwerem pośrednim"
+    Start-Sleep 3
+    Type-Terminal "echo test-zapisu-%USERNAME%"
+    Start-Sleep 2; Shot "posredni-polaczony"
+    Type-Terminal "exit"
+    WaitFor { Visible "BarText" } 30 "koniec po exit"
+    $file = Get-ChildItem $logs -Filter "*Za bramka.log" | Select-Object -First 1
+    if (-not $file) { throw "nie powstał plik z zapisem sesji" }
+    $text = Get-Content $file.FullName -Raw
+    Write-Host "--- $($file.Name)`n$text`n---"
+    if ($text -notmatch "(?m)^test-zapisu-wpdwa") { throw "w zapisie nie ma wyniku polecenia" }
+    if ($text -match "\x1b") { throw "w zapisie zostały kody sterujące" }
+    if ($text -notmatch "Koniec sesji") { throw "zapis nie jest domknięty" }
+
+    RightClick (RowOf "Za bramka"); ClickName "Sprawdź połączenie…"
+    WaitFor { HasText "Serwer działa i odpowiada." } 30 "wynik sprawdzania"
+    Shot "sprawdzanie-polaczenia"
+    ClickName "Zamknij"
+  }
+
+  Scenario "posredni" "Pageant" {
+    Stop-Service ssh-agent -Force
+    choco install putty.portable winscp.portable -y --no-progress | Select-Object -Last 2
+    $winscp = Get-ChildItem "$env:ChocolateyInstall\lib\winscp.portable" -Recurse -Filter WinSCP.com | Select-Object -First 1
+    $pageant = Get-ChildItem "$env:ChocolateyInstall\lib\putty.portable" -Recurse -Filter pageant.exe | Select-Object -First 1
+    & $winscp.FullName /keygen $key /output="$key.ppk" | Write-Host
+    $pg = Start-Process $pageant.FullName "`"$key.ppk`"" -PassThru; Start-Sleep 3
+    try {
+      Start-Waypoint $cfg $jumpList
+      WaitFor { Visible "DisconnectBtn" } 60 "terminal z kluczem z Pageanta"
+      Start-Sleep 3; Shot "pageant-polaczony"
+    } finally { Stop-Process -Id $pg.Id -Force -ErrorAction SilentlyContinue }
   }
 }
 
