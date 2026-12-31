@@ -56,6 +56,67 @@ import Testing
                 == ["bez portu", "sshd (Pęk kluczy)"])
     }
 
+    // MARK: Ostatnie połączenia jednego serwera (szczegóły serwera)
+
+    let web = Server(name: "web1", host: "10.0.0.1", port: 3389)
+    func at(_ h: Int, _ m: Int) -> Date { date(2026, 7, 3, h).addingTimeInterval(TimeInterval(m * 60)) }
+
+    @Test func ostatnieOdNajnowszegoTylkoTenSerwer() {
+        let log = ["2026-07-03 08:00:00  CONNECTED    web1 (10.0.0.1:3389) user=a",
+                   "2026-07-03 08:30:00  CONNECTED    web1 (10.0.0.9:3389) user=a",      // inny adres
+                   "2026-07-03 08:47:00  DISCONNECTED web1 (10.0.0.1:3389) user=a",
+                   "smiec",
+                   "2026-07-03 09:00:00  CONNECTED    web1 (10.0.0.1:3389) user=b",
+                   "2026-07-03 09:05:00  FAILED       web1 (10.0.0.1:3389) user=b",
+                   "2026-07-03 10:00:00  CONNECTED    web1 (10.0.0.1:3389) user=a"]
+        #expect(ConnectionLog.recent(log, server: web, limit: 5, stillOpen: 1) == [
+            .init(start: at(10, 0), end: nil, failed: false),
+            .init(start: at(9, 0), end: at(9, 5), failed: true),
+            .init(start: at(8, 0), end: at(8, 47), failed: false),
+        ])
+        #expect(ConnectionLog.recent(log, server: web, limit: 1, stillOpen: 1).map(\.start) == [at(10, 0)])
+        #expect(ConnectionLog.recent([], server: web, limit: 5).isEmpty)
+    }
+
+    func log(_ rows: [(Int, Int, String)]) -> [String] {
+        rows.map { ConnectionLog.format(at($0.0, $0.1), event: $0.2, server: web) }
+    }
+
+    /// Dwa połączenia naraz (np. terminal i pliki): nie wiadomo, którego dotyczy koniec — bez czasu trwania.
+    @Test func nakladajaceSieBezKonca() {
+        let l = log([(8, 0, "CONNECTED"), (8, 10, "CONNECTED"), (8, 20, "DISCONNECTED"), (8, 40, "DISCONNECTED"),
+                     (9, 0, "CONNECTED"), (9, 30, "DISCONNECTED")])
+        #expect(ConnectionLog.recent(l, server: web, limit: 5).map(\.end) == [at(9, 30), nil, nil])
+    }
+
+    /// Koniec starszego z dwóch połączeń nie może trafić do nowszego, które dalej trwa.
+    @Test func koniecStarszegoNieTrafiaDoTrwajacego() {
+        let l = log([(8, 0, "CONNECTED"), (8, 10, "CONNECTED"), (8, 20, "DISCONNECTED"),
+                     (8, 30, "CONNECTED"), (8, 40, "FAILED")])
+        let v = ConnectionLog.recent(l, server: web, limit: 5, stillOpen: 1)
+        #expect(v.allSatisfy { $0.end == nil && !$0.failed })
+    }
+
+    @Test func drugiKoniecBezPoczatkuPomijany() {
+        let l = log([(8, 0, "CONNECTED"), (8, 47, "DISCONNECTED"), (9, 0, "CONNECTED"), (9, 1, "FAILED"), (9, 2, "FAILED")])
+        #expect(ConnectionLog.recent(l, server: web, limit: 5) == [
+            .init(start: at(9, 0), end: at(9, 1), failed: true), .init(start: at(8, 0), end: at(8, 47), failed: false),
+        ])
+    }
+
+    /// Starsze wersje nie zapisywały końca przy zamknięciu karty — takie wpisy nie psują nowszych.
+    @Test func brakujaceKonceZeStarszychWersji() {
+        let l = log([(7, 0, "CONNECTED"), (7, 10, "CONNECTED"), (7, 20, "CONNECTED"), (7, 25, "DISCONNECTED"),
+                     (8, 0, "CONNECTED"), (8, 47, "DISCONNECTED"), (9, 0, "CONNECTED"), (9, 1, "FAILED")])
+        #expect(ConnectionLog.recent(l, server: web, limit: 5) == [
+            .init(start: at(9, 0), end: at(9, 1), failed: true),
+            .init(start: at(8, 0), end: at(8, 47), failed: false),
+            .init(start: at(7, 20), end: nil, failed: false),
+            .init(start: at(7, 10), end: nil, failed: false),
+            .init(start: at(7, 0), end: nil, failed: false),
+        ])
+    }
+
     @Test func dopisywanieDoPliku() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wp-log-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
