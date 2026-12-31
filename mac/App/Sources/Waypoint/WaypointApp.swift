@@ -6,6 +6,12 @@ struct WaypointApp: App {
     @State private var model = AppModel.shared
     @Environment(\.openWindow) private var openWindow
 
+    /// Przez NSImage: SwiftUI po nazwie szuka tylko w katalogu zasobów, a to zwykły plik w paczce.
+    /// Poza paczką .app (`swift run`) pliku nie ma, wtedy symbol systemowy.
+    private var menuBarIcon: Image {
+        NSImage(named: "MenuBarIconTemplate").map { Image(nsImage: $0) } ?? Image(systemName: "server.rack")
+    }
+
     var body: some Scene {
         let _ = (model.openMainWindow = { openWindow(id: AppModel.mainWindowID) })
         WindowGroup("Waypoint", id: AppModel.mainWindowID) {
@@ -15,10 +21,12 @@ struct WaypointApp: App {
                 .task { model.load() }
         }
         .defaultSize(width: 1100, height: 760)
-        MenuBarExtra("Waypoint", systemImage: "server.rack", isInserted: Binding(
+        MenuBarExtra(isInserted: Binding(
             get: { model.settings.menuBarEnabled },
             set: { model.setMenuBarEnabled($0) })) {
             MenuBarMenu().environment(model)
+        } label: {
+            menuBarIcon.accessibilityLabel("Waypoint")
         }
         Settings {
             SettingsView().environment(model)
