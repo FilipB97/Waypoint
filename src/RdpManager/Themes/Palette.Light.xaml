@@ -18,6 +18,7 @@
     <SolidColorBrush x:Key="Accent"       Color="#5B4BD6"/>
     <SolidColorBrush x:Key="AccentSoft"   Color="#225B4BD6"/>
     <SolidColorBrush x:Key="AccentBright" Color="#6C6DFF"/>
+    <SolidColorBrush x:Key="AccentText"   Color="#5B4BD6"/>
     <SolidColorBrush x:Key="AccentStrong" Color="#665B4BD6"/>
     <!-- Hover na zaznaczonym wierszu — patrz komentarz w palecie ciemnej. -->
     <SolidColorBrush x:Key="AccentSoftHover" Color="#345B4BD6"/>

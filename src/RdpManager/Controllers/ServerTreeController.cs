@@ -35,7 +35,7 @@ namespace RdpManager.Controllers
         private readonly Dictionary<ServerInfo, TextBlock> _serverActions = new Dictionary<ServerInfo, TextBlock>();   // „⋯" pod kursorem (A10)
 
         // Aktywny filtr protokołu z paska chipów (null = „Wszystkie"). Stan sesyjny.
-        private RemoteProtocol? _protocolFilter;
+        private readonly HashSet<RemoteProtocol> _protocolFilter = new HashSet<RemoteProtocol>();   // pusty = wszystkie
 
         // Drag&drop kolejności serwerów w drzewie.
         private Point _dragStartPoint;
@@ -67,54 +67,48 @@ namespace RdpManager.Controllers
 
         private void BuildProtocolFilter()
         {
-            _owner.ProtoFilterBar.Children.Clear();
-            // Bez REST — kolekcje mają własny moduł w railu, chip byłby martwy (lista ich nie pokazuje).
-            var protos = _owner._vm.Servers.Select(s => s.Protocol).Where(p => p != RemoteProtocol.Rest)
-                                    .Distinct().OrderBy(p => (int)p).ToList();
+            // Bez REST: kolekcje mają własny moduł i lista ich nie pokazuje.
+            var counts = _owner._vm.Servers.Where(s => s.Protocol != RemoteProtocol.Rest)
+                .GroupBy(s => s.Protocol).OrderBy(g => (int)g.Key).ToDictionary(g => g.Key, g => g.Count());
+            _protocolFilter.IntersectWith(counts.Keys);   // usunięto ostatni serwer tego typu
+            if (counts.Count < 2) _protocolFilter.Clear();
 
-            // Filtr wskazujący nieobecny już protokół (usunięto ostatni taki serwer) → reset do „Wszystkie".
-            if (_protocolFilter.HasValue && !protos.Contains(_protocolFilter.Value)) _protocolFilter = null;
+            bool on = _protocolFilter.Count > 0;
+            _owner.FilterBtn.Visibility = counts.Count < 2 ? Visibility.Collapsed : Visibility.Visible;
+            _owner.FilterBtn.Background = on ? _owner.Res("AccentSoft") : Brushes.Transparent;
+            _owner.FilterIcon.Foreground = _owner.Res(on ? "Accent" : "TextTer");
 
-            if (protos.Count < 2) { _owner.ProtoFilterBar.Visibility = Visibility.Collapsed; return; }
-            _owner.ProtoFilterBar.Visibility = Visibility.Visible;
-
-            // Bez chipa „Wszystkie": zjadał ~1/3 szerokości paska i spychał resztę do drugiego rzędu, a to
-            // samo robi klik w aktywny chip (zaznaczony → wyczyść). Podpowiedź siedzi w tooltipie chipa.
-            foreach (var p in protos)
-                _owner.ProtoFilterBar.Children.Add(MakeProtocolChip(MainWindow.ProtocolShort(p), p, _owner.ProtocolBrush(p)));
-        }
-
-        private FrameworkElement MakeProtocolChip(string text, RemoteProtocol? proto, Brush accent)
-        {
-            bool selected = _protocolFilter == proto;
-            var chip = new Border
+            _owner.FilterList.Children.Clear();
+            foreach (var kv in counts)
             {
-                ToolTip = selected ? L("S.proto.filter.clear") : null,
-                // Pełne zaokrąglenie: chip filtra to etykieta-pigułka, a nie mały przycisk — przy
-                // promieniu ze skali (8 na wysokości 21) wychodził kształt „prawie pigułka", czyli
-                // najgorszy z możliwych. Border przycina promień do połowy boku, więc 999 jest bezpieczne.
-                CornerRadius = Radii.Pill,
-                Padding = new Thickness(9, 3, 9, 3),
-                Margin = new Thickness(0, 0, 5, 5),
-                Background = selected ? _owner.Res("AccentSoft") : Brushes.Transparent,
-                BorderBrush = selected ? _owner.Res("Accent") : _owner.Res("Border"),
-                BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand,
-                Child = new TextBlock
+                var p = kv.Key;
+                var row = new Grid();
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.Children.Add(new Wpf.Ui.Controls.SymbolIcon
                 {
-                    Text = text,
-                    Foreground = selected ? _owner.Res("TextPrim") : accent,
-                    FontSize = (double)_owner.TryFindResource("FontCaption"),
-                    FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal
-                }
-            };
-            // Klik w aktywny chip = powrót do „wszystkie" (zastępuje usunięty chip „Wszystkie").
-            chip.MouseLeftButtonUp += (s, e) =>
-            {
-                _protocolFilter = (_protocolFilter == proto) ? null : proto;
-                RenderTree(_owner.SearchBox.Text);
-            };
-            return chip;
+                    Symbol = MainWindow.ProtocolSymbol(p), FontSize = (double)_owner.FindResource("IconMd"), Foreground = _owner.ProtocolBrush(p), Margin = new Thickness(2, 0, 10, 0)
+                });
+                var name = new TextBlock { Text = MainWindow.ProtocolLabel(p), Foreground = _owner.Res("TextPrim"), VerticalAlignment = VerticalAlignment.Center };
+                var count = new TextBlock { Text = kv.Value.ToString(), Foreground = _owner.Res("TextSec"), VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(name, 1);
+                Grid.SetColumn(count, 2);
+                row.Children.Add(name);
+                row.Children.Add(count);
+                var box = new CheckBox
+                {
+                    Content = row, IsChecked = _protocolFilter.Contains(p), HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 6, 10, 6)
+                };
+                System.Windows.Automation.AutomationProperties.SetName(box, name.Text);
+                box.Click += (s, e) =>
+                {
+                    if (box.IsChecked == true) _protocolFilter.Add(p); else _protocolFilter.Remove(p);
+                    RenderTree(_owner.SearchBox.Text);
+                };
+                _owner.FilterList.Children.Add(box);
+            }
         }
 
         // ---------- Drzewo serwerów ----------
@@ -141,8 +135,6 @@ namespace RdpManager.Controllers
             _visibleOrder.Clear();
             _sections.Clear();
 
-            // Pasek chipów filtra protokołów nad listą (Compass §4.2); też weryfikuje _protocolFilter
-            // względem obecnych serwerów (gdy protokół zniknął — reset do „Wszystkie").
             BuildProtocolFilter();
 
             // Dostępność: strzałki i Tab przenoszą fokus między wierszami serwerów.
@@ -190,7 +182,7 @@ namespace RdpManager.Controllers
                 // Puste dopasowanie może wynikać z tekstu w polu szukania i/lub z filtra protokołu — pokaż
                 // to, co faktycznie zawęża (sam „{0}" byłby pusty, gdy filtruje tylko chip protokołu).
                 string needle = filterDisplay.Length > 0 ? filterDisplay
-                              : _protocolFilter.HasValue ? MainWindow.ProtocolLabel(_protocolFilter.Value) : "";
+                              : string.Join(", ", _protocolFilter.Select(MainWindow.ProtocolLabel));
                 _owner.TreeEmptyHint.Text = string.Format(L("S.tree.noresults"), needle);
                 _owner.TreeEmptyHint.Visibility = Visibility.Visible;
             }
@@ -332,57 +324,36 @@ namespace RdpManager.Controllers
                 Cursor = Cursors.Hand
             };
 
-            // Grid, nie StackPanel: licznik ma siedzieć przy prawej krawędzi (kolumna liczb), a nie
-            // doklejony do nazwy przez „ · ” — przy różnych długościach nazw to była poszarpana linia.
             var sp = new Grid();
+            sp.ColumnDefinitions.Add(new ColumnDefinition());
             sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            sp.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // Strzałka zwijania (▸ zwinięte / ▾ rozwinięte).
-            var arrow = new TextBlock
-            {
-                Text = collapsed ? "▸" : "▾",
-                // Strzałka to afordancja („tu się klika, żeby zwinąć"), a nie ozdobnik — w TextTer 10px
-                // była praktycznie niewidoczna. TextSec + 11px (FontCaption).
-                Foreground = _owner.Res("TextSec"), FontSize = (double)_owner.TryFindResource("FontCaption"), Width = 12,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            Grid.SetColumn(arrow, 0);
-            sp.Children.Add(arrow);
-
-            // Kropka koloru grupy zniknęła: kolor niesie teraz kafelek W KAŻDYM wierszu grupy, więc
-            // powtarzanie go w nagłówku dokładało trzeci znacznik do i tak gęstej linii. Gwiazdka
-            // sekcji przypiętych zostaje — ona nie ma odpowiednika w wierszu.
-            if (isPinned)
-            {
-                var star = new TextBlock
-                {
-                    // TextTer, nie Idle: „Idle" to kolor STATUSU (wolna odpowiedź serwera). Ten sam
-                    // odcień raz znaczyłby stan, a raz nic — to uczy błędnego kodu barwnego.
-                    Text = "★", Foreground = _owner.Res("TextTer"), FontSize = (double)_owner.TryFindResource("FontCaption"),
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0)
-                };
-                Grid.SetColumn(star, 1);
-                sp.Children.Add(star);
-            }
 
             // Nazwa mniejsza niż wiersze: nagłówek ma organizować listę, a nie z nią konkurować.
-            var title = new TextBlock
+            sp.Children.Add(new TextBlock
             {
                 Text = isPinned ? L("S.group.pinned") : name,
                 Foreground = _owner.Res("TextSec"),
-                FontSize = (double)_owner.TryFindResource("FontCaption"), FontWeight = FontWeights.Bold,
+                FontSize = (double)_owner.TryFindResource("FontSmall"), FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            Grid.SetColumn(title, 2);
-            sp.Children.Add(title);
+            });
 
-            var counter = BuildGroupCounter(servers, collapsed);
-            Grid.SetColumn(counter, 3);
-            sp.Children.Add(counter);
+            // Licznik i strzałka pokazują się pod kursorem. Zwinięta grupa ma je zawsze: inaczej wyglądałaby na pustą.
+            var end = new StackPanel { Orientation = Orientation.Horizontal, Opacity = collapsed ? 1 : 0 };
+            end.Children.Add(BuildGroupCounter(servers, collapsed));
+            end.Children.Add(new Wpf.Ui.Controls.SymbolIcon
+            {
+                Symbol = collapsed ? Wpf.Ui.Controls.SymbolRegular.ChevronRight16 : Wpf.Ui.Controls.SymbolRegular.ChevronDown16,
+                FontSize = (double)_owner.TryFindResource("IconXs"), Foreground = _owner.Res("TextSec"),
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0)
+            });
+            Grid.SetColumn(end, 1);
+            sp.Children.Add(end);
+            if (!collapsed)
+            {
+                row.MouseEnter += (s, e) => end.Opacity = 1;
+                row.MouseLeave += (s, e) => end.Opacity = 0;
+            }
 
             row.Child = sp;
 

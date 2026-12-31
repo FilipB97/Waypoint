@@ -14,6 +14,7 @@
         Loaded="Window_Loaded" KeyDown="Window_KeyDown" PreviewMouseWheel="Window_PreviewMouseWheel" Closing="Window_Closing" StateChanged="Window_StateChanged">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
         <!-- Kolory / pędzle / gradienty / font żyją w Themes/Palette.{Dark,Light}.xaml
              (na poziomie App, przełączane w runtime przez ThemeManager). Tu tylko style. -->
 
@@ -101,6 +102,11 @@
             <Setter Property="Padding" Value="16,0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="{DynamicResource Panel}"/>
+        </Style>
+        <!-- Działanie drugiego planu: sam tekst w kolorze akcentu. -->
+        <Style x:Key="LinkBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+            <Setter Property="Padding" Value="8,0"/>
         </Style>
         <Style x:Key="PanelIconBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
             <Setter Property="Width" Value="32"/>
@@ -286,10 +292,16 @@
             </ui:TitleBar.Icon>
             <!-- Rozpórka: karty zaczynają się tam, gdzie treść okna, czyli za panelem bocznym. -->
             <ui:TitleBar.Header>
-                <Border x:Name="TitleSpacer" IsHitTestVisible="False">
+                <Grid x:Name="TitleSpacer">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <!-- Bez hit-testu: nazwa ma dalej służyć za uchwyt okna. -->
                     <TextBlock x:Name="TitleName" Text="Waypoint" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextPrim}" TextTrimming="CharacterEllipsis"/>
-                </Border>
+                               Foreground="{DynamicResource TextPrim}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+                    <Button x:Name="PanelToggleBtn" Grid.Column="1" Style="{StaticResource IconBtn}" Margin="0,0,8,0" Click="TogglePanel_Click"
+                            ToolTip="{DynamicResource S.panel.collapse}" AutomationProperties.Name="{DynamicResource S.panel.collapse}">
+                        <ui:SymbolIcon Symbol="PanelLeftContract24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                </Grid>
             </ui:TitleBar.Header>
             <!-- Prawy margines zostawia miejsce do chwycenia okna także przy pełnym pasku kart. -->
             <ui:TitleBar.CenterContent>
@@ -359,8 +371,7 @@
 
             <!-- Panel boczny ma dwie postacie i zawsze widać najwyżej jedną: Sidebar (pełny) albo Rail (wąski
                  pasek, gdy panel jest zwinięty). Rządzi tym ApplyPanelVisibility; stan liczy Core/PanelState. -->
-            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}" Visibility="Collapsed"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}" Visibility="Collapsed">
                 <Grid Margin="0,6">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -374,12 +385,6 @@
                         </Button>
                         <Button x:Name="NavDashboard" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.dashboard}" AutomationProperties.Name="{DynamicResource S.nav.dashboard}" Tag="Dashboard" Click="Nav_Click">
                             <ui:SymbolIcon x:Name="IcoDashboard" Symbol="Home24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
-                        </Button>
-                        <Button x:Name="NavSessions" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.sessions}" AutomationProperties.Name="{DynamicResource S.nav.sessions}" Tag="Sessions" Click="Nav_Click">
-                            <ui:SymbolIcon x:Name="IcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
-                        </Button>
-                        <Button x:Name="NavRecent" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.recent}" AutomationProperties.Name="{DynamicResource S.nav.recent}" Tag="Recent" Click="Nav_Click">
-                            <ui:SymbolIcon x:Name="IcoRecent" Symbol="History24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
                         <Button x:Name="NavRest" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.rest}" AutomationProperties.Name="{DynamicResource S.nav.rest}" Click="NavRest_Click">
                             <ui:SymbolIcon x:Name="IcoRest" Symbol="Braces24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
@@ -404,13 +409,11 @@
             </Border>
 
             <!-- Tło paska bocznego = RailBg (jak rail i pasek kart) — spójne z chromem, nie odstaje jak jasny Panel. -->
-            <Border x:Name="Sidebar" Grid.Column="1" Width="228" Background="{DynamicResource RailBg}"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+            <Border x:Name="Sidebar" Grid.Column="1" Width="256" Background="{DynamicResource RailBg}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>   <!-- widoki aplikacji -->
-                        <RowDefinition Height="Auto"/>   <!-- szukaj + zwiń panel -->
-                        <RowDefinition Height="Auto"/>   <!-- filtr protokołów -->
+                        <RowDefinition Height="Auto"/>   <!-- szukaj + filtr -->
                         <RowDefinition Height="*"/>      <!-- lista serwerów -->
                         <RowDefinition Height="Auto"/>   <!-- stopka -->
                     </Grid.RowDefinitions>
@@ -420,18 +423,6 @@
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon x:Name="PanelIcoDashboard" Symbol="Home24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
                                 <TextBlock Text="{DynamicResource S.nav.dashboard}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="PanelSessions" Style="{DynamicResource PanelBtn}" Tag="Sessions" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon x:Name="PanelIcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                <TextBlock Text="{DynamicResource S.nav.sessions}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="PanelRecent" Style="{DynamicResource PanelBtn}" Tag="Recent" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon x:Name="PanelIcoRecent" Symbol="History24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                <TextBlock Text="{DynamicResource S.nav.recent}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="PanelRest" Style="{DynamicResource PanelBtn}" Click="NavRest_Click">
@@ -449,20 +440,28 @@
                                 <ui:SymbolIcon Symbol="Search24"/>
                             </ui:TextBox.Icon>
                         </ui:TextBox>
-                        <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Margin="4,0,0,0" Click="TogglePanel_Click"
-                                ToolTip="{DynamicResource S.panel.collapse}" AutomationProperties.Name="{DynamicResource S.panel.collapse}">
-                            <ui:SymbolIcon Symbol="PanelLeftContract24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                        <!-- Filtr typów połączeń; widoczny, gdy na liście są co najmniej dwa. -->
+                        <Button x:Name="FilterBtn" Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Margin="4,0,0,0" Click="Filter_Click" Visibility="Collapsed"
+                                ToolTip="{DynamicResource S.filter.tip}" AutomationProperties.Name="{DynamicResource S.filter.tip}">
+                            <ui:SymbolIcon x:Name="FilterIcon" Symbol="Filter24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
+                        <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=FilterBtn}" Placement="Bottom" VerticalOffset="4"
+                               StaysOpen="False" AllowsTransparency="True">
+                            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}"
+                                    Padding="6" Margin="12,0,12,16" Width="224" Effect="{DynamicResource ShadowMd}">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.filter.title}" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}"
+                                               FontWeight="SemiBold" Margin="10,7,10,6"/>
+                                    <StackPanel x:Name="FilterList"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
                     </Grid>
-
-                    <!-- Chipy filtra protokołów (Compass §4.2) — budowane w kodzie z protokołów obecnych na liście;
-                         ukryte, gdy jest tylko jeden protokół (nie ma czego filtrować). -->
-                    <WrapPanel x:Name="ProtoFilterBar" Grid.Row="2" Orientation="Horizontal" Margin="12,0,8,4" Visibility="Collapsed"/>
 
                     <!-- Grid, nie sam ScrollViewer: w układzie grup „Płaskie sekcje" nagłówek bieżącej grupy
                          przykleja się do góry i musi leżeć NAD przewijaną treścią. WPF nie ma position:sticky,
                          więc to nakładka aktualizowana w ScrollChanged (ServerTreeController.UpdateStickyHeader). -->
-                    <Grid Grid.Row="3">
+                    <Grid Grid.Row="2">
                     <ScrollViewer x:Name="ServerScroll" VerticalScrollBarVisibility="Auto" Padding="8,0"
                                   ScrollChanged="ServerScroll_ScrollChanged">
                         <AdornerDecorator>
@@ -473,13 +472,13 @@
                                 Visibility="Collapsed" IsHitTestVisible="True"/>
                     </Grid>
 
-                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="3" Visibility="Collapsed" Text=""
+                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="2" Visibility="Collapsed" Text=""
                                Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontBody}" TextWrapping="Wrap" TextAlignment="Center"
                                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="20,32,20,0"/>
 
                     <!-- Moduł REST (Compass §4.4): rail „REST" przełącza sidebar na drzewo kolekcji. Nakłada się na
-                         rzędy 1–3 (wyszukiwarka/chipy/drzewo serwerów są chowane, gdy aktywny). -->
-                    <Grid x:Name="RestModule" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed">
+                         rzędy 1–2 (wyszukiwarka i drzewo serwerów są chowane, gdy aktywny). -->
+                    <Grid x:Name="RestModule" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>   <!-- nagłówek: „Kolekcje REST" + licznik + „+" -->
                             <RowDefinition Height="Auto"/>   <!-- szukaj żądania -->
@@ -530,22 +529,26 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <Border Grid.Row="4" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="8,6">
+                    <Border x:Name="PanelFooter" Grid.Row="3" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,6" Margin="8,0">
                         <StackPanel>
                             <!-- Nieblokujący sygnał samonaprawy konfiguracji (przywrócenie z kopii / kwarantanna
                                  uszkodzonego pliku). Pokazywany raz na starcie, gdy HealthNotices coś zebrało;
                                  w stopce panelu — zawsze WPF, poza airspace kontrolki RDP. Domyślnie zwinięty. -->
                             <ui:InfoBar x:Name="HealthInfoBar" IsOpen="False" IsClosable="True" Margin="0,0,0,6"/>
                             <!-- Pojawia się tylko, gdy CheckForUpdatesAsync znajdzie nowszą wersję. -->
-                            <ui:Button x:Name="UpdateBtn" Visibility="Collapsed" HorizontalAlignment="Stretch"
-                                       HorizontalContentAlignment="Stretch"
-                                       Appearance="Secondary" Padding="6,6" FontSize="{StaticResource FontSmall}" Margin="0,0,0,6" Click="Update_Click">
-                                <ui:Button.ContentTemplate>
+                            <Button x:Name="UpdateBtn" Style="{DynamicResource PanelBtn}" Visibility="Collapsed" HorizontalContentAlignment="Stretch" Click="Update_Click">
+                                <Button.ContentTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        <DockPanel>
+                                            <Ellipse Width="8" Height="8" Margin="4,0,14,0" Fill="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                                            <!-- W trakcie pobierania przycisk jest wyłączony, a tekst pokazuje postęp. -->
+                                            <TextBlock DockPanel.Dock="Right" Text="{DynamicResource S.home.install}" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource BoolVis}}"/>
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
                                     </DataTemplate>
-                                </ui:Button.ContentTemplate>
-                            </ui:Button>
+                                </Button.ContentTemplate>
+                            </Button>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Button Style="{DynamicResource PanelBtn}" Click="AddServer_Click">
@@ -583,7 +586,7 @@
 
                     <!-- Uchwyt zmiany szerokości panelu (issue #268): przeciągnięcie prawej krawędzi.
                          Wewnątrz Sidebar, więc przy peeku w trybie skupienia jedzie razem z nim. -->
-                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="5" Width="5" HorizontalAlignment="Right"
+                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="4" Width="5" HorizontalAlignment="Right"
                            Cursor="SizeWE" DragDelta="SidebarResize_DragDelta" DragCompleted="SidebarResize_DragCompleted">
                         <Thumb.Template>
                             <ControlTemplate TargetType="Thumb">
@@ -594,12 +597,11 @@
                 </Grid>
             </Border>
 
-            <!-- MAIN (przełączane widoki: Sesje / Pulpit / Ostatnie / Ustawienia) -->
-            <!-- Tło kolumny = nieprzezroczysty CanvasBrush. Pulpit i „Ostatnie" to ScrollViewery, a szablon
-                 ScrollViewera z WPF-UI nie maluje pewnie własnego Background pod backdropem Mica okna —
-                 przez co przebijała Mica (tło systemowe, NIE reagujące na motyw/preset). Nieprzezroczysta
-                 kanwa pod wszystkimi widokami zasłania Mica i wymusza spójne tło wg motywu. -->
-            <Grid Grid.Column="2" Background="{DynamicResource CanvasBrush}">
+            <!-- Obszar treści: jedna powierzchnia pod wszystkimi widokami, z zaokrąglonym rogiem przy panelu.
+                 Widoki nie mają własnego tła, bo zamalowałyby róg. Kształt ustala UpdateContentLayer. -->
+            <Border Grid.Column="2" Background="{DynamicResource RailBg}">
+            <Border x:Name="ContentLayer" Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource Border}">
+            <Grid x:Name="ContentHost">
             <Grid x:Name="SessionsView">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -643,11 +645,15 @@
 
                 <Border x:Name="HotZone" Grid.Row="1" Background="Transparent"/>
 
+                <!-- Moduł REST bez otwartego żądania. Bez sesji serwerów pokazujemy Pulpit, nie ten widok. -->
+                <TextBlock x:Name="RestEmptyHint" Grid.Row="2" Text="{DynamicResource S.rest.empty}" Foreground="{DynamicResource TextSec}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+
                 <!-- all sessions' hosts live here; only the active one is Visible -->
                 <!-- Kontr-transformacja skali UI: zoom Waypointa NIE powiększa widoku sesji (RDP/terminal/VNC).
                      SessionScale = 1/UiScale znosi RootScale, więc host renderuje 1:1 i rozdzielczość liczona
                      z ActualWidth odpowiada realnym pikselom (bez tego serwer był większy niż okno przy <100%). -->
-                <Grid x:Name="SessionContainer" Grid.Row="2" Background="{DynamicResource CanvasBrush}">
+                <Grid x:Name="SessionContainer" Grid.Row="2">
                     <Grid.LayoutTransform>
                         <ScaleTransform x:Name="SessionScale" ScaleX="1" ScaleY="1"/>
                     </Grid.LayoutTransform>
@@ -659,40 +665,6 @@
                         <ColumnDefinition x:Name="PaneColSplit" Width="Auto"/>
                         <ColumnDefinition x:Name="PaneColRight" Width="0"/>
                     </Grid.ColumnDefinitions>
-                    <!-- Pusty stan (brak aktywnej sesji): znak Waypoint + szybkie łączenie + ostatnie + skróty (Compass §3).
-                         Leży w SessionContainer, ale gdy pusto nie ma tu kontrolki RDP, więc airspace nie przeszkadza. -->
-                    <StackPanel x:Name="EmptyState" Grid.ColumnSpan="3" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                MaxWidth="480" Margin="24">
-                        <Image Source="{StaticResource LogoTile}" Width="60" Height="60" HorizontalAlignment="Center"/>
-                        <TextBlock Text="{DynamicResource S.empty.title}" Foreground="{DynamicResource TextPrim}"
-                                   FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
-                        <TextBlock Text="{DynamicResource S.emptyhint}" Foreground="{DynamicResource TextSec}"
-                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
-
-                        <!-- Szybkie połączenie: host · user@host · host:port -->
-                        <Grid Width="380" Margin="0,20,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ui:TextBox x:Name="EmptyQuickBox" Grid.Column="0" PlaceholderText="{DynamicResource S.empty.quick.placeholder}"
-                                        KeyDown="EmptyQuick_KeyDown">
-                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Flash24"/></ui:TextBox.Icon>
-                            </ui:TextBox>
-                            <ui:Button Grid.Column="1" Content="{DynamicResource S.connect}" Appearance="Primary" Margin="8,0,0,0"
-                                       Click="EmptyQuick_Click"/>
-                        </Grid>
-
-                        <!-- Ostatnie połączenia (chipy) -->
-                        <TextBlock x:Name="EmptyRecentLabel" Text="{DynamicResource S.empty.recent}" Foreground="{DynamicResource TextTer}"
-                                   FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,22,0,8"/>
-                        <WrapPanel x:Name="EmptyRecentChips" HorizontalAlignment="Center" MaxWidth="440"/>
-
-                        <TextBlock Text="{DynamicResource S.empty.shortcuts}" Foreground="{DynamicResource TextTer}"
-                                   FontSize="{StaticResource FontSmall}" HorizontalAlignment="Center" TextAlignment="Center"
-                                   TextWrapping="Wrap" Margin="0,22,0,0"/>
-                    </StackPanel>
-
                     <!-- Uchwyt podziału między panelami (leży w nieprzykrytej kol.1 → działa mimo airspace hostów). -->
                     <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="6" Visibility="Collapsed"
                                   HorizontalAlignment="Center" VerticalAlignment="Stretch"
@@ -746,7 +718,7 @@
             <!-- Pulpit rysuje się w WebView2 (patrz DashboardHtml). Kontrolka przewija się sama, więc
                  NIE opakowujemy jej w ScrollViewer — dwa paski przewijania jeden w drugim to klasyczna
                  pułapka hostowania strony w WPF. -->
-            <Grid x:Name="DashboardView" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
+            <Grid x:Name="DashboardView" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -778,20 +750,12 @@
             </Grid>
 
             <!-- Strona serwera (z menu wiersza): PagesController.BuildServer -->
-            <ScrollViewer x:Name="ServerView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
+            <ScrollViewer x:Name="ServerView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="ServerPanel" Margin="28,24,28,28" MaxWidth="980"/>
             </ScrollViewer>
 
-            <!-- Ostatnie -->
-            <ScrollViewer x:Name="RecentView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
-                <StackPanel Margin="28,24">
-                    <TextBlock Text="{DynamicResource S.view.recent}" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" Margin="0,0,0,18"/>
-                    <StackPanel x:Name="RecentPanel"/>
-                </StackPanel>
-            </ScrollViewer>
-
             <!-- Ustawienia -->
-            <Grid x:Name="SettingsView" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
+            <Grid x:Name="SettingsView" Visibility="Collapsed">
                 <Grid.Resources>
                     <!-- Pozycja lewej nawigacji Ustawień: przezroczysta; hover/zaznaczenie = tło Panel + pasek akcentu. -->
                     <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
@@ -1405,6 +1369,8 @@
                 </ScrollViewer>
             </Grid>
             </Grid>
+            </Border>
+            </Border>
         </Grid>
 
         <!-- Szybkie przełączanie z paska kart (tryb skupienia): popup = osobny HWND, rysuje się nad sesją -->

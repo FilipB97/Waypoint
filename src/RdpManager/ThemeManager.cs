@@ -65,6 +65,9 @@ namespace RdpManager
                 foreach (var kv in AccentTints(accent)) res[kv.Key] = kv.Value;
             }
 
+            if (res["Panel"] is SolidColorBrush panel)
+                res["AccentText"] = new SolidColorBrush(ColorMath.EnsureContrast(accent, panel.Color, 4.5));
+
             // Gradient akcji głównej („Szybkie połączenie"). Stał tu na sztywno gradient ZE ZNAKU MARKI
             // (niebieski -> fioletowy), więc po wybraniu presetu z pomarańczowym akcentem przycisk zostawał
             // niebieski — jedyny element w oknie, który nie słuchał wyboru użytkownika. Teraz gradient

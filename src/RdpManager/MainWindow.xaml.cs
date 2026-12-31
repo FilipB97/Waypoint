@@ -127,13 +127,13 @@ namespace RdpManager
             _vm.UseRecentIds(_settings.RecentIds);   // współdziel listę „ostatnich" z ustawieniami
             _tabs.LoadTabGroups();                    // grupy kart z poprzedniej sesji (przypisanie po Id serwera)
             ApplyUiScale(_settings.UiScale);
+            if (_settings.SidebarWidth == AppSettings.SidebarWidthOldDefault) _settings.SidebarWidth = AppSettings.SidebarWidthDefault;   // nieruszana szerokość sprzed zmiany
             Sidebar.Width = AppSettings.ClampSidebarWidth(_settings.SidebarWidth);
             _panel = new Core.PanelState(_settings.PanelCollapsed);
 
             _fs.Init();   // pasek pełnoekranowy (opóźnienie + polling) + peek trybu skupienia (PR 5)
 
             _tree.BuildServerTree();
-            BuildEmptyRecent();     // chipy „ostatnie" w pustym stanie kanwy — od startu (UpdateCanvas odświeży później)
             _tree.WireTreeFileDrop();   // import .rdp: upuść pliki z Eksploratora na drzewo serwerów
             _tabs.ApplyTabStripStyle();   // margines paska / rozmiar ikon wg stylu (Domyślny/Minimal) — zanim wejdą karty
             UpdateToolbarEnabled();
@@ -141,7 +141,7 @@ namespace RdpManager
 
             _reach.Start();   // sonda osiągalności: interwał + limit czasu z ustawień, pierwsza sonda gdy włączone
 
-            ShowView("Sessions");
+            ShowView("Dashboard");
             Core.KnownHosts.Load(SettingsStore.Dir);   // wykryj/oddziel uszkodzony known_hosts.json ZANIM opróżnimy notki
             ShowHealthNotices();   // nieblokujący sygnał, jeśli przy ładowaniu zadziałała samonaprawa/kwarantanna
 
@@ -153,6 +153,7 @@ namespace RdpManager
             // Karty i akcje skalują się z interfejsem, przyciski systemowe nie.
             TabStripHost.LayoutTransform = SessionActions.LayoutTransform = RootScale;
             Sidebar.SizeChanged += (_, __) => UpdateTitleBarLayout();
+            ContentHost.SizeChanged += (_, __) => ClipContent();
             TabScroller.SizeChanged += (_, __) => _tabs.ScrollToActive();   // węższe okno albo nowe przyciski akcji
             // Pasek tytułu WPF-UI pokazuje na prawy klik menu systemowe okna, także nad kartą. Przejmujemy klik,
             // ale „obsłużony" blokuje też menu kontekstowe WPF, więc menu karty otwieramy sami.
@@ -291,8 +292,27 @@ namespace RdpManager
             bool full = Sidebar.Visibility == Visibility.Visible && !IsFocusPeeking;
             double panel = full ? Sidebar.Width : Rail.Visibility == Visibility.Visible ? Rail.Width : 0;
             TitleSpacer.Width = Math.Max(4, panel * scale - iconArea);
-            TitleName.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+            TitleName.Visibility = PanelToggleBtn.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
             AppTitleBar.Height = Math.Max(Core.TabMetrics.StripMin, _tabs.StripHeight * scale);
+            UpdateContentLayer(panel > 0);
+        }
+
+        /// <summary>Zaokrąglony róg i linia oddzielają treść od panelu. Pulpit zdalny ma własne okno (HWND), którego nie da się
+        /// przyciąć, więc dostaje cały prostokąt; tak samo treść bez panelu obok.</summary>
+        private void UpdateContentLayer(bool besidePanel)
+        {
+            bool rounded = besidePanel && !RemoteScreenActive;
+            ContentLayer.CornerRadius = rounded ? new CornerRadius(10, 0, 0, 0) : new CornerRadius(0);
+            ContentLayer.BorderThickness = rounded ? new Thickness(1, 1, 0, 0) : new Thickness(0);
+            ClipContent();
+        }
+
+        // Border zaokrągla tylko swoje tło. Prostokąt wystaje poza prawą i dolną krawędź, więc widać jeden zaokrąglony róg.
+        private void ClipContent()
+        {
+            double r = Math.Max(0, ContentLayer.CornerRadius.TopLeft - 1);
+            ContentHost.Clip = r == 0 ? null
+                : new RectangleGeometry(new Rect(0, 0, ContentHost.ActualWidth + 2 * r, ContentHost.ActualHeight + 2 * r), r, r);
         }
 
         private void OpenTitleBarMenu(object sender, MouseButtonEventArgs e)
@@ -336,7 +356,15 @@ namespace RdpManager
             if (saved != null) LaunchServer(saved, true); else QuickConnectFromText(text);
         }
 
-        internal void StartUpdate() => _update?.Update_Click(this, null);
+        // Pole szukania jest w panelu tylko wtedy, gdy panel pokazuje listę serwerów.
+        private void FocusServerSearch()
+        {
+            if (_currentView == "Rest" || _currentView == "Settings") ShowView(_active != null ? "Sessions" : "Dashboard");
+            if (PanelCollapsed) SetPanelCollapsed(false);
+            SearchBox.Focus();
+        }
+
+        private void Filter_Click(object sender, RoutedEventArgs e) => FilterPopup.IsOpen = true;
 
         internal bool IsAutoConnect(ServerInfo s) => _settings.AutoConnectServerIds?.Contains(s.Id) == true;
 
@@ -378,7 +406,6 @@ namespace RdpManager
             // REST i „Połączenia" dzielą kontener sesji (konsole = karty sesji); reszta widoków ma własne panele.
             SessionsView.Visibility = (view == "Sessions" || rest) ? Visibility.Visible : Visibility.Collapsed;
             DashboardView.Visibility = view == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
-            RecentView.Visibility = view == "Recent" ? Visibility.Visible : Visibility.Collapsed;
             ServerView.Visibility = view == "Server" ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = view == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
@@ -388,23 +415,18 @@ namespace RdpManager
                 SearchRow.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
                 ServerScroll.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
                 RestModule.Visibility = rest ? Visibility.Visible : Visibility.Collapsed;
-                if (rest) { ProtoFilterBar.Visibility = Visibility.Collapsed; TreeEmptyHint.Visibility = Visibility.Collapsed; BuildRestModule(); }
+                if (rest) { TreeEmptyHint.Visibility = Visibility.Collapsed; BuildRestModule(); }
                 else RenderTree(SearchBox.Text);   // przywróć drzewo serwerów + chipy + hint
             }
 
             SetNav(NavDashboard, IcoDashboard, view == "Dashboard");
-            SetNav(NavSessions, IcoSessions, view == "Sessions");
-            SetNav(NavRecent, IcoRecent, view == "Recent");
             SetNav(NavRest, IcoRest, rest);
             SetNav(NavSettings, IcoSettings, view == "Settings");
             SetNav(PanelDashboard, PanelIcoDashboard, view == "Dashboard");
-            SetNav(PanelSessions, PanelIcoSessions, view == "Sessions");
-            SetNav(PanelRecent, PanelIcoRecent, view == "Recent");
             SetNav(PanelRest, PanelIcoRest, rest);
             SetNav(PanelSettings, PanelIcoSettings, view == "Settings");
 
             if (view == "Dashboard") BuildDashboard();
-            else if (view == "Recent") BuildRecent();
             else if (view == "Server") _pages.BuildServer();
             else if (view == "Settings") { LoadSettingsForm(); SettingsSearch.Text = ""; }   // wejście = wyczyść filtr (pokaż wszystkie karty)
 
@@ -419,7 +441,6 @@ namespace RdpManager
         private void FadeInView(string view)
         {
             UIElement target = view == "Dashboard" ? (UIElement)DashboardView
-                             : view == "Recent" ? RecentView
                              : view == "Server" ? ServerView
                              : view == "Settings" ? SettingsView : null;
             if (target == null) return;
@@ -629,7 +650,8 @@ namespace RdpManager
         // ikona raila (zwykłe przełączenie widoku przez ShowView — bez cichego powrotu do listy serwerów).
         private void NavRest_Click(object sender, RoutedEventArgs e)
         {
-            if (_currentView == "Rest") { if (PanelCollapsed) SetPanelCollapsed(false); }
+            // Drugi klik wraca do listy serwerów, a w wąskim pasku najpierw rozwija panel.
+            if (_currentView == "Rest") { if (PanelCollapsed) SetPanelCollapsed(false); else ShowView(_active != null ? "Sessions" : "Dashboard"); }
             else ShowView("Rest");
         }
 
@@ -1548,7 +1570,7 @@ namespace RdpManager
         private void RefreshThemedViews()
         {
             if (_currentView == "Dashboard") BuildDashboard();
-            else if (_currentView == "Recent") BuildRecent();
+            else if (_currentView == "Server") _pages.BuildServer();
 
             // Terminale nie widzą DynamicResource (WebView2 to osobny dokument), więc zmiana motywu,
             // presetu albo akcentu musi do nich dojść wiadomością. Bez tego przemalowywały się dopiero
@@ -1770,20 +1792,6 @@ namespace RdpManager
             SettingsStore.Save(_settings);   // RecentIds jest współdzielone z _settings
             // Lista sortowana „Ostatnio używane": serwer, z którym właśnie się połączono, idzie na górę grupy (#286).
             if (moved && _settings.ServerSort == Core.ServerSort.Recent) RenderTree(SearchBox.Text);
-        }
-
-        private void BuildRecent()
-        {
-            RecentPanel.Children.Clear();
-            bool any = false;
-            foreach (var srv in _vm.RecentServers())
-            {
-                any = true;
-                var s = srv;
-                RecentPanel.Children.Add(BuildFlyoutRow(s, s.Status, false, () => LaunchServer(s, true)));
-            }
-            if (!any)
-                RecentPanel.Children.Add(new TextBlock { Text = L("S.dash.norecent"), Foreground = Res("TextTer") });
         }
 
         private void BuildDashboard()
@@ -2064,7 +2072,8 @@ namespace RdpManager
         // SessionManager przy zamykaniu karty woła własne Activate i widoku nie zmienia.
         internal void Activate(Session session)
         {
-            if (SessionsView.Visibility != Visibility.Visible) ShowView("Sessions");
+            // Kolekcje REST zostają w panelu tylko przy kartach REST.
+            if (SessionsView.Visibility != Visibility.Visible || (_currentView == "Rest" && !session.IsRest)) ShowView("Sessions");
             _sm.Activate(session);
         }
         internal void RequestCloseSession(Session session) => _sm.RequestCloseSession(session);
@@ -2290,8 +2299,7 @@ namespace RdpManager
             var all = new List<PaletteAction>
             {
                 new(L("S.nav.dashboard"),   Wpf.Ui.Controls.SymbolRegular.Home24,         () => ShowView("Dashboard")),
-                new(L("S.nav.sessions"),    Wpf.Ui.Controls.SymbolRegular.Desktop24,      () => ShowView("Sessions")),
-                new(L("S.nav.recent"),      Wpf.Ui.Controls.SymbolRegular.History24,      () => ShowView("Recent")),
+                new(L("S.nav.rest"),        Wpf.Ui.Controls.SymbolRegular.Braces24,       () => ShowView("Rest")),
                 new(L("S.nav.settings"),    Wpf.Ui.Controls.SymbolRegular.Settings24,     () => ShowView("Settings")),
                 new(L("S.quickConnect"),    Wpf.Ui.Controls.SymbolRegular.Flash24,        () => QuickConnect_Click(this, null)),
                 new(L("S.panel.add"),       Wpf.Ui.Controls.SymbolRegular.Add24,          () => AddServer_Click(this, null)),
@@ -2754,7 +2762,7 @@ namespace RdpManager
             {
                 if (e.Key == Key.Tab) { CycleSession((mods & ModifierKeys.Shift) != 0 ? -1 : 1); e.Handled = true; }
                 else if (e.Key == Key.W) { if (_active != null) RequestCloseSession(_active); e.Handled = true; }
-                else if (e.Key == Key.F) { ShowView("Sessions"); if (PanelCollapsed) SetPanelCollapsed(false); SearchBox.Focus(); e.Handled = true; }
+                else if (e.Key == Key.F) { FocusServerSearch(); e.Handled = true; }
                 else if (e.Key == Key.K || e.Key == Key.P) { OpenCommandPalette(); e.Handled = true; }   // Ctrl+P: wcześniejszy skrót
                 else if (e.Key == Key.D0 || e.Key == Key.NumPad0) { ZoomTo(1.0); e.Handled = true; }
                 else if (e.Key == Key.OemPlus || e.Key == Key.Add) { ZoomTo(_settings.UiScale + 0.1); e.Handled = true; }
@@ -2810,60 +2818,6 @@ namespace RdpManager
             // Tymczasowy — nie trafia do _vm.Servers ani do JSON; otwieramy sesję i łączymy
             // (jeśli brak poświadczeń, zapyta o nie prompt).
             LaunchServer(srv, autoConnect: true, forceNew: true);
-        }
-
-        // Pusty stan kanwy (brak aktywnej sesji): szybkie łączenie + chipy „ostatnie" (Compass §3).
-        private void EmptyQuick_Click(object sender, RoutedEventArgs e) { QuickConnectFromText(EmptyQuickBox.Text); EmptyQuickBox.Text = ""; }
-
-        private void EmptyQuick_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (e.Key != System.Windows.Input.Key.Enter) return;
-            QuickConnectFromText(EmptyQuickBox.Text);
-            EmptyQuickBox.Text = "";
-            e.Handled = true;
-        }
-
-        internal void BuildEmptyRecent()
-        {
-            EmptyRecentChips.Children.Clear();
-            var recent = _vm.RecentServers().Take(6).ToList();
-            Visibility vis = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyRecentLabel.Visibility = vis;
-            EmptyRecentChips.Visibility = vis;
-            foreach (var srv in recent)
-            {
-                var s = srv;
-                EmptyRecentChips.Children.Add(MakeRecentChip(s));
-            }
-        }
-
-        private FrameworkElement MakeRecentChip(ServerInfo s)
-        {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(new Ellipse
-            {
-                Width = 7, Height = 7, Fill = ProtocolBrush(s.Protocol),
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0)
-            });
-            sp.Children.Add(new TextBlock
-            {
-                Text = s.Name, Foreground = Res("TextPrim"),
-                FontSize = (double)TryFindResource("FontSmall"), VerticalAlignment = VerticalAlignment.Center
-            });
-            var chip = new Border
-            {
-                CornerRadius = Radii.Sm,
-                Padding = new Thickness(10, 5, 10, 5),
-                Margin = new Thickness(0, 0, 6, 6),
-                Background = Res("Panel"),
-                BorderBrush = Res("Border"),
-                BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand,
-                Child = sp,
-                ToolTip = s.Name + "\n" + DisplayHost(s)
-            };
-            chip.MouseLeftButtonUp += (a, e) => LaunchServer(s, true);
-            return chip;
         }
 
         private void AddServer_Click(object sender, RoutedEventArgs e)

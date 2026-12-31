@@ -507,7 +507,7 @@ namespace RdpManager.Controllers
         /// </summary>
         internal void RefreshTitleIcons() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn))
+            foreach (var b in _owner.SessionActions.Children.OfType<Button>().Append(_owner.QuickSwitchBtn).Append(_owner.PanelToggleBtn))
             {
                 if (!b.IsVisible || !(b.Content is Wpf.Ui.Controls.SymbolIcon icon)) continue;
                 icon.ClearValue(Wpf.Ui.Controls.IconElement.ForegroundProperty);

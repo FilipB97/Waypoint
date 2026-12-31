@@ -157,7 +157,8 @@ namespace RdpManager
         /// <summary>Szerokość panelu bocznego (lista serwerów) w px przed zoomem UI. Zmieniana przeciąganiem
         /// prawej krawędzi panelu (issue #268); przy wczytaniu przycinana do zakresu Min–Max.</summary>
         public double SidebarWidth { get; set; } = SidebarWidthDefault;
-        public const double SidebarWidthDefault = 228;
+        public const double SidebarWidthDefault = 256;
+        public const double SidebarWidthOldDefault = 228;   // do 3.6
         public const double SidebarWidthMin = 180;
         public const double SidebarWidthMax = 480;
 

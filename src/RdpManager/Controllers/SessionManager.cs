@@ -328,8 +328,7 @@ namespace RdpManager.Controllers
         private void UpdateCanvas()
         {
             bool has = _owner._active != null;
-            _owner.EmptyState.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
-            if (!has) _owner.BuildEmptyRecent();   // odśwież chipy „ostatnie" przy każdym powrocie do pustego stanu
+            _owner.RestEmptyHint.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
 
             // Tryb podziału: dwie sesje RDP widoczne naraz (lewy panel = kol.0, prawy = kol.2, splitter w kol.1).
             if (_owner._paneLeft != null && _owner._paneRight != null)
@@ -534,7 +533,7 @@ namespace RdpManager.Controllers
                     UpdateToolbarEnabled();
                     UpdateToolbarMode();
                     UpdateCanvas();
-                    SetStatus("—", StatusKind.Info);
+                    if (_owner._currentView == "Sessions") _owner.ShowView("Dashboard");   // nie ma już czego pokazać
                 }
             }
             _owner.UpdateImmersive();

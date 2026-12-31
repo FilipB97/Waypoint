@@ -36,6 +36,8 @@
     <SolidColorBrush x:Key="Accent"       Color="#6C6DFF"/>
     <SolidColorBrush x:Key="AccentSoft"   Color="#266C6DFF"/>
     <SolidColorBrush x:Key="AccentBright" Color="#8A8BFF"/>
+    <!-- Akcent jako TEKST (linki): czytelny na panelu i kartach. ThemeManager liczy go z bieżącego akcentu. -->
+    <SolidColorBrush x:Key="AccentText" Color="#8A8BFF"/>
     <SolidColorBrush x:Key="AccentStrong" Color="#666C6DFF"/>
     <!-- Hover NA zaznaczonym wierszu. Wcześniej kursor podmieniał tło zaznaczenia na Elevated,
          czyli przejechanie myszą gasiło zaznaczenie na wszystkich mijanych wierszach. Hover musi

@@ -3,8 +3,6 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Teksty PL. Klucze wspólne z Strings.en.xaml; przełączane w runtime przez LocalizationManager. -->
     <sys:String x:Key="S.nav.dashboard">Pulpit</sys:String>
-    <sys:String x:Key="S.nav.sessions">Połączenia</sys:String>
-    <sys:String x:Key="S.nav.recent">Ostatnie</sys:String>
     <sys:String x:Key="S.nav.about">O aplikacji</sys:String>
     <sys:String x:Key="S.nav.settings">Ustawienia</sys:String>
     <sys:String x:Key="S.nav.tools">Generator haseł</sys:String>
@@ -44,6 +42,12 @@
     <sys:String x:Key="S.panel.collapse">Zwiń panel</sys:String>
     <sys:String x:Key="S.panel.add">Dodaj serwer</sys:String>
     <sys:String x:Key="S.panel.more">Więcej</sys:String>
+    <sys:String x:Key="S.filter.tip">Filtruj według typu połączenia</sys:String>
+    <sys:String x:Key="S.filter.title">Pokaż tylko</sys:String>
+    <sys:String x:Key="S.home.all">Pokaż wszystkie</sys:String>
+    <sys:String x:Key="S.home.less">Pokaż mniej</sys:String>
+    <sys:String x:Key="S.home.open">Otwórz</sys:String>
+    <sys:String x:Key="S.rest.empty">Wybierz żądanie z kolekcji po lewej.</sys:String>
     <sys:String x:Key="S.row.offline">offline</sys:String>
     <sys:String x:Key="S.set.panelauto">Zwijaj panel boczny przy pulpicie zdalnym (RDP, VNC, Glass)</sys:String>
     <sys:String x:Key="S.home.overview">Przegląd</sys:String>
@@ -53,10 +57,8 @@
     <sys:String x:Key="S.home.check">Do sprawdzenia</sys:String>
     <sys:String x:Key="S.home.noanswer">{0} nie odpowiada</sys:String>
     <sys:String x:Key="S.home.diagnose">Sprawdź połączenie</sys:String>
-    <sys:String x:Key="S.home.updatesub">Instalacja zamknie otwarte sesje</sys:String>
     <sys:String x:Key="S.home.install">Zainstaluj</sys:String>
     <sys:String x:Key="S.home.sets">Zestawy</sys:String>
-    <sys:String x:Key="S.home.openset">{0}: otwórz wszystkie ({1})</sys:String>
     <sys:String x:Key="S.home.empty">Dodaj pierwszy serwer, a pojawi się tutaj po połączeniu.</sys:String>
     <sys:String x:Key="S.m.page">Szczegóły</sys:String>
     <sys:String x:Key="S.page.edit">Edytuj</sys:String>
@@ -91,7 +93,6 @@
     <sys:String x:Key="S.importMstsc">Importuj z mstsc</sys:String>
     <sys:String x:Key="S.importMstsc.tip">Zaciągnij historię połączeń wbudowanego klienta RDP (Windows)</sys:String>
 
-    <sys:String x:Key="S.view.recent">Ostatnie połączenia</sys:String>
 
     <sys:String x:Key="S.set.search">Szukaj w ustawieniach…</sys:String>
     <sys:String x:Key="S.set.iface">Interfejs</sys:String>
@@ -162,7 +163,6 @@
     <sys:String x:Key="S.tabstyle.block">Blokowy</sys:String>
     <sys:String x:Key="S.tabstyle.marker">Znacznik</sys:String>
     <sys:String x:Key="S.set.showlatency">Pokazuj opóźnienia (ms) w liście</sys:String>
-    <sys:String x:Key="S.proto.filter.all">Wszystkie</sys:String>
     <sys:String x:Key="S.set.border">Obwódka okna</sys:String>
     <sys:String x:Key="S.border.none">Brak</sys:String>
     <sys:String x:Key="S.border.brand">Marka</sys:String>
@@ -192,7 +192,7 @@
     <sys:String x:Key="S.set.immersive">Tryb skupienia po zmaksymalizowaniu (ukryj panel boczny)</sys:String>
     <sys:String x:Key="S.set.checkupdates">Sprawdzaj aktualizacje (przy starcie i cyklicznie)</sys:String>
     <sys:String x:Key="S.set.checkupdatesnow">Sprawdź teraz</sys:String>
-    <sys:String x:Key="S.update.available">Nowa wersja {0} — aktualizuj</sys:String>
+    <sys:String x:Key="S.update.available">Wersja {0}</sys:String>
     <!-- Domyślne nazwy grup (lokalizowane; pusta grupa serwera = domyślny „kosz"). -->
     <sys:String x:Key="S.group.serversdefault">Serwery</sys:String>
     <sys:String x:Key="S.group.quick">Szybkie</sys:String>
@@ -266,11 +266,6 @@
     <sys:String x:Key="S.tip.fullscreen">Pełny ekran (na tym monitorze)</sys:String>
     <sys:String x:Key="S.tip.cad">Wyślij Ctrl+Alt+Del</sys:String>
     <sys:String x:Key="S.tip.minimize">Minimalizuj</sys:String>
-    <sys:String x:Key="S.emptyhint">Wybierz serwer z listy po lewej, aby otworzyć sesję.</sys:String>
-    <sys:String x:Key="S.empty.title">Wybierz połączenie</sys:String>
-    <sys:String x:Key="S.empty.quick.placeholder">host · user@host · host:port</sys:String>
-    <sys:String x:Key="S.empty.recent">Ostatnie</sys:String>
-    <sys:String x:Key="S.empty.shortcuts">Ctrl+K szukaj i uruchom · Ctrl+F lista serwerów · F11 pełny ekran</sys:String>
     <sys:String x:Key="S.fs.drag">Przeciągnij, aby przesunąć pasek</sys:String>
     <sys:String x:Key="S.fs.others">inne połączenia  ▾</sys:String>
     <sys:String x:Key="S.fs.others.up">inne połączenia  ▴</sys:String>
@@ -547,7 +542,6 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.nolatency">Zbieranie danych o opóźnieniach…</sys:String>
     <sys:String x:Key="S.dash.nodata">Brak danych w dzienniku połączeń.</sys:String>
     <sys:String x:Key="S.dash.nohistory">Brak historii.</sys:String>
-    <sys:String x:Key="S.dash.norecent">Brak ostatnich połączeń.</sys:String>
     <sys:String x:Key="S.dash.avg">śr.</sys:String>
     <sys:String x:Key="S.dash.table">Pokaż dane jako tabelę</sys:String>
     <sys:String x:Key="S.dash.metric">Miara</sys:String>
@@ -871,5 +865,4 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.keys.zoom">Powiększenie interfejsu / reset</sys:String>
     <sys:String x:Key="S.keys.quick">Szybkie połączenie (skrót globalny)</sys:String>
     <sys:String x:Key="S.keys.help">Ta ściąga</sys:String>
-    <sys:String x:Key="S.proto.filter.clear">Kliknij ponownie, aby pokazać wszystkie protokoły</sys:String>
 </ResourceDictionary>

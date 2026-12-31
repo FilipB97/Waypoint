@@ -6,7 +6,7 @@ using Xunit;
 namespace RdpManager.Tests
 {
     // #268: szerokość panelu bocznego (listy serwerów) zmieniana przeciąganiem prawej krawędzi
-    // i zapamiętywana w ustawieniach. Zakres [180; 480], domyślnie 228.
+    // i zapamiętywana w ustawieniach. Zakres [180; 480], domyślnie 256.
     public class SidebarWidthTests : IDisposable
     {
         private readonly string _dir;
@@ -20,9 +20,9 @@ namespace RdpManager.Tests
         public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
         [Fact]
-        public void Default_FreshSettings_Is228()
+        public void Default_FreshSettings_Is256()
         {
-            Assert.Equal(228.0, new AppSettings().SidebarWidth);
+            Assert.Equal(256.0, new AppSettings().SidebarWidth);
         }
 
         [Fact]
