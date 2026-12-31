@@ -21,10 +21,13 @@ extension AppModel {
 
 /// Arkusz „Sprawdź połączenie": cztery kroki z wynikiem na żywo i wniosek, co zrobić dalej.
 struct CheckView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let target: CheckTarget
     @State private var check: ConnectionCheck?
     @State private var attempt = 0
+    /// Podpowiedź z Tailscale zamiast ogólnej.
+    @State private var betterHint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -79,6 +82,7 @@ struct CheckView: View {
         guard let proto = s.proto else { return }
         let start = ConnectionCheck(host: s.host, port: s.port, proto: proto, implicitTls: s.ftpEncryption == 1)
         check = start
+        betterHint = nil
         let cancelled = CheckCancel()
         let updates = AsyncStream<ConnectionCheck> { c in
             c.onTermination = { _ in cancelled.set() }
@@ -89,6 +93,7 @@ struct CheckView: View {
             }
         }
         for await u in updates { check = u }
+        if let done = check, let hint = await model.tailscaleHint(done), !Task.isCancelled { betterHint = hint }
     }
 
     @ViewBuilder private func icon(_ state: ConnectionCheck.State) -> some View {
@@ -103,7 +108,7 @@ struct CheckView: View {
 
     private var verdict: (title: String, hint: String) {
         guard let c = check, let v = c.verdict else { return (L("check.running"), "") }
-        return (fill("check.\(v.rawValue)", String(c.port), c.proto.badge), fill("check.\(v.rawValue).hint", String(c.port), c.proto.badge))
+        return (fill("check.\(v.rawValue)", String(c.port), c.proto.badge), betterHint ?? fill("check.\(v.rawValue).hint", String(c.port), c.proto.badge))
     }
 
     /// Nie String(format:), bo część tekstów używa tylko drugiej wartości.

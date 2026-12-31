@@ -1,0 +1,21 @@
+{
+  "Version": "1.90.1-t0000000000-g0000000000",
+  "TUN": true,
+  "BackendState": "Running",
+  "AuthURL": "",
+  "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"],
+  "Self": { "ID": "n0", "HostName": "ten-komputer", "DNSName": "ten-komputer.tail1234.ts.net.", "OS": "windows", "TailscaleIPs": ["100.64.0.1"], "Online": true },
+  "Health": [],
+  "MagicDNSSuffix": "tail1234.ts.net",
+  "CurrentTailnet": { "Name": "przyklad@example.com", "MagicDNSSuffix": "tail1234.ts.net", "MagicDNSEnabled": true },
+  "Peer": {
+    "nodekey:a": { "ID": "n1", "HostName": "Mac Studio", "DNSName": "mac-studio.tail1234.ts.net.", "OS": "macOS", "TailscaleIPs": ["100.64.0.2", "fd7a:115c:a1e0::2"], "Online": true, "LastSeen": "0001-01-01T00:00:00Z", "ExitNodeOption": false },
+    "nodekey:b": { "ID": "n2", "HostName": "serwer", "DNSName": "serwer.tail1234.ts.net.", "OS": "linux", "TailscaleIPs": ["fd7a:115c:a1e0::3", "100.64.0.3"], "Online": false, "LastSeen": "2026-12-30T18:05:00Z", "ExitNodeOption": true },
+    "nodekey:c": { "ID": "n3", "HostName": "BIURO-PC", "DNSName": "biuro-pc.tail1234.ts.net.", "OS": "windows", "TailscaleIPs": ["100.64.0.4"], "Online": true },
+    "nodekey:d": { "ID": "n4", "HostName": "iPhone", "DNSName": "iphone.tail1234.ts.net.", "OS": "iOS", "TailscaleIPs": ["100.64.0.5"], "Online": true },
+    "nodekey:e": { "ID": "n5", "HostName": "localhost", "DNSName": "nas-kolegi.tail9999.ts.net.", "OS": "linux", "TailscaleIPs": ["100.64.0.6"], "Online": true, "UserID": 9 },
+    "nodekey:f": { "ID": "n6", "HostName": "se-sto-wg-001", "DNSName": "se-sto-wg-001.mullvad.ts.net.", "OS": "", "TailscaleIPs": ["100.64.0.7"], "Online": true, "ExitNodeOption": true },
+    "nodekey:g": { "ID": "n7", "HostName": "obcy", "DNSName": "obcy.tail5555.ts.net.", "OS": "linux", "TailscaleIPs": ["100.64.0.8"], "Online": true, "ShareeNode": true },
+    "nodekey:h": { "ID": "n8", "HostName": "funnel-ingress-node", "DNSName": "", "OS": "", "TailscaleIPs": ["fd7a:115c:a1e0::9"], "Online": false }
+  }
+}

@@ -39,6 +39,7 @@ final class AppModel {
     /// Serwer w arkuszu „Połącz jako…".
     var connectAsTarget: Server?
     var checkTarget: CheckTarget?
+    let tailscale = TailscaleModel()
     /// Wspólna lista serwerów (folder w chmurze).
     @ObservationIgnored private(set) lazy var sync = SyncModel(model: self)
     /// Serwer czekający na potwierdzenie usunięcia.

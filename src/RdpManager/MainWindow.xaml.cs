@@ -170,6 +170,7 @@ namespace RdpManager
                 if (dragged != null) EnterSplit(dragged);
             };
 
+            Tailscale.Changed += () => _pages.OnProbed();   // odśwież Pulpit, jeśli jest na ekranie
             _sync = new Services.SyncService(this);
             _sync.StatusChanged += ShowSyncState;
             _sync.Start();     // wspólna lista serwerów, jeśli włączona
@@ -1244,6 +1245,8 @@ namespace RdpManager
             SetConfirmClose.IsChecked = _settings.ConfirmCloseConnected;
             SetConnLog.IsChecked = _settings.ConnectionLogEnabled;
             SetTermLog.IsChecked = _settings.TermLogEnabled;
+            SetTailscale.IsChecked = _settings.TailscaleOnHome;
+            TailscaleRow.Visibility = Tailscale.Installed ? Visibility.Visible : Visibility.Collapsed;
             ShowTermLogFolder();
             ShowSyncState();
             SetOpenNewWindow.IsChecked = _settings.OpenInNewWindowByDefault;
@@ -1554,6 +1557,7 @@ namespace RdpManager
             _settings.ConfirmCloseConnected = SetConfirmClose.IsChecked == true;
             _settings.ConnectionLogEnabled = SetConnLog.IsChecked == true;
             _settings.TermLogEnabled = SetTermLog.IsChecked == true;
+            _settings.TailscaleOnHome = SetTailscale.IsChecked == true;
             ShowTermLogFolder();
             _settings.OpenInNewWindowByDefault = SetOpenNewWindow.IsChecked == true;
             _settings.ImmersiveOnMaximize = SetImmersive.IsChecked == true;
@@ -3000,6 +3004,12 @@ namespace RdpManager
                 RedirectDrives = _settings.DefaultRedirectDrives,
                 RedirectPrinters = _settings.DefaultRedirectDrives
             };
+            AddServer(server);
+        }
+
+        /// <summary>Okno nowego serwera z podanymi danymi na start (pusty albo np. urządzenie z Tailscale).</summary>
+        internal void AddServer(ServerInfo server)
+        {
             var dlg = new ServerEditWindow(server, "", _credProfiles, _vm.Servers) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
@@ -3805,6 +3815,8 @@ namespace RdpManager
         internal void WakeServer(ServerInfo server) => _reach?.WakeServer(server);
 
         internal void DiagnoseServer(ServerInfo server) => _reach?.DiagnoseServer(server);
+
+        internal Services.TailscaleService Tailscale { get; } = new Services.TailscaleService();
 
     }
 }

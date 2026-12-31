@@ -1219,6 +1219,13 @@
                                     <ui:ToggleSwitch x:Name="SetConnLog" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
+                            <Border x:Name="TailscaleRow" Style="{DynamicResource SetRow}" Tag="Router24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource S.set.tailscale}" Style="{DynamicResource SetLbl}"/>
+                                    <ui:ToggleSwitch x:Name="SetTailscale" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource S.set.tailscale}"/>
+                                </Grid>
+                            </Border>
                             <Border Style="{DynamicResource SetRow}" Tag="DocumentText24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

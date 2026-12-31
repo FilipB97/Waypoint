@@ -81,6 +81,9 @@ namespace RdpManager
         /// <summary>Folder zapisów; puste = Dokumenty\Waypoint.</summary>
         public string TermLogFolder { get; set; } = "";
 
+        /// <summary>Pokazuj na Pulpicie komputery z sieci Tailscale (gdy jest zainstalowany).</summary>
+        public bool TailscaleOnHome { get; set; } = true;
+
         /// <summary>Folder wspólnej listy serwerów (docs/specs/sync.md); puste = lista tylko na tym komputerze.</summary>
         public string SyncFolder { get; set; } = "";
 

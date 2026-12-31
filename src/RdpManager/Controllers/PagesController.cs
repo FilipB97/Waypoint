@@ -48,6 +48,8 @@ namespace RdpManager.Controllers
                 host.Children.Add(Card(SymbolRegular.PlugDisconnected24, F("S.home.noanswer", s.Name), MainWindow.DisplayHost(s),
                     Action("S.home.diagnose", () => _owner.DiagnoseServer(s))));
 
+            BuildTailscale(host);
+
             var sets = HomeModel.Sets(_owner._vm.Servers);
             if (sets.Count > 0)
             {
@@ -61,6 +63,57 @@ namespace RdpManager.Controllers
             }
 
             if (host.Children.Count == 0) host.Children.Add(Text(L("S.home.empty"), "TextSec"));
+        }
+
+        private bool _allDevices;
+
+        /// <summary>Komputery z sieci Tailscale: te z listy serwerów łączymy, pozostałe można dodać.</summary>
+        private void BuildTailscale(Panel host)
+        {
+            if (!_owner._settings.TailscaleOnHome) return;
+            _ = _owner.Tailscale.GetAsync();   // zmiana stanu odświeży stronę
+            var status = _owner.Tailscale.Status;
+            if (status == null) return;
+            if (!status.Running)
+            {
+                // Wyłączony Tailscale jest wart miejsca tylko wtedy, gdy ktoś z listy go potrzebuje.
+                int waiting = _owner._vm.Servers.Count(s => TailscaleStatus.IsTailscaleHost(HostOf(s)));
+                if (waiting == 0) return;
+                host.Children.Add(Section("S.home.tailscale"));
+                host.Children.Add(Card(SymbolRegular.Router24, L(status.NeedsLogin ? "S.ts.login" : "S.ts.off"), F("S.ts.waiting", waiting),
+                    Action("S.ts.open", () => { if (!Services.TailscaleService.OpenApp()) _owner.SetStatus(L("S.ts.openfail"), StatusKind.Info); })));
+                return;
+            }
+            if (status.Devices.Count == 0) return;
+            var shown = _allDevices ? status.Devices : status.Devices.Take(6).ToList();
+            host.Children.Add(Section("S.home.tailscale", status.Devices.Count <= 6 ? null
+                : Link(_allDevices ? "S.home.less" : "S.home.all", () => { _allDevices = !_allDevices; BuildHome(); })));
+            host.Children.Add(Cards(shown.Select(DeviceCard)));
+        }
+
+        private static string HostOf(ServerInfo s) => Uri.TryCreate(s.Host, UriKind.Absolute, out var u) && u.Host.Length > 0 ? u.Host : s.Host;
+
+        private FrameworkElement DeviceCard(TailscaleDevice d)
+        {
+            var server = _owner._vm.Servers.FirstOrDefault(s => d.Matches(s.Host));
+            string state = d.Online ? L("S.ts.online") : d.LastSeen is { } seen ? F("S.ts.seen", ShortDay(seen.ToLocalTime())) : L("S.ts.offline");
+            var icon = new SymbolIcon { Symbol = SymbolRegular.Desktop24, FontSize = 22, Foreground = _owner.Res(d.Online ? "Online" : "TextSec"), VerticalAlignment = VerticalAlignment.Center };
+            var card = Frame(Row(icon, d.Name, state, server != null ? Link("S.connect", () => _owner.LaunchServer(server, true)) : Link("S.ts.add", () => AddDevice(d))));
+            card.Margin = new Thickness(4);
+            card.ToolTip = d.Host + "\n" + d.Ip;
+            return card;
+        }
+
+        private void AddDevice(TailscaleDevice d)
+        {
+            var p = d.SuggestedProtocol;
+            _owner.AddServer(new ServerInfo
+            {
+                Name = d.Name, Host = d.Host, Protocol = p, Port = p == RemoteProtocol.Rdp ? 3389 : p == RemoteProtocol.Vnc ? 5900 : 22,
+                Group = "Tailscale", Status = ServerStatus.Offline, RedirectClipboard = _owner._settings.DefaultRedirectClipboard,
+                RedirectDrives = _owner._settings.DefaultRedirectDrives, RedirectPrinters = _owner._settings.DefaultRedirectDrives
+            });
+            if (_owner.HomeView.IsVisible) BuildHome();
         }
 
         /// <summary>Po sprawdzeniu serwerów lista „Do sprawdzenia" mogła się zmienić. Nie podmieniamy strony pod klawiaturą.</summary>
