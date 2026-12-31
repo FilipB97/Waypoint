@@ -3312,22 +3312,15 @@ namespace RdpManager
         // od razu otwiera edytor — szybkie dodanie przez skopiowanie i zmianę jednej rzeczy.
         internal void DuplicateServer(ServerInfo src)
         {
-            var copy = new ServerInfo   // nowy Id z konstruktora (osobny CredTarget)
-            {
-                Name = ((src.Name ?? "").Trim() + " " + L("S.copy.suffix")).Trim(),
-                Host = src.Host, Port = src.Port, Username = src.Username, Domain = src.Domain,
-                UseWindowsAccount = src.UseWindowsAccount, Group = src.Group, Initials = src.Initials,
-                AvatarColor = src.AvatarColor,
-                Protocol = src.Protocol, PrivateKeyPath = src.PrivateKeyPath,
-                Tunnels = new List<string>(src.Tunnels ?? new List<string>()),
-                RedirectClipboard = src.RedirectClipboard, RedirectDrives = src.RedirectDrives,
-                RedirectPrinters = src.RedirectPrinters, AudioMode = src.AudioMode, KeyboardHookMode = src.KeyboardHookMode,
-                AuthenticationLevel = src.AuthenticationLevel, UseAllMonitors = src.UseAllMonitors,
-                AdminSession = src.AdminSession, MacAddress = src.MacAddress,
-                RemoteAppProgram = src.RemoteAppProgram, RemoteAppArgs = src.RemoteAppArgs,
-                GatewayHostname = src.GatewayHostname, GatewayUsageMethod = src.GatewayUsageMethod, SshServerId = src.SshServerId,
-                SavePassword = src.SavePassword, Status = ServerStatus.Offline
-            };
+            // Kopia całego obiektu: wyliczanie pól gubiło te dodane później (profil, tagi, notatki, opcje FTP).
+            var copy = src.ShallowClone();
+            copy.Id = Guid.NewGuid().ToString("N");   // osobny CredTarget
+            copy.Name = ((src.Name ?? "").Trim() + " " + L("S.copy.suffix")).Trim();
+            copy.Tunnels = new List<string>(src.Tunnels ?? new List<string>());
+            copy.Tags = new List<string>(src.Tags ?? new List<string>());
+            copy.Pinned = false;
+            copy.Status = ServerStatus.Offline;
+            copy.LatencyMs = -1;
 
             string pw = "";
             if (src.SavePassword) CredentialStore.TryRead(src.CredTarget, out pw);

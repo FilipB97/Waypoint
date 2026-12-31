@@ -126,18 +126,21 @@ namespace RdpManager.Models
         /// </summary>
         public int GatewayUsageMethod { get; set; }
 
-        /// <summary>VNC przez tunel SSH: Id zapisanego serwera SSH, którego loginem i kluczem zestawiamy tunel.
+        /// <summary>Połączenie przez SSH (VNC, SSH i SFTP): Id zapisanego serwera SSH, którego loginem i kluczem zestawiamy tunel.
         /// Puste = połączenie bezpośrednie. Host jest wtedy adresem widzianym z serwera SSH.</summary>
         public string SshServerId { get; set; } = "";
 
-        /// <summary>Czy to VNC przez tunel SSH (adres może być nieosiągalny z tego komputera).</summary>
-        [JsonIgnore]
-        public bool IsVncOverSsh => Protocol == RemoteProtocol.Vnc && !string.IsNullOrEmpty(SshServerId);
+        /// <summary>SSH/SFTP: loguj kluczami z agenta SSH (OpenSSH, Pageant).</summary>
+        public bool SshAgent { get; set; }
 
-        /// <summary>Czy ma sens sprawdzać osiągalność przez TCP host:port. Nie dla COM, adresów URL i VNC przez tunel.</summary>
+        /// <summary>Czy połączenie idzie przez inny serwer SSH (adres może być nieosiągalny z tego komputera).</summary>
+        [JsonIgnore]
+        public bool IsOverSsh => Protocol is RemoteProtocol.Vnc or RemoteProtocol.Ssh or RemoteProtocol.Sftp && !string.IsNullOrEmpty(SshServerId);
+
+        /// <summary>Czy ma sens sprawdzać osiągalność przez TCP host:port. Nie dla COM, adresów URL i połączeń przez inny serwer.</summary>
         [JsonIgnore]
         public bool IsProbeable => Protocol != RemoteProtocol.Serial && Protocol != RemoteProtocol.Http
-            && Protocol != RemoteProtocol.Rest && Protocol != RemoteProtocol.Glass && !IsVncOverSsh;
+            && Protocol != RemoteProtocol.Rest && Protocol != RemoteProtocol.Glass && !IsOverSsh;
 
         /// <summary>Klucz w Credential Manager (hasło NIE jest trzymane w tym modelu ani w JSON).</summary>
         [JsonIgnore]

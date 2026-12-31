@@ -197,11 +197,6 @@
                             </CheckBox>
                             <TextBlock x:Name="GlassHint" Style="{StaticResource SeSub}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="Collapsed" Text="{DynamicResource S.se.glass.hint}"/>
-                            <StackPanel x:Name="VncSshPanel" Visibility="Collapsed" Margin="0,12,0,0">
-                                <TextBlock Style="{StaticResource SeLbl}" Text="{DynamicResource S.se.vnc.ssh}"/>
-                                <ComboBox x:Name="VncSshCombo" HorizontalAlignment="Stretch"/>
-                                <TextBlock Style="{StaticResource SeSub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{DynamicResource S.se.vnc.ssh.hint}"/>
-                            </StackPanel>
                             <CheckBox x:Name="VncClipCheck" Margin="0,8,0,0" Visibility="Collapsed">
                                 <TextBlock Text="{DynamicResource S.se.vnc.clip}" TextWrapping="Wrap"/>
                             </CheckBox>
@@ -215,6 +210,14 @@
                                     <ui:TextBox x:Name="KeyPathBox" Grid.Column="0" PlaceholderText="{DynamicResource S.se.keypath.ph}"/>
                                     <ui:Button Grid.Column="1" Content="{DynamicResource S.se.browse}" Click="BrowseKey_Click" Margin="8,0,0,0"/>
                                 </Grid>
+                                <CheckBox x:Name="AgentCheck" Margin="0,8,0,0">
+                                    <TextBlock Text="{DynamicResource S.se.agent}" TextWrapping="Wrap"/>
+                                </CheckBox>
+                            </StackPanel>
+                            <StackPanel x:Name="JumpPanel" Visibility="Collapsed" Margin="0,12,0,0">
+                                <TextBlock x:Name="JumpLabel" Style="{StaticResource SeLbl}"/>
+                                <ComboBox x:Name="JumpCombo" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="JumpHint" Style="{StaticResource SeSub}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel x:Name="FtpOptionsPanel" Visibility="Collapsed" Margin="0,12,0,0">
