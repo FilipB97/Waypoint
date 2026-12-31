@@ -134,6 +134,11 @@ namespace RdpManager.Models
         [JsonIgnore]
         public bool IsVncOverSsh => Protocol == RemoteProtocol.Vnc && !string.IsNullOrEmpty(SshServerId);
 
+        /// <summary>Czy ma sens sprawdzać osiągalność przez TCP host:port. Nie dla COM, adresów URL i VNC przez tunel.</summary>
+        [JsonIgnore]
+        public bool IsProbeable => Protocol != RemoteProtocol.Serial && Protocol != RemoteProtocol.Http
+            && Protocol != RemoteProtocol.Rest && Protocol != RemoteProtocol.Glass && !IsVncOverSsh;
+
         /// <summary>Klucz w Credential Manager (hasło NIE jest trzymane w tym modelu ani w JSON).</summary>
         [JsonIgnore]
         public string CredTarget => "RdpManager:" + Id;

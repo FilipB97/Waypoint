@@ -164,6 +164,12 @@ namespace RdpManager
         public static double ClampSidebarWidth(double width) =>
             double.IsNaN(width) ? SidebarWidthDefault : Math.Clamp(width, SidebarWidthMin, SidebarWidthMax);
 
+        /// <summary>Panel boczny zwinięty ręcznie do wąskiego paska.</summary>
+        public bool PanelCollapsed { get; set; }
+
+        /// <summary>Zwijaj panel, gdy na wierzchu jest pulpit zdalny (RDP, VNC, Glass).</summary>
+        public bool PanelAutoCollapse { get; set; } = true;
+
         /// <summary>Własny kolor akcentu („#RRGGBB"); pusty = domyślny Compass (per motyw). Compass §4.7 —
         /// nadpisuje rodzinę kluczy Accent* i akcent kontrolek WPF-UI (ThemeManager).</summary>
         public string AccentColor { get; set; } = "";

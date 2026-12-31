@@ -65,6 +65,41 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Pozycja panelu bocznego: ikona + tekst na całą szerokość. Pigułka i tło jak w RailBtn (SetNav). -->
+        <Style x:Key="PanelBtn" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusSm}"/>
+                            <Border x:Name="HoverFill" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource RailHover}" Opacity="0"/>
+                            <Border x:Name="bd" CornerRadius="{StaticResource RadiusSm}" BorderThickness="2" BorderBrush="Transparent"/>
+                            <Border x:Name="ActivePill" Width="3" Height="16" HorizontalAlignment="Left" CornerRadius="{StaticResource RadiusXxs}"
+                                    Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HoverFill" Property="Opacity" Value="1"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="HoverFill" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PanelIconBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
         <Style x:Key="RailBtnActive" TargetType="Button" BasedOn="{StaticResource RailBtn}">
             <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
         </Style>
@@ -255,10 +290,11 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- RAIL -->
-            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}"
+            <!-- Panel boczny ma dwie postacie i zawsze widać najwyżej jedną: Sidebar (pełny) albo Rail (wąski
+                 pasek, gdy panel jest zwinięty). Rządzi tym ApplyPanelVisibility; stan liczy Core/PanelState. -->
+            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}" Visibility="Collapsed"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
-                <Grid Margin="0,10">
+                <Grid Margin="0,6">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -266,62 +302,100 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" HorizontalAlignment="Center">
-                        <Button x:Name="NavDashboard" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.dashboard}" AutomationProperties.Name="{DynamicResource S.nav.dashboard}" Tag="Dashboard" Click="Nav_Click">
-                            <ui:SymbolIcon x:Name="IcoDashboard" Symbol="Apps24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
+                        <Button Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.panel.expand}" AutomationProperties.Name="{DynamicResource S.panel.expand}" Click="TogglePanel_Click">
+                            <ui:SymbolIcon Symbol="PanelLeftExpand24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
-                        <Button x:Name="NavSessions" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.sessions}" AutomationProperties.Name="{DynamicResource S.nav.sessions}" Tag="Sessions" Click="Nav_Click">
+                        <Button x:Name="NavDashboard" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.dashboard}" AutomationProperties.Name="{DynamicResource S.nav.dashboard}" Tag="Dashboard" Click="Nav_Click">
+                            <ui:SymbolIcon x:Name="IcoDashboard" Symbol="Home24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
+                        </Button>
+                        <Button x:Name="NavSessions" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.sessions}" AutomationProperties.Name="{DynamicResource S.nav.sessions}" Tag="Sessions" Click="Nav_Click">
                             <ui:SymbolIcon x:Name="IcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
-                        <Button x:Name="NavRecent" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.recent}" AutomationProperties.Name="{DynamicResource S.nav.recent}" Tag="Recent" Click="Nav_Click">
+                        <Button x:Name="NavRecent" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.recent}" AutomationProperties.Name="{DynamicResource S.nav.recent}" Tag="Recent" Click="Nav_Click">
                             <ui:SymbolIcon x:Name="IcoRecent" Symbol="History24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
-                        <Button x:Name="NavRest" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.rest}" AutomationProperties.Name="{DynamicResource S.nav.rest}" Click="NavRest_Click">
+                        <Button x:Name="NavRest" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.rest}" AutomationProperties.Name="{DynamicResource S.nav.rest}" Click="NavRest_Click">
                             <ui:SymbolIcon x:Name="IcoRest" Symbol="Braces24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
-                        <Button x:Name="NavTools" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.tools}" AutomationProperties.Name="{DynamicResource S.nav.tools}" Click="OpenPasswordGen_Click">
-                            <ui:SymbolIcon x:Name="IcoTools" Symbol="Key24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
-                        </Button>
+                        <Border Height="1" Width="24" Margin="0,6" Background="{DynamicResource Border}"/>
                     </StackPanel>
 
+                    <!-- Przypięte i otwarte serwery (ServerTreeController.BuildRailServers). -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+                        <StackPanel x:Name="RailServers" HorizontalAlignment="Center"/>
+                    </ScrollViewer>
+
                     <StackPanel Grid.Row="2" HorizontalAlignment="Center">
-                        <Button x:Name="NavImport" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.import}" AutomationProperties.Name="{DynamicResource S.import}" Click="OpenImport_Click">
-                            <ui:SymbolIcon Symbol="ArrowImport24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
+                        <Button Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.panel.add}" AutomationProperties.Name="{DynamicResource S.panel.add}" Click="AddServer_Click">
+                            <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
-                        <!-- „O aplikacji" przeniesione do Ustawień (Compass §4.6) — usunięte z raila. -->
-                        <Button x:Name="NavSettings" Style="{DynamicResource RailBtn}" ToolTip="{DynamicResource S.nav.settings}" AutomationProperties.Name="{DynamicResource S.nav.settings}" Tag="Settings" Click="Nav_Click">
+                        <Button x:Name="NavSettings" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.settings}" AutomationProperties.Name="{DynamicResource S.nav.settings}" Tag="Settings" Click="Nav_Click">
                             <ui:SymbolIcon x:Name="IcoSettings" Symbol="Settings24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- SIDEBAR -->
             <!-- Tło paska bocznego = RailBg (jak rail i pasek kart) — spójne z chromem, nie odstaje jak jasny Panel. -->
             <Border x:Name="Sidebar" Grid.Column="1" Width="228" Background="{DynamicResource RailBg}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>   <!-- widoki aplikacji -->
+                        <RowDefinition Height="Auto"/>   <!-- szukaj + zwiń panel -->
+                        <RowDefinition Height="Auto"/>   <!-- filtr protokołów -->
+                        <RowDefinition Height="*"/>      <!-- lista serwerów -->
+                        <RowDefinition Height="Auto"/>   <!-- stopka -->
                     </Grid.RowDefinitions>
 
-                    <ui:TextBox x:Name="SearchBox" Grid.Row="0" Margin="12,12,12,8" PlaceholderText="{DynamicResource S.search}"
-                                TextChanged="SearchBox_TextChanged">
-                        <ui:TextBox.Icon>
-                            <ui:SymbolIcon Symbol="Search24"/>
-                        </ui:TextBox.Icon>
-                    </ui:TextBox>
+                    <StackPanel Grid.Row="0" Margin="8,8,8,0">
+                        <Button x:Name="PanelDashboard" Style="{DynamicResource PanelBtn}" Tag="Dashboard" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon x:Name="PanelIcoDashboard" Symbol="Home24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                <TextBlock Text="{DynamicResource S.nav.dashboard}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PanelSessions" Style="{DynamicResource PanelBtn}" Tag="Sessions" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon x:Name="PanelIcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                <TextBlock Text="{DynamicResource S.nav.sessions}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PanelRecent" Style="{DynamicResource PanelBtn}" Tag="Recent" Click="Nav_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon x:Name="PanelIcoRecent" Symbol="History24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                <TextBlock Text="{DynamicResource S.nav.recent}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PanelRest" Style="{DynamicResource PanelBtn}" Click="NavRest_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon x:Name="PanelIcoRest" Symbol="Braces24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                <TextBlock Text="{DynamicResource S.nav.rest}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1" x:Name="SearchRow" Margin="12,8,8,8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <ui:TextBox x:Name="SearchBox" PlaceholderText="{DynamicResource S.search}" TextChanged="SearchBox_TextChanged">
+                            <ui:TextBox.Icon>
+                                <ui:SymbolIcon Symbol="Search24"/>
+                            </ui:TextBox.Icon>
+                        </ui:TextBox>
+                        <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Margin="4,0,0,0" Click="TogglePanel_Click"
+                                ToolTip="{DynamicResource S.panel.collapse}" AutomationProperties.Name="{DynamicResource S.panel.collapse}">
+                            <ui:SymbolIcon Symbol="PanelLeftContract24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                        </Button>
+                    </Grid>
 
                     <!-- Chipy filtra protokołów (Compass §4.2) — budowane w kodzie z protokołów obecnych na liście;
                          ukryte, gdy jest tylko jeden protokół (nie ma czego filtrować). -->
-                    <WrapPanel x:Name="ProtoFilterBar" Grid.Row="1" Orientation="Horizontal" Margin="12,0,8,4" Visibility="Collapsed"/>
+                    <WrapPanel x:Name="ProtoFilterBar" Grid.Row="2" Orientation="Horizontal" Margin="12,0,8,4" Visibility="Collapsed"/>
 
                     <!-- Grid, nie sam ScrollViewer: w układzie grup „Płaskie sekcje" nagłówek bieżącej grupy
                          przykleja się do góry i musi leżeć NAD przewijaną treścią. WPF nie ma position:sticky,
                          więc to nakładka aktualizowana w ScrollChanged (ServerTreeController.UpdateStickyHeader). -->
-                    <Grid Grid.Row="2">
+                    <Grid Grid.Row="3">
                     <ScrollViewer x:Name="ServerScroll" VerticalScrollBarVisibility="Auto" Padding="8,0"
                                   ScrollChanged="ServerScroll_ScrollChanged">
                         <AdornerDecorator>
@@ -332,13 +406,13 @@
                                 Visibility="Collapsed" IsHitTestVisible="True"/>
                     </Grid>
 
-                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="2" Visibility="Collapsed" Text=""
+                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="3" Visibility="Collapsed" Text=""
                                Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontBody}" TextWrapping="Wrap" TextAlignment="Center"
                                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="20,32,20,0"/>
 
                     <!-- Moduł REST (Compass §4.4): rail „REST" przełącza sidebar na drzewo kolekcji. Nakłada się na
-                         rzędy 0–2 (wyszukiwarka/chipy/drzewo serwerów są chowane, gdy aktywny). -->
-                    <Grid x:Name="RestModule" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed">
+                         rzędy 1–3 (wyszukiwarka/chipy/drzewo serwerów są chowane, gdy aktywny). -->
+                    <Grid x:Name="RestModule" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>   <!-- nagłówek: „Kolekcje REST" + licznik + „+" -->
                             <RowDefinition Height="Auto"/>   <!-- szukaj żądania -->
@@ -389,7 +463,7 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <Border Grid.Row="3" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="10">
+                    <Border Grid.Row="4" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="8,6">
                         <StackPanel>
                             <!-- Nieblokujący sygnał samonaprawy konfiguracji (przywrócenie z kopii / kwarantanna
                                  uszkodzonego pliku). Pokazywany raz na starcie, gdy HealthNotices coś zebrało;
@@ -398,28 +472,51 @@
                             <!-- Pojawia się tylko, gdy CheckForUpdatesAsync znajdzie nowszą wersję. -->
                             <ui:Button x:Name="UpdateBtn" Visibility="Collapsed" HorizontalAlignment="Stretch"
                                        HorizontalContentAlignment="Stretch"
-                                       Appearance="Info" Margin="0,0,0,6" Click="Update_Click">
+                                       Appearance="Secondary" Margin="0,0,0,6" Click="Update_Click">
                                 <ui:Button.ContentTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>
                                     </DataTemplate>
                                 </ui:Button.ContentTemplate>
                             </ui:Button>
-                            <ui:Button Content="{DynamicResource S.quickConnect}" HorizontalAlignment="Stretch"
-                                       Appearance="Primary" Background="{DynamicResource AccentGradient}"
-                                       Click="QuickConnect_Click"
-                                       ToolTip="{DynamicResource S.quickConnect.tip}"/>
-                            <!-- „Dodaj serwer" jako cicha akcja: dwa przyciski pełnej szerokości pod sobą
-                                 konkurowały ze sobą o uwagę, a dodawanie serwera jest rzadsze niż łączenie. -->
-                            <ui:Button Content="{DynamicResource S.addServer}" HorizontalAlignment="Stretch"
-                                       Appearance="Transparent" Margin="0,2,0,0" Click="AddServer_Click"/>
-                            <!-- Import celowo bez przycisku tutaj — rail ma dedykowany NavImport (ten sam OpenImport_Click). -->
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Button Style="{DynamicResource PanelBtn}" Click="AddServer_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                        <TextBlock Text="{DynamicResource S.panel.add}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="QuickConnect_Click"
+                                        ToolTip="{DynamicResource S.quickConnect.tip}" AutomationProperties.Name="{DynamicResource S.quickConnect}">
+                                    <ui:SymbolIcon Symbol="Flash24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Accent}"/>
+                                </Button>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Button x:Name="PanelSettings" Style="{DynamicResource PanelBtn}" Tag="Settings" Click="Nav_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon x:Name="PanelIcoSettings" Symbol="Settings24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                        <TextBlock Text="{DynamicResource S.nav.settings}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="PanelMore_Click"
+                                        ToolTip="{DynamicResource S.panel.more}" AutomationProperties.Name="{DynamicResource S.panel.more}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{DynamicResource S.import}" Click="OpenImport_Click"/>
+                                            <MenuItem Header="{DynamicResource S.nav.tools}" Click="OpenPasswordGen_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                </Button>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
                     <!-- Uchwyt zmiany szerokości panelu (issue #268): przeciągnięcie prawej krawędzi.
                          Wewnątrz Sidebar, więc przy peeku w trybie skupienia jedzie razem z nim. -->
-                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="4" Width="5" HorizontalAlignment="Right"
+                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="5" Width="5" HorizontalAlignment="Right"
                            Cursor="SizeWE" DragDelta="SidebarResize_DragDelta" DragCompleted="SidebarResize_DragCompleted">
                         <Thumb.Template>
                             <ControlTemplate TargetType="Thumb">
@@ -929,6 +1026,14 @@
                                             <RadioButton Style="{DynamicResource Seg}" Tag="Marker" Content="{DynamicResource S.tabstyle.marker}" Checked="SegSetting_Changed"/>
                                         </StackPanel>
                                     </Border>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{DynamicResource SetRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource S.set.panelauto}" Style="{DynamicResource SetLbl}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                    <ui:ToggleSwitch x:Name="SetPanelAuto" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
 

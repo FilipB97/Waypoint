@@ -513,6 +513,7 @@ namespace RdpManager.Controllers
             }
             _owner._tabs.OnSessionClosed(session);   // odłącz kartę od paska/grupy + wyczyść wpisy elementów karty
             _owner._sessions.Remove(session);
+            _owner._tree.BuildRailServers();        // wąski pasek pokazuje serwery z otwartą kartą
             _owner.RebuildTabStrip();               // przebuduj pasek (kontenery grup + tytuły)
             _owner.PersistOpenSessions();
 

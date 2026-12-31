@@ -127,6 +127,7 @@ namespace RdpManager
             _tabs.LoadTabGroups();                    // grupy kart z poprzedniej sesji (przypisanie po Id serwera)
             ApplyUiScale(_settings.UiScale);
             Sidebar.Width = AppSettings.ClampSidebarWidth(_settings.SidebarWidth);
+            _panel = new Core.PanelState(_settings.PanelCollapsed);
 
             _fs.Init();   // pasek pełnoekranowy (opóźnienie + polling) + peek trybu skupienia (PR 5)
 
@@ -256,12 +257,44 @@ namespace RdpManager
         // ---------- Nawigacja (rail) ----------
 
         internal string _currentView = "Dashboard";
-        internal bool _sidebarCollapsed;   // ręczne zwinięcie panelu bocznego (klik w aktywną ikonę nawigacji)
+
+        // ---------- Panel boczny: pełny albo zwinięty do wąskiego paska ----------
+
+        private Core.PanelState _panel = new Core.PanelState(false);
+
+        private bool RemoteScreenActive => _currentView == "Sessions" && _active != null && Core.PanelState.IsRemoteScreen(_active.Server.Protocol);
+        internal bool PanelCollapsed => _panel.IsCollapsed(RemoteScreenActive, _settings?.PanelAutoCollapse ?? true);
+
+        /// <summary>Jedyne miejsce, które pokazuje i chowa panel (poza wysunięciem w trybie skupienia).</summary>
+        internal void ApplyPanelVisibility(bool hidden)
+        {
+            bool collapsed = PanelCollapsed;
+            Rail.Visibility = !hidden && collapsed ? Visibility.Visible : Visibility.Collapsed;
+            Sidebar.Visibility = !hidden && !collapsed ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void SetPanelCollapsed(bool collapsed)
+        {
+            _panel.Set(collapsed, RemoteScreenActive, _settings.PanelAutoCollapse);
+            if (_settings.PanelCollapsed != _panel.UserCollapsed) { _settings.PanelCollapsed = _panel.UserCollapsed; QueueSettingsSave(); }
+            UpdateImmersive();
+        }
+
+        private void TogglePanel_Click(object sender, RoutedEventArgs e) => SetPanelCollapsed(!PanelCollapsed);
+
+        private void PanelMore_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = ((Button)sender).ContextMenu;
+            menu.PlacementTarget = (Button)sender;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+            menu.IsOpen = true;
+        }
+
 
         private void Nav_Click(object sender, RoutedEventArgs e)
         {
             if (!(sender is Button b) || !(b.Tag is string v)) return;
-            if (v == _currentView) { _sidebarCollapsed = !_sidebarCollapsed; UpdateImmersive(); }   // ta sama ikona → zwiń/rozwiń panel
+            if (v == _currentView) { if (PanelCollapsed) SetPanelCollapsed(false); }   // ta sama ikona w wąskim pasku → rozwiń panel
             else ShowView(v);
         }
 
@@ -285,7 +318,7 @@ namespace RdpManager
             // Sidebar przełączamy TYLKO przy wejściu/wyjściu z REST (drzewo serwerów jest trwałe między widokami).
             if (rest != wasRest)
             {
-                SearchBox.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
+                SearchRow.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
                 ServerScroll.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
                 RestModule.Visibility = rest ? Visibility.Visible : Visibility.Collapsed;
                 if (rest) { ProtoFilterBar.Visibility = Visibility.Collapsed; TreeEmptyHint.Visibility = Visibility.Collapsed; BuildRestModule(); }
@@ -297,6 +330,11 @@ namespace RdpManager
             SetNav(NavRecent, IcoRecent, view == "Recent");
             SetNav(NavRest, IcoRest, rest);
             SetNav(NavSettings, IcoSettings, view == "Settings");
+            SetNav(PanelDashboard, PanelIcoDashboard, view == "Dashboard");
+            SetNav(PanelSessions, PanelIcoSessions, view == "Sessions");
+            SetNav(PanelRecent, PanelIcoRecent, view == "Recent");
+            SetNav(PanelRest, PanelIcoRest, rest);
+            SetNav(PanelSettings, PanelIcoSettings, view == "Settings");
 
             if (view == "Dashboard") BuildDashboard();
             else if (view == "Recent") BuildRecent();
@@ -452,8 +490,7 @@ namespace RdpManager
             // Panel boczny ukryty w skupieniu — chyba że chwilowo wysunięty (wtedy żyje w FocusPeekPopup, nie tu).
             if (!_fs.Peeking)
             {
-                Rail.Visibility = immersive ? Visibility.Collapsed : Visibility.Visible;   // rail (ikony) zostaje — pozwala rozwinąć panel
-                Sidebar.Visibility = (immersive || _sidebarCollapsed) ? Visibility.Collapsed : Visibility.Visible;
+                ApplyPanelVisibility(hidden: immersive);
             }
             FocusControls.Visibility = immersive ? Visibility.Visible : Visibility.Collapsed;
             // Styl blokowy paska kart ma w skupieniu NIŻSZĄ kartę — pasek zastępuje wtedy pasek tytułu
@@ -551,11 +588,11 @@ namespace RdpManager
         internal bool _restMode;
 
         // REST to PEŁNOPRAWNY, oddzielny widok: klik wchodzi w moduł (sidebar = kolekcje, treść = karty-konsole);
-        // ponowny klik zwija/rozwija panel boczny (konwencja pozostałych ikon raila). Wyjście = dowolna inna
+        // ponowny klik w wąskim pasku rozwija panel (konwencja pozostałych ikon). Wyjście = dowolna inna
         // ikona raila (zwykłe przełączenie widoku przez ShowView — bez cichego powrotu do listy serwerów).
         private void NavRest_Click(object sender, RoutedEventArgs e)
         {
-            if (_currentView == "Rest") { _sidebarCollapsed = !_sidebarCollapsed; UpdateImmersive(); }
+            if (_currentView == "Rest") { if (PanelCollapsed) SetPanelCollapsed(false); }
             else ShowView("Rest");
         }
 
@@ -1122,6 +1159,7 @@ namespace RdpManager
             SegSet(ServerSortSeg, _settings.ServerSort);
             SegSet(TabStyleSeg, _settings.TabStyle);
             SetShowLatency.IsChecked = _settings.ShowLatency;
+            SetPanelAuto.IsChecked = _settings.PanelAutoCollapse;
             BuildThemePresets();
             BuildAccentSwatches();
             SetDefaultPort.Text = _settings.DefaultPort.ToString();
@@ -1413,6 +1451,7 @@ namespace RdpManager
             _settings.TabStyle = SegTag(TabStyleSeg) ?? "Default";
             _settings.WindowBorderColor = SegTag(BorderSeg) ?? "";
             _settings.ShowLatency = SetShowLatency.IsChecked == true;
+            _settings.PanelAutoCollapse = SetPanelAuto.IsChecked == true;
 
             SettingsStore.Save(_settings);
             ApplySettings();
@@ -2632,7 +2671,7 @@ namespace RdpManager
             {
                 if (e.Key == Key.Tab) { CycleSession((mods & ModifierKeys.Shift) != 0 ? -1 : 1); e.Handled = true; }
                 else if (e.Key == Key.W) { if (_active != null) RequestCloseSession(_active); e.Handled = true; }
-                else if (e.Key == Key.F || e.Key == Key.K) { ShowView("Sessions"); SearchBox.Focus(); e.Handled = true; }
+                else if (e.Key == Key.F || e.Key == Key.K) { ShowView("Sessions"); if (PanelCollapsed) SetPanelCollapsed(false); SearchBox.Focus(); e.Handled = true; }
                 else if (e.Key == Key.P) { OpenCommandPalette(); e.Handled = true; }   // paleta poleceń (tryb zwykły)
                 else if (e.Key == Key.D0 || e.Key == Key.NumPad0) { ZoomTo(1.0); e.Handled = true; }
                 else if (e.Key == Key.OemPlus || e.Key == Key.Add) { ZoomTo(_settings.UiScale + 0.1); e.Handled = true; }
