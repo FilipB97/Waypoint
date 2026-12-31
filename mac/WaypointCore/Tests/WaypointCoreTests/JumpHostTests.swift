@@ -34,7 +34,7 @@ import Testing
         let cel = ssh("cel", host: "10.0.0.5", port: 2222), a = ssh("a", port: 2200, user: "jump", key: "/k/id")
         let l = SshCommand.build(cel, via: [a], homeDirectory: "/h", fileExists: { _ in true })
         let proxy = l.arguments.first { $0.hasPrefix("ProxyCommand=") }
-        #expect(proxy == "ProxyCommand=exec '/usr/bin/ssh' '-o' 'ServerAliveInterval=30' '-o' 'ServerAliveCountMax=4' '-i' '/k/id' "
+        #expect(proxy == "ProxyCommand='/usr/bin/ssh' '-o' 'ServerAliveInterval=30' '-o' 'ServerAliveCountMax=4' '-i' '/k/id' "
             + "'-p' '2200' '-l' 'jump' '-W' '10.0.0.5:2222' '--' 'a.example.com'")
         #expect(l.arguments.suffix(4) == ["-l", "u", "--", "10.0.0.5"])
     }

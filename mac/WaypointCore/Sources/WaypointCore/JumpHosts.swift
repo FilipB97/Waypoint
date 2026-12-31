@@ -49,7 +49,8 @@ extension SshCommand {
         l.arguments.removeLast(2)
         let host = target.host.contains(":") ? "[\(target.host)]" : target.host
         l.arguments += ["-W", "\(host):\(target.port)"] + tail
-        let line = "exec " + ([executable] + l.arguments).map(shellQuote).joined(separator: " ")
+        // Bez „exec" na początku: ssh dodaje je sam.
+        let line = ([executable] + l.arguments).map(shellQuote).joined(separator: " ")
         return line.replacingOccurrences(of: "%", with: "%%")   // ssh rozwija w ProxyCommand znaki typu %h
     }
 
