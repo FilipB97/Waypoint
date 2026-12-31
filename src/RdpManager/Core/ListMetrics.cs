@@ -5,7 +5,7 @@ namespace RdpManager.Core
     /// <summary>Gęstość wiersza listy serwerów — ile treści niesie wiersz i ile go jest.</summary>
     public enum ListDensity
     {
-        /// <summary>Awatar z inicjałami + nazwa + etykieta protokołu.</summary>
+        /// <summary>Ikona protokołu w jego kolorze + nazwa.</summary>
         Default,
         /// <summary>Kafelek z ikoną protokołu (w kolorze serwera) + nazwa, bez etykiety.</summary>
         Minimal,
@@ -35,14 +35,12 @@ namespace RdpManager.Core
     public sealed class ListMetrics
     {
         // ---- wiersz ----
-        /// <summary>Awatar z inicjałami (gęstość domyślna).</summary>
-        public bool Avatar { get; private set; }
+        /// <summary>Sama ikona protokołu w jego kolorze (gęstość domyślna).</summary>
+        public bool ProtocolGlyph { get; private set; }
         /// <summary>Kafelek 22 px z ikoną protokołu (gęstość minimalna).</summary>
         public bool ProtocolTile { get; private set; }
         /// <summary>Pasek 3 px w kolorze protokołu przy lewej krawędzi (gęstość gęsta).</summary>
         public bool ProtocolBar { get; private set; }
-        /// <summary>Tekstowa etykieta protokołu po prawej (tylko gęstość domyślna — inaczej niesie go ikona/pasek).</summary>
-        public bool ProtocolTag { get; private set; }
         public Thickness RowPadding { get; private set; }
         public double RowMinHeight { get; private set; }
         /// <summary>Odstęp pionowy między wierszami (połowa z góry, połowa z dołu).</summary>
@@ -84,8 +82,7 @@ namespace RdpManager.Core
             return m;
         }
 
-        // Wartości gęstości DOMYŚLNEJ i MINIMALNEJ przeniesione 1:1 z BuildServerRowDefault
-        // / BuildServerRowMinimal — zmiana ustawienia nie może przestawić dotychczasowego wyglądu.
+        // Gęstość MINIMALNA i GĘSTA bez zmian; DOMYŚLNA od odświeżenia panelu (docs/specs/windows-ui.md).
         private static ListMetrics Density(ListDensity d)
         {
             switch (d)
@@ -93,7 +90,7 @@ namespace RdpManager.Core
                 case ListDensity.Minimal:
                     return new ListMetrics
                     {
-                        ProtocolTile = true, ProtocolTag = false,
+                        ProtocolTile = true,
                         RowPadding = new Thickness(4, 2, 6, 2), RowMinHeight = 27, RowGap = 1
                     };
                 case ListDensity.Dense:
@@ -101,23 +98,23 @@ namespace RdpManager.Core
                     // część — przy trzydziestu serwerach to cztery pozycje więcej bez przewijania.
                     return new ListMetrics
                     {
-                        ProtocolBar = true, ProtocolTag = false,
+                        ProtocolBar = true,
                         RowPadding = new Thickness(4, 1, 6, 1), RowMinHeight = 22, RowGap = 0
                     };
                 default:
                     return new ListMetrics
                     {
-                        Avatar = true, ProtocolTag = true,
-                        RowPadding = new Thickness(4, 5, 6, 5), RowMinHeight = 0, RowGap = 1
+                        ProtocolGlyph = true,
+                        RowPadding = new Thickness(8, 4, 8, 4), RowMinHeight = 32, RowGap = 1
                     };
             }
         }
 
         private static void Layout(ListMetrics m, GroupLayout layout, ListDensity d)
         {
-            // Wcięcie wiersza w układzie z wcięciem — wartości przeniesione 1:1 z dotychczasowych
-            // marginesów (18 px przy awatarze, 12 px przy kafelku i pasku).
-            double baseIndent = d == ListDensity.Default ? 18 : 12;
+            // Wcięcie wiersza w układzie z wcięciem. Gęstość domyślna ma szerszy margines wewnętrzny wiersza,
+            // więc sama ikona staje w tej samej kolumnie co kafelek.
+            double baseIndent = d == ListDensity.Default ? 8 : 12;
 
             switch (layout)
             {
@@ -142,8 +139,9 @@ namespace RdpManager.Core
                     // przesunęłoby treść o 4 px — a włączenie nowej opcji nie może ruszyć układu,
                     // którego użytkownik nie zmienił.
                     m.RowIndent = baseIndent;
-                    m.HeaderPadding = new Thickness(12, d == ListDensity.Default ? 7 : 5, 8, 3);
-                    m.HeaderRule = true;
+                    // Gęstość domyślna rozdziela grupy odstępem, a ciaśniejsze kreską.
+                    m.HeaderPadding = new Thickness(12, d == ListDensity.Default ? 12 : 5, 8, 3);
+                    m.HeaderRule = d != ListDensity.Default;
                     break;
             }
         }

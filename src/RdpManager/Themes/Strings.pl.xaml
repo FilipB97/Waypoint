@@ -40,6 +40,12 @@
     <sys:String x:Key="S.quickConnect">Szybkie połączenie</sys:String>
     <sys:String x:Key="S.quickConnect.tip">Połącz bez zapisywania — podaj host, host:port, user@host lub DOMENA\user@host</sys:String>
     <sys:String x:Key="S.addServer">+ Dodaj serwer</sys:String>
+    <sys:String x:Key="S.panel.expand">Rozwiń panel</sys:String>
+    <sys:String x:Key="S.panel.collapse">Zwiń panel</sys:String>
+    <sys:String x:Key="S.panel.add">Dodaj serwer</sys:String>
+    <sys:String x:Key="S.panel.more">Więcej</sys:String>
+    <sys:String x:Key="S.row.offline">offline</sys:String>
+    <sys:String x:Key="S.set.panelauto">Zwijaj panel boczny przy pulpicie zdalnym (RDP, VNC, Glass)</sys:String>
     <sys:String x:Key="S.importRdp">Importuj .rdp</sys:String>
     <sys:String x:Key="S.importMstsc">Importuj z mstsc</sys:String>
     <sys:String x:Key="S.importMstsc.tip">Zaciągnij historię połączeń wbudowanego klienta RDP (Windows)</sys:String>
@@ -98,7 +104,7 @@
     <sys:String x:Key="S.liststyle.default">Domyślny</sys:String>
     <sys:String x:Key="S.liststyle.minimal">Minimalistyczny</sys:String>
     <sys:String x:Key="S.liststyle.dense">Gęsty</sys:String>
-    <sys:String x:Key="S.set.liststyle.sub">Co niesie wiersz: awatar, ikonę protokołu albo sam pasek koloru</sys:String>
+    <sys:String x:Key="S.set.liststyle.sub">Co niesie wiersz: ikonę typu połączenia, kolorowy kafelek albo sam pasek</sys:String>
     <sys:String x:Key="S.set.grouplayout">Układ grup</sys:String>
     <sys:String x:Key="S.set.grouplayout.sub">Jak lista dzieli się na sekcje</sys:String>
     <sys:String x:Key="S.grouplayout.indent">Wcięcie</sys:String>
@@ -497,7 +503,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.value">Wartość</sys:String>
     <sys:String x:Key="S.dash.nowebview">Pulpit wymaga środowiska WebView2, którego nie udało się uruchomić: {0}</sys:String>
 
-    <sys:String x:Key="S.group.pinned">PRZYPIĘTE</sys:String>
+    <sys:String x:Key="S.group.pinned">Przypięte</sys:String>
 
     <sys:String x:Key="S.prompt.renamegroup.title">Zmień nazwę grupy</sys:String>
     <sys:String x:Key="S.prompt.renamegroup.label">Nowa nazwa grupy (obecnie: {0})</sys:String>

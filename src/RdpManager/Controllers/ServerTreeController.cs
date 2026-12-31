@@ -63,16 +63,6 @@ namespace RdpManager.Controllers
         /// <summary>Wymiary wiersza i sekcji dla bieżącej gęstości i układu — patrz Core/ListMetrics.</summary>
         private ListMetrics Metrics() => ListMetrics.For(Density, Layout);
 
-        private bool IsMinimalList => Density != ListDensity.Default;
-
-        /// <summary>
-        /// Czy wiersz ma nieść tag protokołu („RDP"/„SFTP"…). Przy AKTYWNYM filtrze protokołu tag jest
-        /// tautologią — cała lista jest już jednego protokołu — a w wierszu wysokości ~22 px konkuruje
-        /// z paskiem koloru, kropką statusu, nazwą, opóźnieniem i gwiazdką. Pasek koloru zostaje jako
-        /// tożsamość serwera; tag pokazujemy tylko wtedy, gdy naprawdę coś rozróżnia (filtr „Wszystkie").
-        /// </summary>
-        private bool ShowProtocolTag => _protocolFilter == null;
-
         // ---------- Filtr protokołów ----------
 
         private void BuildProtocolFilter()
@@ -144,6 +134,7 @@ namespace RdpManager.Controllers
             _serverActivate.Clear();
             _serverStatusDot.Clear();
             _serverLatency.Clear();
+            _rowMeta.Clear();
             _serverActions.Clear();
             _multiSelect.Clear();
             _selectAnchor = null;
@@ -377,10 +368,10 @@ namespace RdpManager.Controllers
                 sp.Children.Add(star);
             }
 
-            // Nazwa: mniejsza i wersalikami — nagłówek ma organizować listę, a nie z nią konkurować.
+            // Nazwa mniejsza niż wiersze: nagłówek ma organizować listę, a nie z nią konkurować.
             var title = new TextBlock
             {
-                Text = isPinned ? L("S.group.pinned") : name.ToUpperInvariant(),
+                Text = isPinned ? L("S.group.pinned") : name,
                 Foreground = _owner.Res("TextSec"),
                 FontSize = (double)_owner.TryFindResource("FontCaption"), FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -512,67 +503,59 @@ namespace RdpManager.Controllers
             row.CornerRadius = m.FullBleedRow ? new CornerRadius(0) : Radii.Sm;
         }
 
-        // Wariant DOMYŚLNY: awatar 22px + dwie linie (nazwa/host) + kropka statusu po prawej.
+        // Wariant DOMYŚLNY: ikona protokołu + nazwa + krótki stan po prawej („offline" albo opóźnienie).
+        // Działający serwer bez włączonych opóźnień nie dostaje znacznika: sygnał należy się temu, co wymaga uwagi.
         private FrameworkElement BuildServerRowDefault(ServerInfo server)
         {
             var m = Metrics();
             var row = new Border
             {
-                Padding = m.RowPadding,                 // -2 z każdej strony: miejsce na ramkę fokusu 2 px
-                BorderThickness = new Thickness(2),
+                Padding = m.RowPadding,
+                MinHeight = m.RowMinHeight,
+                BorderThickness = new Thickness(2),   // miejsce na ramkę fokusu, żeby nie przesuwała treści
                 BorderBrush = Brushes.Transparent,
                 Background = Brushes.Transparent,
                 Cursor = Cursors.Hand,
                 Tag = server
             };
-            ApplyRowShape(row, m);   // wcięcie („należę do grupy powyżej") i promień wg układu grup
+            ApplyRowShape(row, m);
 
             var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });                     // pasek aktywności
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });                       // kafelek
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });                       // ikona
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });  // nazwa
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });                       // etykieta protokołu
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });                       // opóźnienie / „⋯"
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(StatusGlyph.Field) });     // status
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });                       // stan / „⋯"
 
+            // Znacznik aktywnego serwera przy lewej krawędzi, jak w panelach nawigacji Windows 11.
             var accent = new Rectangle
             {
-                Width = 3, RadiusX = 1.5, RadiusY = 1.5, Fill = _owner.Res("Accent"),
-                VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 2, 0, 2),
-                Visibility = Visibility.Collapsed
+                Width = 3, Height = 16, RadiusX = 1.5, RadiusY = 1.5, Fill = _owner.Res("Accent"),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(-10, 0, 0, 0), Visibility = Visibility.Collapsed
             };
-            Grid.SetColumn(accent, 0);
             grid.Children.Add(accent);
 
-            var avatar = new Border
+            // Własny kolor serwera wygrywa z kolorem protokołu; kształt ikony i tak mówi, co to za połączenie.
+            var icon = new Wpf.Ui.Controls.SymbolIcon
             {
-                Width = 22, Height = 22, CornerRadius = Radii.Sm,
-                Background = _owner.AvatarBrush(server), Margin = new Thickness(8, 0, 0, 0),
-                Child = new TextBlock
-                {
-                    // 9.5 px było poniżej progu czytelności dwóch wersalików na 22 px kafelku.
-                    Text = MainWindow.ServerInitials(server),
-                    Foreground = MainWindow.AvatarInk(_owner.AvatarBrush(server)), FontSize = 10.5, FontWeight = FontWeights.Bold,
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-                }
+                Symbol = MainWindow.ProtocolSymbol(server.Protocol),
+                FontSize = (double)_owner.TryFindResource("IconMd"),
+                Foreground = string.IsNullOrWhiteSpace(server.AvatarColor) ? _owner.ProtocolBrush(server.Protocol) : _owner.AvatarBrush(server),
+                VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(avatar, 1);
-            grid.Children.Add(avatar);
+            grid.Children.Add(icon);
 
-            // Sam adres (DisplayHost) zdjęty z wiersza — nie mieścił się z nazwą; jest w tooltipie (WireServerRow).
-            var meta = new StackPanel { Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var nameText = new TextBlock { Text = server.Name, Foreground = _owner.Res("TextPrim"), FontSize = (double)_owner.TryFindResource("FontSmall"), TextTrimming = TextTrimming.CharacterEllipsis };
-            meta.Children.Add(nameText);
-            Grid.SetColumn(meta, 2);
-            grid.Children.Add(meta);
+            var name = new TextBlock
+            {
+                Text = server.Name, Foreground = _owner.Res("TextPrim"), FontSize = (double)_owner.TryFindResource("FontBody"),
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(name, 1);
+            grid.Children.Add(name);
 
-            AddRowRightColumns(grid, server, tagColumn: 3, withTag: m.ProtocolTag);
-
-            var status = StatusGlyph.Host();
-            ApplyRowStatusGlyph(status, server.Status);
-            _serverStatusDot[server] = status;
-            Grid.SetColumn(status, 5);
-            grid.Children.Add(status);
+            AddRowMeta(grid, server, column: 2, minWidth: 26, withText: true);
+            _rowMeta[server] = _serverLatency[server];
+            _serverLatency.Remove(server);   // tekst w tym wariancie ustawia RefreshRowMeta, nie samo opóźnienie
+            RefreshRowMeta(server);
 
             row.Child = grid;
 
@@ -580,11 +563,63 @@ namespace RdpManager.Controllers
             {
                 row.Background = active ? _owner.Res("AccentSoft") : Brushes.Transparent;
                 accent.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-                // Samo tło akcentu bywa ledwo widoczne (zwłaszcza na jasnym motywie) — nazwa dobija sygnał.
-                nameText.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+                name.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             };
             WireServerRow(row, server);
             return row;
+        }
+
+        // Stan w wierszu domyślnym: pole tekstowe wiersza i serwery sprawdzone już w tym uruchomieniu.
+        private readonly Dictionary<ServerInfo, TextBlock> _rowMeta = new Dictionary<ServerInfo, TextBlock>();
+        private readonly HashSet<string> _probed = new HashSet<string>();
+
+        private void RefreshRowMeta(ServerInfo server)
+        {
+            if (!_rowMeta.TryGetValue(server, out var text)) return;
+            var kind = RowStatus.For(server, _probed.Contains(server.Id), _owner._settings?.ShowLatency == true);
+            text.Text = kind == RowStatus.Kind.Offline ? L("S.row.offline")
+                      : kind == RowStatus.Kind.Latency ? RdpUtils.FormatLatency(server.LatencyMs) : "";
+        }
+
+        /// <summary>
+        /// Serwery w zwiniętym panelu: przypięte i te z otwartą kartą. Kafelek z inicjałami, a nie ikona protokołu,
+        /// bo przy kilku pulpitach zdalnych same ikony byłyby nie do odróżnienia.
+        /// </summary>
+        internal void BuildRailServers()
+        {
+            var host = _owner.RailServers;
+            host.Children.Clear();
+            var open = _owner._sessions.Select(s => s.Server).Where(s => s.Protocol != RemoteProtocol.Rest).ToHashSet();
+            var shown = _owner._vm.Servers.Where(s => s.Protocol != RemoteProtocol.Rest && s.Pinned)
+                .Concat(_owner._sessions.Select(s => s.Server).Where(s => open.Contains(s))).Distinct();
+            foreach (var server in shown)
+            {
+                var srv = server;
+                var brush = _owner.AvatarBrush(srv);
+                bool active = _owner._active?.Server == srv;
+                var tile = new Border
+                {
+                    Width = 26, Height = 26, CornerRadius = Radii.Sm, Background = brush,
+                    Opacity = open.Contains(srv) ? 1.0 : 0.6,   // przygaszony = nieotwarty
+                    Child = new TextBlock
+                    {
+                        Text = MainWindow.ServerInitials(srv), Foreground = MainWindow.AvatarInk(brush), FontSize = 10.5,
+                        FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                var btn = new Button
+                {
+                    Style = (Style)_owner.FindResource("RailBtn"), Margin = new Thickness(0, 1, 0, 1), Content = tile,
+                    Background = active ? _owner.Res("AccentSoft") : Brushes.Transparent,
+                    ToolTip = srv.Name + "\n" + MainWindow.DisplayHost(srv)
+                };
+                System.Windows.Automation.AutomationProperties.SetName(btn, srv.Name);
+                ToolTipService.SetPlacement(btn, System.Windows.Controls.Primitives.PlacementMode.Right);
+                btn.Click += (s, e) => _owner.LaunchServer(srv, true);
+                btn.ContextMenuOpening += (s, e) => btn.ContextMenu = BuildServerContextMenu(srv);
+                btn.ContextMenu = new ContextMenu();   // bez menu WPF nie zgłasza ContextMenuOpening
+                host.Children.Add(btn);
+            }
         }
 
         // Wariant MINIMALISTYCZNY: jednowierszowy, bez awatara — pasek koloru + kropka statusu + nazwa/host.
@@ -646,7 +681,7 @@ namespace RdpManager.Controllers
 
             // Bez etykiety protokołu: niesie ją glif po lewej. Kolumna 2 zostaje pusta, kolumnę 3
             // wypełnia opóźnienie/„⋯" — te same indeksy w obu gęstościach, więc jedna metoda.
-            AddRowRightColumns(grid, server, tagColumn: 2, withTag: false);
+            AddRowRightColumns(grid, server, column: 3);
 
             var status = StatusGlyph.Host();
             ApplyRowStatusGlyph(status, server.Status);
@@ -715,7 +750,7 @@ namespace RdpManager.Controllers
             Grid.SetColumn(name, 1);
             grid.Children.Add(name);
 
-            AddRowRightColumns(grid, server, tagColumn: 2, withTag: false);
+            AddRowRightColumns(grid, server, column: 3);
 
             var status = StatusGlyph.Host();
             ApplyRowStatusGlyph(status, server.Status);
@@ -752,18 +787,6 @@ namespace RdpManager.Controllers
             return b;
         }
 
-        // Kolorowa etykieta protokołu (mono) po prawej stronie wiersza — świadoma protokołów lista (Compass §3).
-        private TextBlock BuildProtocolTag(ServerInfo server) => new TextBlock
-        {
-            Text = MainWindow.ProtocolShort(server.Protocol),
-            Foreground = _owner.ProtocolBrush(server.Protocol),
-            FontSize = (double)_owner.TryFindResource("FontCaption"),
-            FontFamily = (FontFamily)_owner.TryFindResource("Mono"),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0)
-        };
-
-
         /// <summary>
         /// Prawa strona wiersza jako stałe kolumny, nie <c>StackPanel</c>. Panel układał elementy jeden
         /// za drugim, więc kolumna statusu wędrowała w poziomie zależnie od tego, czy wiersz ma etykietę
@@ -778,34 +801,27 @@ namespace RdpManager.Controllers
         /// w swoim miejscu, więc nic nie skacze. Menu wiersza wymagało dotąd prawego klawisza, czyli
         /// było niewidoczne dla kogoś, kto go nie spróbuje.
         /// </summary>
-        private void AddRowRightColumns(Grid grid, ServerInfo server, int tagColumn, bool withTag)
+        private void AddRowRightColumns(Grid grid, ServerInfo server, int column)
         {
-            if (withTag && ShowProtocolTag)
-            {
-                var tag = BuildProtocolTag(server);
-                Grid.SetColumn(tag, tagColumn);
-                grid.Children.Add(tag);
-            }
-
+            // 46 px mieści „<1 ms" i „1234 ms"; bez opóźnień wystarczy miejsce na samo „⋯".
             bool showLatency = _owner._settings != null && _owner._settings.ShowLatency;
-            var meta = new Grid
-            {
-                // 46 px mieści „<1 ms" i „1234 ms"; bez opóźnień wystarczy miejsce na samo „⋯".
-                MinWidth = showLatency ? 46 : 26,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0)
-            };
-            Grid.SetColumn(meta, tagColumn + 1);
+            AddRowMeta(grid, server, column, showLatency ? 46 : 26, showLatency);
+            if (showLatency) _serverLatency[server].Text = RdpUtils.FormatLatency(server.LatencyMs);
+        }
+
+        // Komórka z tekstem stanu, który pod kursorem ustępuje „⋯".
+        private void AddRowMeta(Grid grid, ServerInfo server, int column, double minWidth, bool withText)
+        {
+            var meta = new Grid { MinWidth = minWidth, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+            Grid.SetColumn(meta, column);
             grid.Children.Add(meta);
 
-            if (showLatency)
+            if (withText)
             {
                 var lat = new TextBlock
                 {
-                    Text = RdpUtils.FormatLatency(server.LatencyMs),
                     Foreground = _owner.Res("TextTer"),
                     FontSize = (double)_owner.TryFindResource("FontCaption"),
-                    FontFamily = (FontFamily)_owner.TryFindResource("Mono"),
                     TextAlignment = TextAlignment.Right,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Center
@@ -845,7 +861,7 @@ namespace RdpManager.Controllers
         {
             if (!_serverActions.TryGetValue(server, out var more)) return;
             more.Visibility = hovering ? Visibility.Visible : Visibility.Collapsed;
-            if (_serverLatency.TryGetValue(server, out var lat))
+            if (_serverLatency.TryGetValue(server, out var lat) || _rowMeta.TryGetValue(server, out lat))
                 lat.Visibility = hovering ? Visibility.Hidden : Visibility.Visible;
         }
 
@@ -1100,6 +1116,7 @@ namespace RdpManager.Controllers
         {
             foreach (var kv in _serverActivate)
                 kv.Value(_owner._active != null && _owner._active.Server == kv.Key);
+            BuildRailServers();
         }
 
         // Szew dla ReachabilityService: po sondzie ustaw kropkę statusu i etykietę opóźnienia wiersza.
@@ -1107,6 +1124,8 @@ namespace RdpManager.Controllers
         {
             if (_serverStatusDot.TryGetValue(server, out var dot)) ApplyRowStatusGlyph(dot, status);
             if (_serverLatency.TryGetValue(server, out var lat)) lat.Text = RdpUtils.FormatLatency(rttMs);
+            _probed.Add(server.Id);
+            RefreshRowMeta(server);
         }
 
         /// <summary>Zmienia kolejność serwerów (drag&drop): wstawia <paramref name="dragged"/> przed albo

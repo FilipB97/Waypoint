@@ -143,17 +143,15 @@ namespace RdpManager.Controllers
             if (!_owner.IsImmersive() || _focusPeeking) return;
             if (MainWindow.GetForegroundWindow() != new WindowInteropHelper(_owner).Handle) return;   // tylko gdy Waypoint na wierzchu
             _focusPeeking = true;
-            _owner.BodyGrid.Children.Remove(_owner.Rail);
+            // Wysuwa się sam pełny panel: ma w sobie wszystko, co wąski pasek.
             _owner.BodyGrid.Children.Remove(_owner.Sidebar);
-            _owner.Rail.Visibility = Visibility.Visible;
             _owner.Sidebar.Visibility = Visibility.Visible;
-            _owner.FocusPeekHost.Children.Add(_owner.Rail);
             _owner.FocusPeekHost.Children.Add(_owner.Sidebar);
             // Popup nie dziedziczy RootScale (osobny HWND) — nadaj mu ręcznie zoom UI, żeby peek miał tę
             // samą skalę co panel dokowany i mieścił się na ekranie (przy <100% był ucięty od dołu).
             _owner.FocusPeekScale.ScaleX = _owner.FocusPeekScale.ScaleY = _owner.RootScale.ScaleY;
             _owner.FocusPeekClip.Height = _owner.BodyGrid.ActualHeight;
-            double peekWidth = PeekWidth();   // rail + panel o szerokości ustawionej przez użytkownika
+            double peekWidth = PeekWidth();   // szerokość panelu ustawiona przez użytkownika
             _owner.FocusPeekClip.Width = peekWidth;
             // Solidne podłoże pod prześwitującym panelem (Panel ~3%) — bez niego treść sesji przebija peek.
             _owner.FocusPeekClip.Background = FocusPeekBackground();
@@ -170,7 +168,7 @@ namespace RdpManager.Controllers
             _owner.FocusPeekSlide.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, slide);
         }
 
-        private double PeekWidth() => _owner.Rail.Width + _owner.Sidebar.Width;
+        private double PeekWidth() => _owner.Sidebar.Width;
 
         internal void HideFocusPeek()
         {
@@ -179,13 +177,10 @@ namespace RdpManager.Controllers
             _owner.FocusPeekSlide.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
             _owner.FocusPeekSlide.X = -PeekWidth();
             _owner.FocusPeekPopup.IsOpen = false;
-            _owner.FocusPeekHost.Children.Remove(_owner.Rail);
             _owner.FocusPeekHost.Children.Remove(_owner.Sidebar);
             // Wróć do layoutu (Grid.Column zachowane na elementach). W skupieniu ukryte, poza — widoczne.
-            _owner.BodyGrid.Children.Add(_owner.Rail);
             _owner.BodyGrid.Children.Add(_owner.Sidebar);
-            _owner.Rail.Visibility = _owner.IsImmersive() ? Visibility.Collapsed : Visibility.Visible;
-            _owner.Sidebar.Visibility = (_owner.IsImmersive() || _owner._sidebarCollapsed) ? Visibility.Collapsed : Visibility.Visible;
+            _owner.ApplyPanelVisibility(hidden: _owner.IsImmersive());
         }
 
         // Polling kursora w trybie skupienia: najechanie na lewą krawędź (i przytrzymanie) wysuwa panel;
@@ -353,8 +348,7 @@ namespace RdpManager.Controllers
             _owner.WindowState = _prevState;
 
             _owner.AppTitleBar.Visibility = Visibility.Visible;
-            _owner.Rail.Visibility = Visibility.Visible;
-            _owner.Sidebar.Visibility = _owner._sidebarCollapsed ? Visibility.Collapsed : Visibility.Visible;   // respektuj ręczne zwinięcie
+            _owner.ApplyPanelVisibility(hidden: false);
             _owner.TabStripHost.Visibility = Visibility.Visible;
             _owner.SessionToolbar.Visibility = Visibility.Visible;
             _owner.SessionHotZoneRow.Height = new GridLength(0);   // brak odstępu pod paskiem kart (kotwica popupu ma 0)

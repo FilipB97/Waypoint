@@ -40,6 +40,12 @@
     <sys:String x:Key="S.quickConnect">Quick connect</sys:String>
     <sys:String x:Key="S.quickConnect.tip">Connect without saving — enter host, host:port, user@host or DOMAIN\user@host</sys:String>
     <sys:String x:Key="S.addServer">+ Add server</sys:String>
+    <sys:String x:Key="S.panel.expand">Expand panel</sys:String>
+    <sys:String x:Key="S.panel.collapse">Collapse panel</sys:String>
+    <sys:String x:Key="S.panel.add">Add server</sys:String>
+    <sys:String x:Key="S.panel.more">More</sys:String>
+    <sys:String x:Key="S.row.offline">offline</sys:String>
+    <sys:String x:Key="S.set.panelauto">Collapse the side panel for remote desktops (RDP, VNC, Glass)</sys:String>
     <sys:String x:Key="S.importRdp">Import .rdp</sys:String>
     <sys:String x:Key="S.importMstsc">Import from mstsc</sys:String>
     <sys:String x:Key="S.importMstsc.tip">Pull the built-in Windows RDP client's connection history</sys:String>
@@ -98,7 +104,7 @@
     <sys:String x:Key="S.liststyle.default">Default</sys:String>
     <sys:String x:Key="S.liststyle.minimal">Minimal</sys:String>
     <sys:String x:Key="S.liststyle.dense">Dense</sys:String>
-    <sys:String x:Key="S.set.liststyle.sub">What a row carries: an avatar, a protocol icon, or just a colour bar</sys:String>
+    <sys:String x:Key="S.set.liststyle.sub">What a row carries: a connection type icon, a coloured tile, or just a bar</sys:String>
     <sys:String x:Key="S.set.grouplayout">Group layout</sys:String>
     <sys:String x:Key="S.set.grouplayout.sub">How the list splits into sections</sys:String>
     <sys:String x:Key="S.grouplayout.indent">Indent</sys:String>
@@ -497,7 +503,7 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.value">Value</sys:String>
     <sys:String x:Key="S.dash.nowebview">The dashboard needs the WebView2 runtime, which failed to start: {0}</sys:String>
 
-    <sys:String x:Key="S.group.pinned">PINNED</sys:String>
+    <sys:String x:Key="S.group.pinned">Pinned</sys:String>
 
     <sys:String x:Key="S.prompt.renamegroup.title">Rename group</sys:String>
     <sys:String x:Key="S.prompt.renamegroup.label">New group name (currently: {0})</sys:String>

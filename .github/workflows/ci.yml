@@ -53,27 +53,50 @@ jobs:
       - name: Uruchomienie Waypoint.exe
         shell: pwsh
         run: |
-          $log = Join-Path $env:APPDATA "RdpManager\crash.log"
-          $p = Start-Process publish/Waypoint.exe -PassThru
-          for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
-          Start-Sleep 12
-          $p.Refresh()
+          $dir = Join-Path $env:APPDATA "RdpManager"
+          $log = Join-Path $dir "crash.log"
+          New-Item -ItemType Directory -Force $dir, shots | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $img.Save("$PWD/waypoint-start.png")
-          if (Test-Path $log) { Get-Content $log -Raw; throw "crash.log powstal przy starcie" }
-          if ($p.HasExited) { throw "Waypoint zakonczyl sie przy starcie (kod $($p.ExitCode))" }
-          if ($p.MainWindowHandle -eq 0) { throw "okno glowne sie nie pokazalo" }
-          "Okno: $($p.MainWindowTitle)"
-          Stop-Process -Id $p.Id
+          Add-Type -Namespace W -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);'
+
+          # Przykładowe serwery, żeby zrzuty pokazywały prawdziwy panel, a nie pustą listę.
+          $servers = @(
+            @{ Name = "Produkcja: web"; Host = "github.com"; Port = 22; Protocol = "Ssh"; Group = "Produkcja"; Pinned = $true },
+            @{ Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; Group = "Klienci"; Pinned = $true },
+            @{ Name = "Baza danych"; Host = "github.com"; Port = 443; Protocol = "Ssh"; Group = "Produkcja" },
+            @{ Name = "Serwer plików z długą nazwą"; Host = "127.0.0.1"; Port = 2; Protocol = "Sftp"; Group = "Produkcja" },
+            @{ Name = "ERP testowy"; Host = "127.0.0.1"; Port = 3; Protocol = "Rdp"; Group = "Klienci"; AvatarColor = "#E8567F" },
+            @{ Name = "Mac mini"; Host = "127.0.0.1"; Port = 5900; Protocol = "Vnc"; Group = "Sprzęt" },
+            @{ Name = "Przełącznik"; Host = "COM3"; Port = 9600; Protocol = "Serial"; Group = "Sprzęt" })
+          $scenes = [ordered]@{
+            "ciemny-panel"   = @{ Theme = "Dark"; ShowLatency = $true }
+            "jasny-panel"    = @{ Theme = "Light"; ShowLatency = $true }
+            "ciemny-zwiniety" = @{ Theme = "Dark"; PanelCollapsed = $true }
+          }
+          foreach ($name in $scenes.Keys) {
+            ConvertTo-Json $servers | Set-Content (Join-Path $dir "servers.json") -Encoding utf8
+            $scenes[$name] | ConvertTo-Json | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
+            $p = Start-Process publish/Waypoint.exe -PassThru
+            for ($i = 0; $i -lt 60 -and -not $p.HasExited -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep 1; $p.Refresh() }
+            [W.Api]::MoveWindow($p.MainWindowHandle, 0, 0, 1020, 720, $true) | Out-Null
+            Start-Sleep 9
+            $p.Refresh()
+            $img = New-Object System.Drawing.Bitmap 1020, 720
+            [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+            $img.Save("$PWD/shots/$name.png")
+            if (Test-Path $log) { Get-Content $log -Raw; throw "${name}: crash.log powstal przy starcie" }
+            if ($p.HasExited) { throw "${name}: Waypoint zakonczyl sie przy starcie (kod $($p.ExitCode))" }
+            if ($p.MainWindowHandle -eq 0) { throw "${name}: okno glowne sie nie pokazalo" }
+            "${name}: okno $($p.MainWindowTitle)"
+            Stop-Process -Id $p.Id
+            $p.WaitForExit()
+          }
 
       - name: Zrzut okna
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: Waypoint-windows-start
-          path: waypoint-start.png
+          path: shots
           if-no-files-found: ignore
           retention-days: 7

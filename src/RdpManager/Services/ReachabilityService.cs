@@ -104,8 +104,7 @@ namespace RdpManager.Services
                 var results = await Task.WhenAll(servers.Select(async srv =>
                 {
                     // Serial (COM), WWW, Glass i REST (URL) — sonda TCP host:port nie ma sensu, zostaw bieżący status/opóźnienie.
-                    var r = srv.Protocol == RemoteProtocol.Serial || srv.Protocol == RemoteProtocol.Http || srv.Protocol == RemoteProtocol.Rest || srv.Protocol == RemoteProtocol.Glass || srv.IsVncOverSsh
-                        ? (srv.Status, srv.LatencyMs) : await ProbeAsync(srv.Host, srv.Port, token);
+                    var r = !srv.IsProbeable ? (srv.Status, srv.LatencyMs) : await ProbeAsync(srv.Host, srv.Port, token);
                     return new KeyValuePair<ServerInfo, (ServerStatus status, int rttMs)>(srv, r);
                 }));
 

@@ -43,14 +43,14 @@ namespace RdpManager.Tests
         [Fact]
         public void UkladDomyslnyNieRuszylUkladuDotychczasowego()
         {
-            // Sedno: wartości przeniesione 1:1 z BuildServerRowDefault / BuildServerRowMinimal.
-            // Gdyby którakolwiek się przesunęła, użytkownik zobaczyłby zmianę bez dotykania ustawień.
+            // Gdyby którakolwiek wartość się przesunęła, użytkownik zobaczyłby zmianę bez dotykania ustawień.
             var d = M(ListDensity.Default);
-            Assert.Equal(18, d.RowIndent);
-            Assert.Equal(new System.Windows.Thickness(4, 5, 6, 5), d.RowPadding);
+            Assert.Equal(8, d.RowIndent);
+            Assert.Equal(new System.Windows.Thickness(8, 4, 8, 4), d.RowPadding);
+            Assert.Equal(32, d.RowMinHeight);
             Assert.Equal(12, d.HeaderPadding.Left);
-            Assert.Equal(7, d.HeaderPadding.Top);
-            Assert.True(d.HeaderRule);
+            Assert.Equal(12, d.HeaderPadding.Top);
+            Assert.False(d.HeaderRule);
 
             var m = M(ListDensity.Minimal);
             Assert.Equal(12, m.RowIndent);
@@ -67,7 +67,7 @@ namespace RdpManager.Tests
             foreach (ListDensity d in System.Enum.GetValues(typeof(ListDensity)))
             {
                 var x = M(d);
-                int nosniki = (x.Avatar && x.ProtocolTag ? 1 : 0) + (x.ProtocolTile ? 1 : 0) + (x.ProtocolBar ? 1 : 0);
+                int nosniki = (x.ProtocolGlyph ? 1 : 0) + (x.ProtocolTile ? 1 : 0) + (x.ProtocolBar ? 1 : 0);
                 Assert.True(nosniki == 1, $"Gęstość {d} niesie protokół {nosniki} sposobami");
             }
         }
@@ -89,10 +89,9 @@ namespace RdpManager.Tests
         public void GestyNieMaAniAwataraAniKafelka()
         {
             var x = M(ListDensity.Dense);
-            Assert.False(x.Avatar);
+            Assert.False(x.ProtocolGlyph);
             Assert.False(x.ProtocolTile);
             Assert.True(x.ProtocolBar);
-            Assert.False(x.ProtocolTag);
         }
 
         [Theory]
@@ -106,8 +105,8 @@ namespace RdpManager.Tests
             Assert.True(x.RowIndent >= 0);
             Assert.True(x.RowPadding.Left >= 0 && x.RowPadding.Right >= 0);
             Assert.True(x.HeaderPadding.Left >= 0);
-            Assert.True(x.HeaderRule || x.Rail || x.StickyHeader,
-                "Sekcje muszą się od siebie odróżniać: kreską, pasem koloru albo przyklejonym nagłówkiem");
+            Assert.True(x.HeaderRule || x.Rail || x.StickyHeader || x.HeaderPadding.Top >= 10,
+                "Sekcje muszą się od siebie odróżniać: kreską, odstępem, pasem koloru albo przyklejonym nagłówkiem");
         }
 
         [Fact]
