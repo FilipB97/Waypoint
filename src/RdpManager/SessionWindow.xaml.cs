@@ -95,11 +95,13 @@ namespace RdpManager
 
         // ---------- Łączenie ----------
 
+        private bool _rejected;   // serwer odrzucił ostatnie hasło: pytaj zamiast próbować w kółko tego samego
+
         private void BeginConnect()
         {
-            bool canAuto = _server.UseWindowsAccount || !string.IsNullOrEmpty(_password);
+            bool canAuto = !_rejected && (_server.UseWindowsAccount || !string.IsNullOrEmpty(_password));
             if (canAuto) Connect();
-            else PromptAndConnect(null);
+            else PromptAndConnect(_rejected ? L("S.login.failed") : null);
         }
 
         private void Connect_Click(object sender, RoutedEventArgs e) => BeginConnect();
@@ -135,7 +137,7 @@ namespace RdpManager
         private void Connect()
         {
             try { _rdp.Disconnect(); } catch { }
-            _loggedIn = false;
+            _loggedIn = _rejected = false;
             try
             {
                 RdpConnect.Apply(_rdp, _server, _settings, _username, _domain, _password);
@@ -177,6 +179,7 @@ namespace RdpManager
             {
                 if (_appExiting) return;   // okno się zamyka — nie przebudowuj nakładki (#238)
                 bool was = _loggedIn;
+                _rejected = !was && Core.RdpLogonFailure.IsCredentialError(a.discReason);
                 _session.Connected = false; _loggedIn = false;
                 string ext = ""; try { ext = ((uint)_rdp.ExtendedDisconnectReason).ToString(); } catch { }
                 string desc = ""; try { desc = _rdp.GetErrorDescription((uint)a.discReason, string.IsNullOrEmpty(ext) ? 0u : (uint)_rdp.ExtendedDisconnectReason); } catch { }

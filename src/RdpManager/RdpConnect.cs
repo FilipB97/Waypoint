@@ -50,6 +50,12 @@ namespace RdpManager
                 try { ((IMsRdpClientNonScriptable8)rdp.GetOcx()).DisableDpiCursorScalingForProcess(); } catch { }
             }
 
+            // Przy odrzuconym haśle kontrolka pokazywała systemowe okno Windows, a Waypoint o niczym nie wiedział. Bez pytań
+            // rozłącza się z kodem błędu i hasło poprawia się w karcie. Pytania zostają tam, gdzie są potrzebne: konto Windows,
+            // brama (własny login) i puste hasło (wtedy Windows proponuje kartę inteligentną albo Windows Hello).
+            bool mayAsk = server.UseWindowsAccount || string.IsNullOrEmpty(password) || !string.IsNullOrWhiteSpace(server.GatewayHostname);
+            try { ((IMsRdpClientNonScriptable5)rdp.GetOcx()).AllowPromptingForCredentials = mayAsk; } catch { }
+
             ApplyGateway(rdp, server);
 
             rdp.Server = server.Host;

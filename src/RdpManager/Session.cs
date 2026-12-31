@@ -81,6 +81,9 @@ namespace RdpManager
         /// <summary>Rozłączył użytkownik, więc nie ma błędu do pokazania.</summary>
         public bool ClosedByUser { get; set; }
 
+        /// <summary>Trwa rozłączanie starej sesji RDP, a zaraz po nim ma ruszyć nowe połączenie.</summary>
+        public bool ConnectWhenClosed { get; set; }
+
         /// <summary>Karta pokazuje formularz logowania; <see cref="LoginNote"/> mówi dlaczego.</summary>
         public bool AskLogin { get; set; }
         public string LoginNote { get; set; }

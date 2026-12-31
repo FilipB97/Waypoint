@@ -1,0 +1,301 @@
+# Prawdziwe sesje: Waypoint łączy się z maszyną, na której działa (RDP przez 127.0.0.2 i .3, SSH, VNC), a skrypt klika
+# przez UI Automation. Uruchamiane w CI (.github/workflows/sessions.yml) na jednorazowej maszynie: zakłada konta
+# i włącza Pulpit zdalny, więc NIE uruchamiać na własnym komputerze.
+param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "vnc")][string]$Only)
+$ErrorActionPreference = "Stop"
+if (-not $env:CI) { throw "Tylko w CI: skrypt zakłada konta i włącza Pulpit zdalny." }
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace W -Name Api -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
+'@
+New-Item -ItemType Directory -Force $Shots | Out-Null
+$Shots = (Resolve-Path $Shots).Path
+$dir = Join-Path $env:APPDATA "RdpManager"
+$AE = [System.Windows.Automation.AutomationElement]
+$script:failed = @()
+
+# ---------- klocki ----------
+function All($prop, $value) {
+  $c = [System.Windows.Automation.AndCondition]::new(
+    [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:p.Id),
+    [System.Windows.Automation.PropertyCondition]::new($prop, $value))
+  try { @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)) } catch { @() }
+}
+function Visible($id) { @(All $AE::AutomationIdProperty $id | Where-Object { -not $_.Current.IsOffscreen }).Count -gt 0 }
+function HasText($n) { @(All $AE::NameProperty $n | Where-Object { -not $_.Current.IsOffscreen }).Count -gt 0 }
+function WaitFor([scriptblock]$cond, [int]$sec, [string]$what) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while ($sw.Elapsed.TotalSeconds -lt $sec) {
+    if ($script:p.HasExited) { throw "Waypoint się zamknął (kod $($script:p.ExitCode)), czekając na: $what" }
+    if (& $cond) { return }
+    Start-Sleep -Milliseconds 400
+  }
+  throw "Nie doczekałem się w ${sec} s: $what"
+}
+function Get-One($prop, $value, [scriptblock]$where = { $true }) {
+  $script:hit = $null
+  WaitFor { $script:hit = All $prop $value | Where-Object $where | Select-Object -First 1; $null -ne $script:hit } 15 "element $value"
+  $script:hit
+}
+function Press($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function ClickId($id) { Press (Get-One $AE::AutomationIdProperty $id) }
+function ClickName($n) { Press (Get-One $AE::NameProperty $n { $_.Current.ControlType -ne [System.Windows.Automation.ControlType]::Text }) }
+function Type-Into($id, $text) { (Get-One $AE::AutomationIdProperty $id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
+function Check($id, [bool]$on) {
+  $t = (Get-One $AE::AutomationIdProperty $id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+  if (($t.Current.ToggleState -eq "On") -ne $on) { $t.Toggle() }
+}
+function Center($e) { $r = $e.Current.BoundingRectangle; ,@([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
+function Mouse($at, $flag) { [W.Api]::SetCursorPos($at[0], $at[1]) | Out-Null; Start-Sleep -Milliseconds 150; if ($flag) { [W.Api]::mouse_event($flag, 0, 0, 0, [IntPtr]::Zero) } }
+function RightClick($e) { $c = Center $e; Mouse $c 8; Mouse $c 16; Start-Sleep -Milliseconds 500 }
+function TabOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -lt 40 } }
+function RowOf($n) { Get-One $AE::NameProperty $n { $_.Current.BoundingRectangle.Y -gt 40 -and $_.Current.BoundingRectangle.X -lt 200 } }
+function Type-Terminal($text) { Mouse @(500, 400) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait($text + "{ENTER}") }
+function Shot($name) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+  $script:n++; $img.Save((Join-Path $Shots ("{0:00}-{1}.png" -f $script:n, $name)))
+}
+function LoggedOn($user) { ((quser 2>$null) -join "`n") -match "(?m)^[ >]$user\s+rdp-tcp" }
+function SessionId($user) { if (((quser 2>$null) -join "`n") -match "(?m)^[ >]$user\s+(?:\S+\s+)?(\d+)\s") { $Matches[1] } }
+function Forget-Passwords { foreach ($s in $servers) { cmdkey /delete:"RdpManager:$($s.Id)" 2>$null | Out-Null } }
+
+function Start-Waypoint($settings, $list = $servers) {
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  ConvertTo-Json @($list) -Depth 5 | Set-Content (Join-Path $dir "servers.json") -Encoding utf8
+  (@{ Theme = "Dark"; RestorePrompt = $false; CheckUpdates = $false; ConfirmCloseConnected = $false; VncWarned = $true } + $settings) |
+    ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
+  $script:p = Start-Process $Exe -PassThru
+  WaitFor { $script:p.Refresh(); $script:p.MainWindowHandle -ne 0 } 60 "okno główne"
+  [W.Api]::MoveWindow($script:p.MainWindowHandle, 0, 0, 1020, 720, $true) | Out-Null
+  [W.Api]::SetForegroundWindow($script:p.MainWindowHandle) | Out-Null
+  Start-Sleep 3
+}
+function Stop-Waypoint {
+  if ($script:p -and -not $script:p.HasExited) { Stop-Process -Id $script:p.Id -Force; $script:p.WaitForExit() }
+  foreach ($u in $users) { $id = SessionId $u; if ($id) { logoff $id 2>$null } }
+  Start-Sleep 2
+}
+function Scenario($key, $name, [scriptblock]$body) {
+  if ($key -ne $Only) { return }
+  Write-Host "=== $name"
+  try {
+    & $body
+    if (Test-Path (Join-Path $dir "crash.log")) { throw "crash.log:`n$(Get-Content (Join-Path $dir 'crash.log') -Raw)" }
+    Write-Host "OK  $name"
+  } catch {
+    $script:failed += "$name -> $($_.Exception.Message)"
+    Write-Host "BŁĄD $name -> $($_.Exception.Message)"
+    try { Shot ("BLAD-" + ($name -replace '[^\w]+', '-')) } catch { }
+  } finally { Stop-Waypoint; Remove-Item (Join-Path $dir "crash.log") -ErrorAction SilentlyContinue }
+}
+function Submit($user, $pass, [bool]$save = $false) {
+  WaitFor { Visible "LoginPass" } 20 "formularz logowania"
+  if ($user) { Type-Into "LoginUser" $user }
+  Type-Into "LoginPass" $pass
+  Check "LoginSave" $save
+  ClickId "LoginBtn"
+}
+
+# ---------- maszyna ----------
+$users = "wpjeden", "wpdwa"
+$pass = "Aa1!" + [guid]::NewGuid().ToString("N").Substring(0, 14)   # tylko na czas tego przebiegu
+foreach ($u in $users) {
+  New-LocalUser $u -Password (ConvertTo-SecureString $pass -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+  Add-LocalGroupMember Administrators $u
+  # Pierwsze logowanie zakłada profil i trwa kilkadziesiąt sekund; niech nie zjada czasu połączenia.
+  Start-Process cmd "/c exit" -Credential ([pscredential]::new($u, (ConvertTo-SecureString $pass -AsPlainText -Force))) -LoadUserProfile -WorkingDirectory C:\ -Wait
+}
+Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server" fDenyTSConnections 0
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
+Start-Service TermService
+if (Get-Service sshd -ErrorAction SilentlyContinue) { Set-Service sshd -StartupType Manual; Start-Service sshd } else { Write-Host "Brak serwera SSH" }
+foreach ($port in 3389, 22) { Write-Host "Port $port otwarty: $((Test-NetConnection 127.0.0.1 -Port $port -WarningAction SilentlyContinue).TcpTestSucceeded)" }
+
+$servers = @(
+  @{ Id = "e2erdp1"; Name = "Pulpit A"; Host = "127.0.0.2"; Port = 3389; Protocol = "Rdp"; Group = "Test"; AuthenticationLevel = 0 },
+  @{ Id = "e2erdp2"; Name = "Pulpit B"; Host = "127.0.0.3"; Port = 3389; Protocol = "Rdp"; Group = "Test"; AuthenticationLevel = 0 },
+  @{ Id = "e2essh"; Name = "Terminal"; Host = "127.0.0.1"; Port = 22; Protocol = "Ssh"; Group = "Test" },
+  @{ Id = "e2evnc"; Name = "Ekran VNC"; Host = "127.0.0.1"; Port = 5900; Protocol = "Vnc"; Group = "Test" })
+
+# ---------- RDP ----------
+Scenario "logowanie" "RDP: złe hasło, poprawne, zapamiętanie, rozłączenie" {
+  Start-Waypoint @{ AutoConnectServerIds = @("e2erdp1") }
+  WaitFor { Visible "LoginPass" } 20 "formularz logowania"
+  Shot "rdp-formularz"
+  Submit "wpjeden" "zle-haslo-123"
+  WaitFor { (Visible "LoginNote") -and (HasText "Serwer nie przyjął loginu albo hasła. Popraw dane i spróbuj ponownie.") } 60 "powrót do formularza po złym haśle"
+  Shot "rdp-zle-haslo"
+  Submit "wpjeden" $pass $true
+  WaitFor { LoggedOn "wpjeden" } 120 "zalogowana sesja RDP"
+  WaitFor { Visible "DisconnectBtn" } 20 "przycisk rozłączania"
+  Start-Sleep 12; Shot "rdp-polaczony"
+  if (((cmdkey /list) -join "`n") -notmatch "RdpManager:e2erdp1") { throw "hasło nie trafiło do Menedżera poświadczeń" }
+
+  ClickId "DisconnectBtn"
+  WaitFor { (Visible "EndReconnect") -and (HasText "Rozłączono") } 30 "ekran po rozłączeniu przez użytkownika"
+  if (Visible "EndReason") { throw "rozłączenie przez użytkownika pokazuje powód jak przy błędzie" }
+  Shot "rdp-rozlaczony"
+  ClickId "EndReconnect"
+  WaitFor { Visible "DisconnectBtn" } 60 "ponowne połączenie bez pytania o hasło"
+  Start-Sleep 5; Shot "rdp-ponownie"
+
+  # „Wyloguj" z wnętrza sesji (nie z zewnątrz: to byłoby zakończenie przez administratora).
+  schtasks /create /tn wyloguj /tr "shutdown /l" /sc once /st 23:59 /ru wpjeden /it /f | Out-Null
+  schtasks /run /tn wyloguj | Out-Null
+  WaitFor { (Visible "EndReconnect") -and (HasText "Rozłączono") } 60 "zwykły koniec po wylogowaniu"
+  Shot "rdp-wylogowany"
+  ClickId "EndReconnect"
+  WaitFor { LoggedOn "wpjeden" } 120 "nowa sesja"
+  WaitFor { Visible "DisconnectBtn" } 30 "połączona karta"
+  Start-Sleep 5
+  Stop-Service TermService -Force -ErrorAction SilentlyContinue
+  Get-CimInstance Win32_Service -Filter "Name='TermService'" | Where-Object ProcessId -ne 0 | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  WaitFor { Visible "EndReconnect" } 90 "ekran po awarii serwera"
+  Shot "rdp-awaria"
+}
+
+Scenario "jako" "RDP: Połącz jako… przy działającej sesji" {
+  Start-Waypoint @{ AutoConnectServerIds = @("e2erdp1") }
+  Submit "wpjeden" $pass $true
+  WaitFor { Visible "DisconnectBtn" } 120 "połączona karta"
+  WaitFor { LoggedOn "wpjeden" } 60 "sesja wpjeden"
+  ClickName "Rozwiń panel"; Start-Sleep 2; Shot "rdp-panel-rozwiniety"
+  RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
+  WaitFor { Visible "LoginCancel" } 15 "formularz z Anuluj"
+  Shot "polacz-jako"
+  ClickId "LoginCancel"
+  WaitFor { -not (Visible "LoginPass") } 10 "powrót do sesji"
+  Start-Sleep 2; Shot "polacz-jako-anulowane"
+  if (-not (LoggedOn "wpjeden")) { throw "Anuluj przerwało działającą sesję" }
+  RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
+  Submit "wpdwa" $pass
+  WaitFor { LoggedOn "wpdwa" } 120 "sesja wpdwa"
+  WaitFor { Visible "DisconnectBtn" } 30 "połączona karta"
+  Start-Sleep 10; Shot "polacz-jako-drugi-uzytkownik"
+  # Anulowanie zaraz po wysłaniu formularza: ani stara, ani nowa sesja nie ma prawa wrócić.
+  RightClick (RowOf "Pulpit A"); ClickName "Połącz jako…"
+  Submit "wpjeden" $pass
+  ClickId "ConnectCancel"
+  WaitFor { Visible "EndReconnect" } 30 "ekran po anulowaniu"
+  Start-Sleep 8
+  if (Visible "DisconnectBtn") { throw "anulowane połączenie i tak się nawiązało" }
+  Shot "polacz-jako-anulowane-w-trakcie"
+}
+
+Scenario "ekran" "RDP: pełny ekran i tryb skupienia" {
+  Forget-Passwords
+  Start-Waypoint @{ AutoConnectServerIds = @("e2erdp1") }
+  Submit "wpjeden" $pass $true
+  WaitFor { LoggedOn "wpjeden" } 120 "sesja"
+  WaitFor { Visible "DisconnectBtn" } 30 "połączona karta"
+  Start-Sleep 8
+  ClickName "Tryb skupienia (wł/wył) — lewa krawędź wysuwa panel"; Start-Sleep 6; Shot "tryb-skupienia"
+  ClickName "Tryb skupienia (wł/wył) — lewa krawędź wysuwa panel"; Start-Sleep 5; Shot "tryb-skupienia-wylaczony"
+  ClickName "Pełny ekran (na tym monitorze)"; Start-Sleep 7; Shot "pelny-ekran"
+  tsdiscon (SessionId "wpjeden")
+  WaitFor { Visible "EndReconnect" } 60 "ekran rozłączenia w pełnym ekranie"
+  Shot "pelny-ekran-rozlaczony"
+  ClickId "EndReconnect"
+  WaitFor { LoggedOn "wpjeden" } 60 "ponowne połączenie w pełnym ekranie"
+  Start-Sleep 6; Shot "pelny-ekran-ponownie"
+}
+
+Scenario "podzial" "RDP: podział ekranu, karty" {
+  Forget-Passwords
+  Start-Waypoint @{ AutoConnectServerIds = @("e2erdp1", "e2erdp2"); PanelAutoCollapse = $true }
+  Submit "wpdwa" $pass $true
+  WaitFor { LoggedOn "wpdwa" } 120 "sesja B"
+  # Nieprzesłany formularz ma przetrwać przełączenie karty.
+  Mouse (Center (TabOf "Pulpit A")) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+  WaitFor { Visible "LoginUser" } 15 "formularz karty A"
+  Type-Into "LoginUser" "wpjeden"
+  Mouse (Center (TabOf "Pulpit B")) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2
+  Mouse (Center (TabOf "Pulpit A")) 2; [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2
+  $kept = (Get-One $AE::AutomationIdProperty "LoginUser").GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+  if ($kept -ne "wpjeden") { throw "przełączenie karty skasowało wpisany login ('$kept')" }
+
+  # Trzy sesje naraz (konsola i dwie zdalne) to za dużo dla tego Windows, więc obie połowy logują to samo konto:
+  # druga przejmuje sesję pierwszej i dokładnie jedna połowa jest rozłączona.
+  Type-Into "LoginUser" "wpdwa"
+  RightClick (TabOf "Pulpit A"); Shot "menu-karty"; ClickName "Podziel ekran z tą sesją"
+  WaitFor { Visible "BarText" } 20 "pasek: połowa czeka na login"
+  Shot "podzial-czeka-na-login"
+  ClickId "BarReconnect"
+  Submit "wpdwa" $pass $true
+  WaitFor { Visible "DisconnectBtn" } 90 "sesja A"
+  Start-Sleep 6
+  RightClick (TabOf "Pulpit B"); ClickName "Podziel ekran z tą sesją"
+  WaitFor { Visible "BarText" } 20 "pasek o rozłączonej połowie"
+  Shot "podzial"
+  Start-Sleep 5; Shot "podzial-po-chwili"
+  ClickId "BarReconnect"; Start-Sleep 12
+  WaitFor { Visible "BarText" } 30 "teraz rozłączona jest druga połowa"
+  Shot "podzial-zamiana"
+
+  # Przeciągnięcie karty na środek drugiej grupuje je.
+  $from = Center (TabOf "Pulpit B"); $to = Center (TabOf "Pulpit A")
+  Mouse $from 2
+  foreach ($i in 1..12) { [W.Api]::SetCursorPos([int]($from[0] + ($to[0] - $from[0]) * $i / 12), $from[1]) | Out-Null; [W.Api]::mouse_event(1, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+  Shot "przeciaganie"
+  [W.Api]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2; Shot "po-przeciagnieciu"
+  if ((Get-Content (Join-Path $dir "settings.json") -Raw | ConvertFrom-Json).TabGroups.Count -ne 1) { throw "przeciągnięcie nie utworzyło grupy" }
+}
+
+# ---------- SSH ----------
+if (Get-Service sshd -ErrorAction SilentlyContinue) {
+  Scenario "terminal" "SSH: nowy klucz, złe hasło, poprawne, rozłączenie" {
+    Start-Waypoint @{ AutoConnectServerIds = @("e2essh") }
+    Submit "wpjeden" "zle-haslo-123"
+    WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 30 "pytanie o klucz serwera"
+    Shot "ssh-klucz"; ClickName "Zaufaj i połącz"
+    WaitFor { Visible "LoginNote" } 40 "powrót do formularza"
+    Shot "ssh-zle-haslo"
+    Submit "wpjeden" $pass
+    WaitFor { Visible "DisconnectBtn" } 60 "połączony terminal"
+    Start-Sleep 5; Shot "ssh-polaczony"
+    Type-Terminal "exit"
+    WaitFor { (Visible "BarText") -and (HasText "Rozłączono") } 30 "zwykły koniec po exit"
+    Shot "ssh-exit"
+    ClickId "BarReconnect"
+    Submit $null $pass
+    WaitFor { Visible "DisconnectBtn" } 60 "ponownie połączony terminal"
+    Start-Sleep 3
+    # „Połącz jako…" przy działającym terminalu.
+    RightClick (RowOf "Terminal"); ClickName "Połącz jako…"
+    Submit "wpdwa" $pass
+    WaitFor { Visible "DisconnectBtn" } 60 "terminal drugiego użytkownika"
+    Start-Sleep 4; Shot "ssh-polacz-jako"
+    if (Visible "BarText") { throw "koniec starej sesji rozłączył nową" }
+    Restart-Service sshd -Force; Get-Process sshd -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne (Get-CimInstance Win32_Service -Filter "Name='sshd'").ProcessId } | Stop-Process -Force -ErrorAction SilentlyContinue
+    WaitFor { Visible "BarText" } 60 "pasek nad rozłączonym terminalem"
+    Shot "ssh-przerwane"
+  }
+}
+
+# ---------- VNC ----------
+if ($Only -eq "vnc") { try {
+  choco install tightvnc -y --no-progress --installarguments '"SET_USEVNCAUTHENTICATION=1 VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD=Vnc12345 SET_ALLOWLOOPBACK=1 VALUE_OF_ALLOWLOOPBACK=1"' | Select-Object -Last 3
+  Set-ItemProperty "HKLM:\SOFTWARE\TightVNC\Server" AllowLoopback 1 -ErrorAction SilentlyContinue
+  Restart-Service tvnserver -ErrorAction Stop; Start-Sleep 3
+  $vnc = (Test-NetConnection 127.0.0.1 -Port 5900 -WarningAction SilentlyContinue).TcpTestSucceeded
+} catch { throw "Serwer VNC nie wystartował: $($_.Exception.Message)" } }
+if ($vnc) {
+  Scenario "vnc" "VNC: złe hasło, poprawne" {
+    Start-Waypoint @{ AutoConnectServerIds = @("e2evnc") }
+    Submit $null "zle"
+    WaitFor { Visible "LoginNote" } 40 "powrót do formularza"
+    Shot "vnc-zle-haslo"
+    Submit $null "Vnc12345" $true
+    WaitFor { Visible "DisconnectBtn" } 60 "połączony VNC"
+    Start-Sleep 5; Shot "vnc-polaczony"
+  }
+}
+
+if ($script:failed.Count) { Write-Host "`nNIEUDANE:"; $script:failed | ForEach-Object { Write-Host " - $_" }; exit 1 }
+Write-Host "`nWszystkie scenariusze przeszły."

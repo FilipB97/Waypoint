@@ -273,6 +273,7 @@
     <sys:String x:Key="S.login.failed">Serwer nie przyjął loginu albo hasła. Popraw dane i spróbuj ponownie.</sys:String>
     <sys:String x:Key="S.end.dropped">Połączenie przerwane</sys:String>
     <sys:String x:Key="S.end.failed">Nie udało się połączyć</sys:String>
+    <sys:String x:Key="S.end.lost">Serwer przestał odpowiadać.</sys:String>
     <sys:String x:Key="S.connected">● Połączono</sys:String>
     <sys:String x:Key="S.tip.fullscreen">Pełny ekran (na tym monitorze)</sys:String>
     <sys:String x:Key="S.tip.cad">Wyślij Ctrl+Alt+Del</sys:String>
