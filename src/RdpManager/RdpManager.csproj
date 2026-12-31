@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <!-- Restore ostrzega o znanych podatnościach także w zależnościach pośrednich. -->
@@ -16,6 +16,8 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <!-- PerMonitorV2: ostry obraz i właściwa skala RDP przy monitorach o różnym DPI (zgłoszenie #241). -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- DPI ustawia manifest, bo główne okno jest w WPF; analizator zakłada aplikację WinForms. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <Version>1.4.2</Version>
     <Product>Waypoint</Product>
     <AssemblyTitle>Waypoint</AssemblyTitle>
@@ -36,11 +38,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="FluentFTP" Version="54.2.0" />
-    <PackageReference Include="Jint" Version="4.1.0" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4022.49" />
-    <PackageReference Include="SSH.NET" Version="2026.0.0" />
-    <PackageReference Include="System.IO.Ports" Version="10.0.9" />
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="System.IO.Ports" Version="11.0.1" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 

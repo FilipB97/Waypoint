@@ -38,7 +38,9 @@ namespace RdpManager.Core
             try
             {
                 // X509Certificate.CreateFromSignedFile zwraca certyfikat podpisującego (bez walidacji łańcucha).
+#pragma warning disable SYSLIB0057   // jedyne API .NET do odczytu certyfikatu z podpisanego pliku; X509CertificateLoader tego nie robi
                 using (var basic = new X509Certificate2(X509Certificate.CreateFromSignedFile(path)))
+#pragma warning restore SYSLIB0057
                     return basic.GetCertHashString(HashAlgorithmName.SHA256);
             }
             catch { return null; }   // niepodpisany / uszkodzony / plik nie istnieje

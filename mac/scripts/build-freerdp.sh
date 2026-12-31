@@ -13,6 +13,10 @@ set -euo pipefail
 OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
 FREERDP_VERSION="${FREERDP_VERSION:-3.35.1}"
 OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.10}"
+# Źródła przypięte do treści, nie tylko do nazwy wersji. Przy zmianie wersji zmień też te wartości:
+# commit taga FreeRDP i SHA-256 z pliku .sha256 przy wydaniu OpenSSL.
+FREERDP_COMMIT="${FREERDP_COMMIT:-99feb58123c83346e5135378928383dd556ade0b}"
+OPENSSL_SHA256="${OPENSSL_SHA256:-809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03}"
 WORK="${WORK:-$(mktemp -d)}"
 GEN="$(command -v ninja >/dev/null && echo Ninja || echo "Unix Makefiles")"
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
@@ -21,8 +25,15 @@ cd "$WORK"
 
 [ -d "FreeRDP-$FREERDP_VERSION" ] || git clone -q --depth 1 --branch "$FREERDP_VERSION" \
     https://github.com/FreeRDP/FreeRDP.git "FreeRDP-$FREERDP_VERSION"
-[ -d "openssl-$OPENSSL_VERSION" ] || curl -fsSL \
-    "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" | tar xz
+[ "$(git -C "FreeRDP-$FREERDP_VERSION" rev-parse HEAD)" = "$FREERDP_COMMIT" ] \
+    || { echo "FreeRDP $FREERDP_VERSION: inny commit niż oczekiwany" >&2; exit 1; }
+if [ ! -d "openssl-$OPENSSL_VERSION" ]; then
+    curl -fsSL -o openssl.tar.gz \
+        "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+    SUM="$( (sha256sum openssl.tar.gz 2>/dev/null || shasum -a 256 openssl.tar.gz) | cut -d' ' -f1)"
+    [ "$SUM" = "$OPENSSL_SHA256" ] || { echo "OpenSSL $OPENSSL_VERSION: zła suma kontrolna ($SUM)" >&2; exit 1; }
+    tar xzf openssl.tar.gz && rm openssl.tar.gz
+fi
 
 if [ "$(uname)" = "Darwin" ]; then ARCHS="${ARCHS:-arm64 x86_64}"; else ARCHS="$(uname -m)"; fi
 

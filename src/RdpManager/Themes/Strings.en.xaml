@@ -72,7 +72,7 @@
     <sys:String x:Key="S.set.timeout.sub">Seconds before aborting the attempt (reachability probe)</sys:String>
     <sys:String x:Key="S.set.about.sub">Version, updates and changelog.</sys:String>
     <sys:String x:Key="S.about.whatsnew">What's new</sys:String>
-    <sys:String x:Key="S.about.installedver">Installed version {0} · .NET 8 · Windows</sys:String>
+    <sys:String x:Key="S.about.installedver">Installed version {0} · .NET 10 · Windows</sys:String>
     <sys:String x:Key="S.about.updateavailable">Update available — {0}</sys:String>
     <sys:String x:Key="S.about.updateready">Ready to download and install · {0}</sys:String>
     <sys:String x:Key="S.about.install">Install and restart</sys:String>

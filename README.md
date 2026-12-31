@@ -1,7 +1,7 @@
 # Waypoint
 
 **Waypoint** is a modern, tabbed **multi-protocol connection manager** for Windows, built with WPF
-(.NET 8) and the Windows 11 **Fluent / Mica** design. It handles **RDP, SSH, VNC, Telnet and serial**
+(.NET 10) and the Windows 11 **Fluent / Mica** design. It handles **RDP, SSH, VNC, Telnet and serial**
 sessions, an **SFTP/FTP file manager** and a built-in **REST/API client** — all in one window. RDP uses
 the official Microsoft ActiveX control (`mstscax`); SSH / Telnet / serial run on an embedded
 **xterm.js terminal**. It aims to be a comfortable daily replacement for `mstsc.exe`, PuTTY, WinSCP and
@@ -96,7 +96,7 @@ it's a self-contained single file, no .NET install required (Windows 10/11 x64).
 ## Requirements
 
 - Windows 10 / 11 (x64) — the app relies on the Windows RDP ActiveX control.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download) to build (the runtime to run a published build).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build (the runtime to run a published build).
 
 ## Build & run
 

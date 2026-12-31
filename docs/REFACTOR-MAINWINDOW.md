@@ -11,7 +11,7 @@ nazwy"), **B3/B4** (zduplikowany cykl życia RDP), oraz [`ROADMAP.md`](ROADMAP.m
 deliberately deferred".
 
 **Cel:** rozbić monolit na nazwane kontrolery/serwisy, przyrostowo i bezpiecznie. Środowisko CI/dev na
-Linuksie **nie zbuduje** projektu (`net8.0-windows` + WPF + ActiveX RDP), a testów UI nie ma — więc
+Linuksie **nie zbuduje** projektu (`net10.0-windows` + WPF + ActiveX RDP), a testów UI nie ma — więc
 każdy krok musi być czysto mechaniczny, weryfikowany buildem CI (Windows) i **ręczną regresją** przed
 scaleniem. Zakres to **B1** (ekstrakcja) + **B3/B4** (dedup cyklu życia). **B2 (przepisanie na MVVM)
 jest poza zakresem.**

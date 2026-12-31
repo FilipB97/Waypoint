@@ -72,7 +72,7 @@
     <sys:String x:Key="S.set.timeout.sub">Sekundy do przerwania próby (sonda osiągalności)</sys:String>
     <sys:String x:Key="S.set.about.sub">Wersja, aktualizacje i historia zmian.</sys:String>
     <sys:String x:Key="S.about.whatsnew">Co nowego</sys:String>
-    <sys:String x:Key="S.about.installedver">Zainstalowana wersja {0} · .NET 8 · Windows</sys:String>
+    <sys:String x:Key="S.about.installedver">Zainstalowana wersja {0} · .NET 10 · Windows</sys:String>
     <sys:String x:Key="S.about.updateavailable">Dostępna aktualizacja — {0}</sys:String>
     <sys:String x:Key="S.about.updateready">Gotowe do pobrania i instalacji · {0}</sys:String>
     <sys:String x:Key="S.about.install">Zainstaluj i uruchom ponownie</sys:String>
