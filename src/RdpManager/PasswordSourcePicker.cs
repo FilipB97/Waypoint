@@ -26,7 +26,7 @@ namespace RdpManager
 
         public PasswordSourcePicker()
         {
-            foreach (var (tag, text) in new[] { ("", L("S.pm.own")), ("OnePassword", "1Password"), ("Bitwarden", "Bitwarden"), ("KeePassXc", "KeePassXC") })
+            foreach (var (tag, text) in new[] { ("", L("S.pm.own")), ("OnePassword", "1Password"), ("Bitwarden", "Bitwarden"), ("KeePassXc", "KeePassXC"), ("ProtonPass", "Proton Pass") })
                 _source.Items.Add(new ComboBoxItem { Content = text, Tag = tag });
             _source.SelectedIndex = 0;
             _source.SelectionChanged += (_, _) => { Refresh(); SourceChanged?.Invoke(); };
@@ -76,7 +76,7 @@ namespace RdpManager
             _details.Visibility = Kind == null ? Visibility.Collapsed : Visibility.Visible;
             _result.Text = "";
             if (Kind is not { } kind) return;
-            _entry.PlaceholderText = kind switch { PasswordManagerKind.OnePassword => "op://Praca/Serwer/password", PasswordManagerKind.Bitwarden => L("S.pm.ph.bitwarden"), _ => L("S.pm.ph.keepass") };
+            _entry.PlaceholderText = kind switch { PasswordManagerKind.OnePassword => "op://Praca/Serwer/password", PasswordManagerKind.ProtonPass => "pass://Praca/Serwer/password", PasswordManagerKind.Bitwarden => L("S.pm.ph.bitwarden"), _ => L("S.pm.ph.keepass") };
             _hint.Text = L("S.pm.hint." + kind);
             _databaseRow.Visibility = kind == PasswordManagerKind.KeePassXc ? Visibility.Visible : Visibility.Collapsed;
             ShowDatabase();

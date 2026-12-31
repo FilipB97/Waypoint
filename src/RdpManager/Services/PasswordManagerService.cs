@@ -7,7 +7,7 @@ using RdpManager.Core;
 
 namespace RdpManager.Services
 {
-    /// <summary>Hasła z 1Password, Bitwardena i KeePassXC: gdzie są programy, pytanie o hasło główne i opisy błędów.</summary>
+    /// <summary>Hasła z 1Password, Bitwardena, KeePassXC i Proton Pass: gdzie są programy, pytanie o hasło główne i opisy błędów.</summary>
     internal sealed class PasswordManagerService
     {
         private readonly MainWindow _owner;
@@ -34,6 +34,8 @@ namespace RdpManager.Services
                 PasswordManagerKind.OnePassword => CommandLineTool.Find("op.exe", Path.Combine(programs, "1Password CLI", "op.exe"), Path.Combine(local, @"Microsoft\WinGet\Links\op.exe")),
                 // Tylko bw.exe: wersja z npm to skrypt bw.cmd, a argumentów skryptu nie da się bezpiecznie przekazać.
                 PasswordManagerKind.Bitwarden => CommandLineTool.Find("bw.exe", Path.Combine(local, @"Microsoft\WinGet\Links\bw.exe")),
+                // Domyślny folder oficjalnego install.ps1.
+                PasswordManagerKind.ProtonPass => CommandLineTool.Find("pass-cli.exe", Path.Combine(local, @"Programs\ProtonPass\pass-cli.exe")),
                 _ => CommandLineTool.Find("keepassxc-cli.exe", Path.Combine(programs, "KeePassXC", "keepassxc-cli.exe"))
             };
         }
@@ -50,7 +52,7 @@ namespace RdpManager.Services
         }
 
         public static string Describe(PasswordManagerException ex)
-            => string.Format(L("S.pm.err." + ex.Problem), PasswordRef.DisplayName(ex.Kind), ex.Detail, ex.Kind switch { PasswordManagerKind.OnePassword => "op", PasswordManagerKind.Bitwarden => "bw", _ => "keepassxc-cli" });
+            => string.Format(L("S.pm.err." + ex.Problem), PasswordRef.DisplayName(ex.Kind), ex.Detail, ex.Kind switch { PasswordManagerKind.OnePassword => "op", PasswordManagerKind.Bitwarden => "bw", PasswordManagerKind.ProtonPass => "pass-cli", _ => "keepassxc-cli" });
 
         private static string L(string key) => LocalizationManager.S(key);
     }

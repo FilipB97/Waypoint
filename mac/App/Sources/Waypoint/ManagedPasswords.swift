@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WaypointCore
 
-/// Hasła z 1Password, Bitwardena i KeePassXC: odczyt w tle, pytanie o hasło główne i opisy błędów.
+/// Hasła z 1Password, Bitwardena, KeePassXC i Proton Pass: odczyt w tle, pytanie o hasło główne i opisy błędów.
 /// Odpowiednik `PasswordManagerService` z Windows.
 @MainActor
 enum ManagedPasswords {
@@ -49,6 +49,7 @@ enum ManagedPasswords {
         switch f.problem {
         case .notInstalled: return String(format: L("pm.err.notInstalled"), f.kind.tool, name)
         case .failed: return String(format: L("pm.err.failed"), name, f.detail)
+        case .locked: return String(format: L("pm.err.locked"), name, f.kind.tool)
         default: return String(format: L("pm.err." + f.problem.rawValue), name)
         }
     }
@@ -124,13 +125,14 @@ struct PasswordSourceFields: View {
         case .onePassword: return "op://Praca/Serwer/password"
         case .bitwarden: return L("pm.ph.bitwarden")
         case .keePassXC: return L("pm.ph.keepass")
+        case .protonPass: return "pass://Praca/Serwer/password"
         }
     }
 
     private func update() {
         result = nil
         guard let kind else { reference = ""; return }
-        // Pusty wpis 1Password to nadal wybrany menedżer, a nie „hasło w Waypoincie".
+        // Pusty wpis 1Password albo Proton Pass to nadal wybrany menedżer, a nie „hasło w Waypoincie".
         let text = PasswordRef(kind: kind, entry: entry).text
         reference = text.isEmpty ? "op://" : text
     }

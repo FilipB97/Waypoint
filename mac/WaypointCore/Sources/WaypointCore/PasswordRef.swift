@@ -1,13 +1,14 @@
 import Foundation
 
 public enum PasswordManagerKind: String, CaseIterable, Sendable {
-    case onePassword, bitwarden, keePassXC
+    case onePassword, bitwarden, keePassXC, protonPass
 
     public var displayName: String {
         switch self {
         case .onePassword: return "1Password"
         case .bitwarden: return "Bitwarden"
         case .keePassXC: return "KeePassXC"
+        case .protonPass: return "Proton Pass"
         }
     }
 
@@ -17,15 +18,16 @@ public enum PasswordManagerKind: String, CaseIterable, Sendable {
         case .onePassword: return "op"
         case .bitwarden: return "bw"
         case .keePassXC: return "keepassxc-cli"
+        case .protonPass: return "pass-cli"
         }
     }
 }
 
 /// Wskazanie hasła w menedżerze haseł, zapisywane przy serwerze zamiast hasła: „op://Praca/Serwer/password", „bitwarden://nazwa",
-/// „keepassxc://Grupa/Wpis". Samo nie jest sekretem, więc może iść do wspólnej listy. Ten sam zapis co w Windows.
+/// „keepassxc://Grupa/Wpis", „pass://Sejf/Wpis/password" (Proton Pass). Samo nie jest sekretem, więc może iść do wspólnej listy. Ten sam zapis co w Windows.
 public struct PasswordRef: Equatable, Sendable {
     public var kind: PasswordManagerKind
-    /// Dla 1Password całe „op://…", bo tak kopiuje je sam 1Password.
+    /// Dla 1Password i Proton Pass całe „op://…" i „pass://…", bo to ich własny zapis.
     public var entry: String
 
     private static let schemes: [(PasswordManagerKind, String)] = [(.bitwarden, "bitwarden://"), (.keePassXC, "keepassxc://")]
@@ -35,6 +37,11 @@ public struct PasswordRef: Equatable, Sendable {
     public init?(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.lowercased().hasPrefix("op://") { self.init(kind: .onePassword, entry: t) }
+        else if t.lowercased().hasPrefix("pass://") {
+            // „pass://Sejf/Wpis" bez pola oddałoby cały wpis, a nam chodzi o hasło.
+            let p = t.hasSuffix("/") ? String(t.dropLast()) : t
+            self.init(kind: .protonPass, entry: p.range(of: "^pass://[^/]+/[^/]+$", options: [.regularExpression, .caseInsensitive]) != nil ? p + "/password" : p)
+        }
         else if let (k, s) = Self.schemes.first(where: { t.lowercased().hasPrefix($0.1) }) { self.init(kind: k, entry: String(t.dropFirst(s.count))) }
         else { return nil }
         if !isValid { return nil }
@@ -43,10 +50,14 @@ public struct PasswordRef: Equatable, Sendable {
     /// Wpis trafia do argumentów programu, więc nie może wyglądać jak jego opcja.
     public var isValid: Bool {
         guard let first = entry.first, !entry.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { return false }
-        return kind == .onePassword ? entry.range(of: "^op://[^/]+/[^/]+/.+$", options: [.regularExpression, .caseInsensitive]) != nil : first != "-"
+        return kind == .onePassword || kind == .protonPass
+            ? entry.range(of: "^(op|pass)://[^/]+/[^/]+/.+$", options: [.regularExpression, .caseInsensitive]) != nil : first != "-"
     }
 
-    public var text: String { (Self.schemes.first { $0.0 == kind }?.1 ?? "") + entry }
+    public var text: String {
+        if kind == .protonPass { return entry.isEmpty || entry.lowercased().hasPrefix("pass://") ? entry : "pass://" + entry }
+        return (Self.schemes.first { $0.0 == kind }?.1 ?? "") + entry
+    }
 }
 
 extension Server {
@@ -73,7 +84,7 @@ extension CredentialProfile {
 /// Monitorze aktywności), i zostaje w pamięci do zamknięcia aplikacji. Odpowiednik `PasswordManagers` z Windows.
 /// `read` blokuje (1Password może czekać na Touch ID), więc wołać z jednej, własnej kolejki.
 public final class PasswordManagers: @unchecked Sendable {
-    public enum Problem: String, CaseIterable, Sendable { case notInstalled, notSignedIn, cancelled, notFound, ambiguous, noDatabase, failed }
+    public enum Problem: String, CaseIterable, Sendable { case notInstalled, notSignedIn, cancelled, notFound, ambiguous, noDatabase, locked, failed }
     public struct Failure: Error, Equatable {
         public var problem: Problem
         public var kind: PasswordManagerKind
@@ -98,7 +109,12 @@ public final class PasswordManagers: @unchecked Sendable {
 
     public static func installed(_ kind: PasswordManagerKind) -> String? {
         let homebrew = ["/opt/homebrew/bin/", "/usr/local/bin/"].map { $0 + kind.tool }
-        let paths = kind == .keePassXC ? ["/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"] + homebrew : homebrew
+        let paths: [String]
+        switch kind {
+        case .keePassXC: paths = ["/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"] + homebrew
+        case .protonPass: paths = homebrew + [NSHomeDirectory() + "/.local/bin/pass-cli"]   // domyślny folder oficjalnego install.sh
+        default: paths = homebrew
+        }
         return paths.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
@@ -118,6 +134,7 @@ public final class PasswordManagers: @unchecked Sendable {
         switch r.kind {
         case .onePassword: password = try onePassword(tool, r)
         case .bitwarden: password = try bitwarden(tool, r, ask)
+        case .protonPass: password = try protonPass(tool, r)
         case .keePassXC: password = try keePassXC(tool, r, database, ask)
         }
         if password.isEmpty { throw Failure(problem: .notFound, kind: r.kind) }
@@ -133,6 +150,21 @@ public final class PasswordManagers: @unchecked Sendable {
         if e.contains("no accounts configured") || e.contains("not currently signed in") { throw Failure(problem: .notSignedIn, kind: r.kind) }
         // „[ERROR] 2026/12/31 18:19:16 could not read secret…"
         throw Failure(problem: .failed, kind: r.kind, detail: Self.lastLine(o.stderrText).replacingOccurrences(of: #"^\[ERROR\]\s+\S+\s+\S+\s+"#, with: "", options: .regularExpression))
+    }
+
+    // MARK: Proton Pass
+
+    /// Komunikaty według kodu programu (protonpass/pass-cli 2.8). Sesję trzyma sam program, po jednorazowym „pass-cli login".
+    private func protonPass(_ tool: String, _ r: PasswordRef) throws -> String {
+        let o = try start(r.kind, tool, ["item", "view", "--output", "human", "--", r.entry])
+        if o.status == 0 { return Self.trimEnd(o.stdoutText) }
+        let e = o.stderrText.lowercased()
+        if e.contains("requires an authenticated client") { throw Failure(problem: .notSignedIn, kind: r.kind) }
+        // Kod blokady program czyta tylko z terminala, więc nie da się go podać stąd.
+        if e.contains("session is locked") || e.contains("sessionlocked") { throw Failure(problem: .locked, kind: r.kind) }
+        if ["could not find vault", "could not find item", "item not found", "field does not exist"].contains(where: e.contains) { throw Failure(problem: .notFound, kind: r.kind) }
+        // Ostatni wiersz to najgłębsza przyczyna: „    1: Could not perform operation…"
+        throw Failure(problem: .failed, kind: r.kind, detail: Self.lastLine(o.stderrText).replacingOccurrences(of: #"^(\d+:|Error:)\s*"#, with: "", options: .regularExpression))
     }
 
     // MARK: Bitwarden

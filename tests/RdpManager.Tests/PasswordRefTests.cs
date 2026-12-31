@@ -14,6 +14,9 @@ namespace RdpManager.Tests
         [InlineData("op://Praca/Serwer/password", PasswordManagerKind.OnePassword, "op://Praca/Serwer/password")]
         [InlineData(" bitwarden://Serwer web ", PasswordManagerKind.Bitwarden, "Serwer web")]
         [InlineData("keepassxc://Serwery/web 01", PasswordManagerKind.KeePassXc, "Serwery/web 01")]
+        [InlineData("pass://Praca/Serwer web/password", PasswordManagerKind.ProtonPass, "pass://Praca/Serwer web/password")]
+        [InlineData("pass://Praca/Serwer web/", PasswordManagerKind.ProtonPass, "pass://Praca/Serwer web/password")]   // samo „pass://sejf/wpis" oddaje cały wpis
+        [InlineData("pass://Praca/Serwer/Baza.hasło", PasswordManagerKind.ProtonPass, "pass://Praca/Serwer/Baza.hasło")]
         public void Wskazanie(string text, PasswordManagerKind kind, string entry)
         {
             var r = PasswordRef.Parse(text);
@@ -25,6 +28,7 @@ namespace RdpManager.Tests
         [InlineData("")]
         [InlineData("moje hasło")]
         [InlineData("op://Praca")]
+        [InlineData("pass://Praca")]
         [InlineData("bitwarden://")]
         [InlineData("bitwarden://--session=x")]   // nie może stać się opcją programu
         [InlineData("keepassxc://-a")]
@@ -61,6 +65,37 @@ namespace RdpManager.Tests
             f.Answer = (_, _, _) => (1, "", "[ERROR] 2026/12/31 18:19:16 could not read secret 'op://v/i/p': \"i\" isn't an item\n");
             var ex = await Assert.ThrowsAsync<PasswordManagerException>(() => f.Read("op://v/i/p"));
             Assert.Equal("could not read secret 'op://v/i/p': \"i\" isn't an item", ex.Detail);
+        }
+
+        [Fact]
+        public void ProtonPassBezPrzedrostka() => Assert.Equal("pass://Praca/Serwer/password", PasswordRef.Parse(new PasswordRef(PasswordManagerKind.ProtonPass, "Praca/Serwer").ToString()).ToString());
+
+        [Theory]
+        [InlineData("ERROR pass-cli/src/main.rs:378: Command is not logout there is no session\nError: This operation requires an authenticated client\n", PasswordProblem.NotSignedIn)]
+        [InlineData("Session is locked. Please unlock your session and try again.\nError: Error retrieving item\n\nCaused by:\n    0: Error listing vaults\n    1: Could not perform operation. Reason: SessionLocked\n", PasswordProblem.Locked)]
+        [InlineData("Error: Error retrieving item\n\nCaused by:\n    0: Error finding vault by name\n    1: Could not find vault Praca\n", PasswordProblem.NotFound)]
+        [InlineData("Error: Field does not exist: password\n", PasswordProblem.NotFound)]
+        public async Task ProtonPassBledy(string error, PasswordProblem problem)
+            => Assert.Equal(problem, await new Fake { Answer = (_, _, _) => (1, "", error) }.Problem("pass://Praca/Serwer/password"));
+
+        [Fact]
+        public async Task ProtonPass()
+        {
+            var f = new Fake { Answer = (_, _, _) => (0, "tajne \n", "") };
+            Assert.Equal("tajne ", await f.Read("pass://Praca/Serwer web"));
+            Assert.Equal("item view --output human -- pass://Praca/Serwer web/password", f.Calls.Single());
+            f.Answer = (_, _, _) => (1, "", "Error: Error retrieving item\n\nCaused by:\n    0: x\n    1: Invalid status code: 503\n");
+            Assert.Equal("Invalid status code: 503", (await Assert.ThrowsAsync<PasswordManagerException>(() => f.Read("pass://a/b"))).Detail);
+        }
+
+        /// <summary>Prawdziwy pass-cli bez zalogowanego konta: WAYPOINT_PROTONPASS = ścieżka programu.</summary>
+        [Fact]
+        public async Task PrawdziwyProtonPassBezKonta()
+        {
+            string tool = Environment.GetEnvironmentVariable("WAYPOINT_PROTONPASS");
+            if (tool == null) return;
+            var m = new PasswordManagers(_ => tool, (path, args, t, input, env, c) => CommandLineTool.RunAsync(path, args, t, input, env, c), () => "");
+            Assert.Equal(PasswordProblem.NotSignedIn, (await Assert.ThrowsAsync<PasswordManagerException>(() => m.ReadAsync(PasswordRef.Parse("pass://Praca/Serwer"), null))).Problem);
         }
 
         private static Fake BitwardenVault(string master = "glowne") => new Fake

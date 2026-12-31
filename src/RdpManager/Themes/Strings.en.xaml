@@ -372,12 +372,13 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.pm.hint.OnePassword">In 1Password, open the menu next to the password field and choose "Copy Secret Reference". You need 1Password CLI and the "Integrate with 1Password CLI" option turned on in 1Password.</sys:String>
     <sys:String x:Key="S.pm.hint.Bitwarden">You need Bitwarden CLI (bw.exe), signed in once with "bw login". Waypoint asks for the master password once after it starts.</sys:String>
     <sys:String x:Key="S.pm.hint.KeePassXc">The path of the entry in the database. Waypoint asks for the database password once after it starts.</sys:String>
+    <sys:String x:Key="S.pm.hint.ProtonPass">The vault and item name, for example pass://Work/Server/password. You need Proton Pass CLI (included in paid Proton plans), signed in once with "pass-cli login".</sys:String>
     <sys:String x:Key="S.pm.db">Database: {0}</sys:String>
     <sys:String x:Key="S.pm.db.none">No KeePassXC database chosen</sys:String>
     <sys:String x:Key="S.pm.db.pick">KeePassXC database</sys:String>
     <sys:String x:Key="S.pm.test">Test</sys:String>
     <sys:String x:Key="S.pm.test.ok">It works: the password was read.</sys:String>
-    <sys:String x:Key="S.pm.badref">Enter the entry from your password manager. For 1Password it looks like this: op://Vault/Item/password.</sys:String>
+    <sys:String x:Key="S.pm.badref">Enter the entry from your password manager. For 1Password it looks like this: op://Vault/Item/password, for Proton Pass: pass://Vault/Item/password.</sys:String>
     <sys:String x:Key="S.pm.waiting">Waiting for the password from {0}…</sys:String>
     <sys:String x:Key="S.pm.master">Master password for {0}. It stays in memory until you close Waypoint.</sys:String>
     <sys:String x:Key="S.pm.master.wrong">That password did not work. Master password for {0}:</sys:String>
@@ -387,6 +388,7 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.pm.err.NotFound">{0} has no such entry, or the entry has no password. Fix it in the server settings.</sys:String>
     <sys:String x:Key="S.pm.err.Ambiguous">More than one entry in {0} matches. Use the entry ID instead of its name.</sys:String>
     <sys:String x:Key="S.pm.err.NoDatabase">Choose the {0} database in the server settings. It is not set on this computer, or the file is gone.</sys:String>
+    <sys:String x:Key="S.pm.err.Locked">{0} is locked. Unlock it in a terminal with "{2} session unlock" and try again.</sys:String>
     <sys:String x:Key="S.pm.err.Failed">{0} did not return the password: {1}</sys:String>
     <sys:String x:Key="S.se.redir">Redirections</sys:String>
     <sys:String x:Key="S.se.clipboard">Clipboard</sys:String>
