@@ -87,6 +87,8 @@ jobs:
           name: Waypoint-mac
           path: mac/dist/Waypoint-mac.zip
           retention-days: 14
+      - name: KeePassXC (hasło z menedżera haseł w teście)
+        run: brew install --cask keepassxc || { sleep 20; brew install --cask keepassxc; }
       # Prawdziwe logowanie SSH z aplikacji (lokalny sshd, Pęk kluczy, pytanie o hasło) + zrzuty okna.
       - name: Test end-to-end (SSH)
         run: mac/scripts/smoke-test.sh

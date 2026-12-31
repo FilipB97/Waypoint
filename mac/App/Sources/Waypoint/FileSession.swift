@@ -101,12 +101,24 @@ final class FileSession: Identifiable {
     /// pytamy w karcie tym samym oknem co przy SSH.
     private func connectFtp(retry: Bool = false) {
         if server.ftpAnonymous { startFtp(user: "anonymous", password: "waypoint@", save: false); return }
+        if !retry, let ref = PasswordRef(server.passwordRef) {
+            auth.fetch(ref) { [weak self] password, problem in
+                guard let self else { return }
+                if let password { self.startFtp(user: self.server.username, password: password, save: false) }
+                else if let problem { self.askFtp(retry: false, problem: problem) }
+            }
+            return
+        }
         if !retry, let saved = SessionPasswords.get(server) ?? Keychain.password(for: server.keychainAccount) {
             startFtp(user: server.username, password: saved, save: false)
             return
         }
+        askFtp(retry: retry, problem: nil)
+    }
+
+    private func askFtp(retry: Bool, problem: String?) {
         let text = "\(server.username)@\(server.host)"
-        auth.prompt = PendingPrompt(kind: .password, text: text, isRetry: retry) { [weak self] value, save in
+        auth.prompt = PendingPrompt(kind: .password, text: text, isRetry: retry, problem: problem) { [weak self] value, save in
             guard let self else { return }
             self.auth.prompt = nil
             guard let value else { self.state = .failed(L("files.err.cancelledLogin")); self.flushWaiting(false); return }

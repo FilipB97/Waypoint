@@ -346,6 +346,13 @@ enum Smoke {
         let renamed = model.servers.contains { $0.group == "Klienci 2026" } && !model.servers.contains { $0.group == "Klienci" }
         note(renamed ? "OK: zmiana nazwy grupy" : "FAIL: zmiana nazwy grupy", out)
         ok = ok && renamed
+        // Podstawiony tailscale (smoke-test.sh) oddaje tę samą odpowiedź, którą sprawdzają testy jednostkowe.
+        if env["WAYPOINT_SMOKE_TAILSCALE"] != nil {
+            let names = await model.tailscale.refresh(force: true)?.devices.map(\.name) ?? []
+            let tsOK = names.contains("Mac Studio") && names.contains("BIURO-PC") && !names.contains("iPhone")
+            note(tsOK ? "OK: Tailscale — \(names.joined(separator: ", "))" : "FAIL: Tailscale — \(names)", out)
+            ok = ok && tsOK
+        }
         model.showDashboard()
         try? await Task.sleep(for: .seconds(1.5))
         snapshot(window, out.appendingPathComponent("10-pulpit.png"))
@@ -477,6 +484,16 @@ enum Smoke {
         let impOK = imp?.added == 2 && imp?.passwords == 1 && pwOK && model.servers.count == countBefore + 2
         note(impOK ? "OK: import z FileZilli — 2 serwery, hasło w Pęku kluczy" : "FAIL: import z FileZilli \(String(describing: imp)) hasło=\(pwOK)", out)
         ok = ok && impOK
+        if env["WAYPOINT_SMOKE_SSHCONFIG"] != nil {
+            model.importSshConfig()
+            try? await Task.sleep(for: .seconds(1))
+            snapshot(window, out.appendingPathComponent("25a-import-ssh-config.png"))
+            model.alert = nil
+            let gate = model.servers.first { $0.name == "smoke-brama" }, db = model.servers.first { $0.name == "smoke-baza" }
+            let cfgOK = gate != nil && db?.sshServerId == gate?.id && !model.servers.contains { $0.host == "github.com" }
+            note(cfgOK ? "OK: import z ~/.ssh/config z serwerem pośrednim" : "FAIL: import z ~/.ssh/config", out)
+            ok = ok && cfgOK
+        }
         let exportURL = out.appendingPathComponent("profil-eksport.json")
         let exported = model.exportProfile(to: exportURL)
         let back = (try? ProfileImport.parse(Data(contentsOf: exportURL)))?.count ?? -1
@@ -484,6 +501,40 @@ enum Smoke {
         let expOK = exported && back == model.servers.count && backProfiles == model.profiles.count
         note(expOK ? "OK: eksport profilu — \(back) serwerów, profile poświadczeń: \(backProfiles)" : "FAIL: eksport profilu (\(back))", out)
         ok = ok && expOK
+
+        // 11b. Hasło z KeePassXC: arkusz z pytaniem o hasło główne (raz złe, raz dobre), potem logowanie.
+        if let id = env["WAYPOINT_SMOKE_MANAGER_SERVER"], let s = model.servers.first(where: { $0.id == id }),
+           let master = env["WAYPOINT_SMOKE_MASTER"], let database = env["WAYPOINT_SMOKE_KDBX"] {
+            model.settings.keePassDatabase = database
+            model.connect(s)
+            let tab = model.activeSession!, session = tab.terminal!
+            var last: NSWindow?
+            var asked = 0
+            for (text, shot) in [("zle", "28-haslo-glowne.png"), (master, "29-haslo-glowne-ponownie.png")] {
+                guard let sheet = await waitFor(25, { window.attachedSheet.flatMap { $0 === last ? nil : $0 } }),
+                      let field: NSSecureTextField = find(in: sheet.contentView), let button = unlockButton(in: sheet.contentView) else { break }
+                try? await Task.sleep(for: .seconds(0.7))
+                snapshot(sheet, out.appendingPathComponent(shot))
+                last = sheet
+                field.stringValue = text
+                button.performClick(nil)
+                asked += 1
+            }
+            session.view.send(txt: "echo WAYPOINT_KP_$((40+2))\r")
+            let done = await waitFor(20, { bufferText(session).contains("WAYPOINT_KP_42") ? true : nil })
+            try? await Task.sleep(for: .seconds(0.7))
+            snapshot(window, out.appendingPathComponent("30-po-keepassxc.png"))
+            let kpOK = asked == 2 && done == true && session.auth.prompt == nil && !Keychain.hasPassword(for: id)
+            note(kpOK ? "OK: logowanie hasłem z KeePassXC"
+                      : "FAIL: KeePassXC — pytań \(asked), zalogowano \(done == true), pytanie w karcie: \(session.auth.prompt?.problem ?? "brak")", out)
+            ok = ok && kpOK
+            model.beginEdit(s)
+            try? await Task.sleep(for: .seconds(1.5))
+            if let sheet = window.attachedSheet { snapshot(sheet, out.appendingPathComponent("31-edytor-keepassxc.png")) }
+            model.editing = nil
+            try? await Task.sleep(for: .seconds(0.8))
+            model.close(tab, confirm: false)
+        }
 
         // 12. Motywy: preset terminala podąża za trybem aplikacji (ciemny Tokyo Night, jasny Solarized).
         if let tab = model.sessions.first(where: { $0.terminal?.isRunning == true }), let term = tab.terminal {
@@ -681,6 +732,20 @@ enum Smoke {
     static func shellReady(_ s: TerminalSession) -> Bool {
         let t = bufferText(s)
         return t.contains("$ ") || t.contains("% ")
+    }
+
+    private static func find<T: NSView>(in view: NSView?) -> T? {
+        guard let view else { return nil }
+        if let v = view as? T { return v }
+        for sub in view.subviews { if let v: T = find(in: sub) { return v } }
+        return nil
+    }
+
+    private static func unlockButton(in view: NSView?) -> NSButton? {
+        guard let view else { return nil }
+        if let b = view as? NSButton, b.title == L("pm.unlock") { return b }
+        for sub in view.subviews { if let b = unlockButton(in: sub) { return b } }
+        return nil
     }
 
     static func bufferText(_ s: TerminalSession) -> String {

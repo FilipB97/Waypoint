@@ -12,8 +12,8 @@
         <!-- Nagłówek grupy źródeł (.srchdr) -->
         <Style x:Key="SrcHdr" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextTer}"/>
-            <Setter Property="FontSize" Value="{StaticResource FontMicro}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="4,12,0,8"/>
         </Style>
 

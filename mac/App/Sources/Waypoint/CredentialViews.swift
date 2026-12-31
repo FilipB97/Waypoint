@@ -45,6 +45,7 @@ struct ProfileManagerView: View {
                 Button(L("btn.cancel"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L("btn.save")) { model.saveProfiles(list, passwords: passwords); dismiss() }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(list.contains { !$0.passwordRef.isEmpty && PasswordRef($0.passwordRef) == nil })
             }
             .padding(12)
         }
@@ -64,6 +65,8 @@ struct ProfileManagerView: View {
                 TextField(L("cred.name"), text: $list[i].name, prompt: Text(L("cred.name.ph")))
                 TextField(L("f.domain"), text: $list[i].domain, prompt: Text(L("cred.domain.ph")))
                 TextField(L("f.user"), text: $list[i].username)
+                PasswordSourceFields(reference: $list[i].passwordRef).id(p.id)
+                if p.passwordRef.isEmpty {
                 HStack {
                     SecureField(L("cred.password"), text: Binding(get: { passwords[p.id] ?? "" }, set: { passwords[p.id] = $0 }),
                                 prompt: Text(Keychain.hasPassword(for: p.keychainAccount) ? L("cred.password.keep") : ""))
@@ -72,6 +75,7 @@ struct ProfileManagerView: View {
                 }
                 if Keychain.hasPassword(for: p.keychainAccount) && passwords[p.id] == nil {
                     Button(L("cred.password.forget")) { passwords[p.id] = "" }.buttonStyle(.link)
+                }
                 }
                 Text(String(format: L("cred.used.long"), model.serversUsing(p)))
                     .font(.callout).foregroundStyle(.secondary)

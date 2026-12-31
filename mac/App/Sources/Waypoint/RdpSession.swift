@@ -28,6 +28,8 @@ final class RdpSession: Identifiable {
     var prompt: PendingPrompt?
     var certificate: CertificateQuestion?
     var notice: String?
+    /// Trwa odczyt hasła z menedżera haseł.
+    var waiting: String?
     /// Kursor z serwera — od macOS 15 ustawia go SwiftUI (`pointerStyle` w RdpSessionView).
     var cursor: RdpConnection.Cursor = .standard
     /// Trwające pobieranie plików ze schowka sesji (tekst postępu nad pulpitem).
@@ -58,6 +60,19 @@ final class RdpSession: Identifiable {
         connection?.stop()
         state = .connecting
         let s = server
+        if password == nil, let ref = PasswordRef(s.passwordRef) {
+            waiting = ManagedPasswords.waiting(ref)
+            Task {
+                let r = await ManagedPasswords.read(ref)
+                waiting = nil
+                guard state == .connecting else { return }   // kartę zamknięto w trakcie
+                switch r {
+                case .success(let p): password = p; start(password: p)
+                case .failure(let f): askPassword(retry: false, problem: ManagedPasswords.describe(f))
+                }
+            }
+            return
+        }
         if password == nil {
             password = SessionPasswords.get(s) ?? Keychain.password(for: s.keychainAccount)
         }
@@ -230,12 +245,12 @@ final class RdpSession: Identifiable {
         }
     }
 
-    private func askPassword(retry: Bool) {
+    private func askPassword(retry: Bool, problem: String? = nil) {
         let s = server
         // Login wpisany w karcie mógł być zły — przy ponownym pytaniu znów do poprawienia.
         let askLogin = s.username.isEmpty || loginFromPrompt
         let label = askLogin ? s.host : s.loginText + "@" + s.host
-        var p = PendingPrompt(kind: .password, text: label, isRetry: retry) { [weak self] value, save in
+        var p = PendingPrompt(kind: .password, text: label, isRetry: retry, problem: problem) { [weak self] value, save in
             guard let self else { return }
             self.prompt = nil
             guard let value, !value.isEmpty else { self.state = .ended(L("rdp.err.nopassword")); return }

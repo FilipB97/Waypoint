@@ -3771,7 +3771,7 @@ namespace RdpManager
         internal string EffDomain(ServerInfo s)     { var p = ProfileFor(s); return p != null ? p.Domain   : s.Domain; }
         internal string EffCredTarget(ServerInfo s) { var p = ProfileFor(s); return p != null ? p.CredTarget : s.CredTarget; }
         /// <summary>Wskazanie hasła w menedżerze haseł: z profilu, jeśli serwer go używa, inaczej własne.</summary>
-        internal string EffPasswordRef(ServerInfo s) => (ProfileFor(s)?.PasswordRef ?? s.PasswordRef) ?? "";
+        internal string EffPasswordRef(ServerInfo s) => Core.PasswordRef.Parse(ProfileFor(s) is { } p ? p.PasswordRef : s.PasswordRef)?.ToString() ?? "";
         internal bool   EffSavedPw(ServerInfo s)    { var p = ProfileFor(s); return p != null || s.SavePassword; }
 
         // Tożsamość do łączenia: kontrolka SSH czyta server.Username WEWNĘTRZNIE (auth + SFTP), więc gdy jest

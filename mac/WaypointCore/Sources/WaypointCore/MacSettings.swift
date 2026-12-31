@@ -18,6 +18,8 @@ public struct MacSettings: Codable, Equatable, Sendable {
     public var termLogFolder: String = ""
     /// Komputery z sieci Tailscale na Pulpicie (gdy jest zainstalowany).
     public var tailscaleOnHome: Bool = true
+    /// Baza KeePassXC (.kdbx), z której bierzemy hasła na tym Macu.
+    public var keePassDatabase: String = ""
     /// Folder wspólnej listy serwerów (docs/specs/sync.md); pusty = lista tylko na tym Macu.
     public var syncFolder: String = ""
     /// Zwinięte grupy listy (po nazwie grupy).
@@ -66,6 +68,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         case probeTimeoutSeconds = "ProbeTimeoutSeconds", showLatency = "ShowLatency"
         case connectionLogEnabled = "ConnectionLogEnabled", collapsedGroups = "CollapsedGroups"
         case termLogEnabled = "TermLogEnabled", termLogFolder = "TermLogFolder", syncFolder = "SyncFolder", tailscaleOnHome = "TailscaleOnHome"
+        case keePassDatabase = "KeePassDatabase"
         case recentIds = "RecentIds", checkUpdates = "CheckUpdates", filesDualPane = "FilesDualPane"
         case theme = "Theme", themeVariantDark = "ThemeVariantDark", themeVariantLight = "ThemeVariantLight"
         case accentColor = "AccentColor"
@@ -91,6 +94,7 @@ public struct MacSettings: Codable, Equatable, Sendable {
         termLogEnabled = (try? c.decode(Bool.self, forKey: .termLogEnabled)) ?? false
         termLogFolder = (try? c.decode(String.self, forKey: .termLogFolder)) ?? ""
         tailscaleOnHome = (try? c.decode(Bool.self, forKey: .tailscaleOnHome)) ?? true
+        keePassDatabase = (try? c.decode(String.self, forKey: .keePassDatabase)) ?? ""
         syncFolder = (try? c.decode(String.self, forKey: .syncFolder)) ?? ""
         collapsedGroups = (try? c.decode([String].self, forKey: .collapsedGroups)) ?? []
         recentIds = (try? c.decode([String].self, forKey: .recentIds)) ?? []

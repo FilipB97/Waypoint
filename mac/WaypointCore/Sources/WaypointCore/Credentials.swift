@@ -130,6 +130,7 @@ public enum Credentials {
         }
         c.username = p.username
         c.domain = p.domain
+        c.passwordRef = p.passwordRef
         return c
     }
 
@@ -137,6 +138,7 @@ public enum Credentials {
     public static func connectAs(_ s: Server, user: String, domain: String) -> Server {
         var c = s
         c.credentialProfileId = ""
+        c.passwordRef = ""
         c.username = user.trimmingCharacters(in: .whitespaces)
         c.domain = domain.trimmingCharacters(in: .whitespaces)
         return c

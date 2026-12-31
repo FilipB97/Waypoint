@@ -2,7 +2,7 @@
 
 Goal: one modern app for every remote connection, replacing `mstsc.exe`, PuTTY, WinSCP and Postman
 day to day, with an easy way over from dated managers (mRemoteNG, RDCMan). Order reflects current
-priorities. Last updated for **v1.9.4**.
+priorities. Last updated for **v3.8.0**.
 
 ## Done
 
@@ -27,7 +27,10 @@ priorities. Last updated for **v1.9.4**.
   terminal sessions saved to files.
 - ✅ **Shared server list** — Windows and macOS through a synced folder, without passwords
   ([specs/sync.md](specs/sync.md)).
-- ✅ **Migration** — imports from mstsc history, `.rdp`, **mRemoteNG**, **RDCMan**,
+- ✅ **Password managers** — passwords read from 1Password, Bitwarden or KeePassXC when connecting; the server
+  only stores a reference to the entry.
+- ✅ **Tailscale** — tailnet computers on the Dashboard, hints in the connection check.
+- ✅ **Migration** — imports from `~/.ssh/config`, mstsc history, `.rdp`, **mRemoteNG**, **RDCMan**,
   **Remote Desktop Manager**, **FileZilla**; profile export/import.
 - ✅ **App** — multi-monitor session windows, focus mode, full screen, themes and palette presets,
   English / Polish, tray icon and global quick-connect hotkey, Wake-on-LAN, **auto-update**,
@@ -68,6 +71,9 @@ Full write-up: [REVIEW.md](REVIEW.md). The 2026-07 review items are done (PRs #1
 
 ## Later / ideas
 
+- **Virtual machine lists** — machines from **Proxmox VE**, **Hyper-V** and **Azure** next to the server list:
+  see their state, start and stop them, connect with one click. Proxmox has a REST API with tokens, Hyper-V is
+  reachable through PowerShell on Windows, Azure through the `az` tool. Order to decide when someone needs it.
 - Portable mode (settings next to the exe).
 - Tabs in multiple main windows on macOS (today: a tab can be moved to its own window).
 - Embedded VNC viewer on macOS (today: Screen Sharing).
