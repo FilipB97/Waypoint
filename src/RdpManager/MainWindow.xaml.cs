@@ -138,6 +138,8 @@ namespace RdpManager
             _tabs.ApplyTabStripStyle();   // margines paska / rozmiar ikon wg stylu (Domyślny/Minimal) — zanim wejdą karty
             UpdateToolbarMode();
 
+            DecorateSettingRows();
+            _appliedDisplay = (_settings.RdpDesktopWidth, _settings.RdpDesktopHeight, _settings.RdpScalePercent, _settings.UiScale);
             _reach.Start();   // sonda osiągalności: interwał + limit czasu z ustawień, pierwsza sonda gdy włączone
 
             ShowView("Dashboard");
@@ -272,7 +274,13 @@ namespace RdpManager
         private Core.PanelState _panel = new Core.PanelState(false);
 
         private bool RemoteScreenActive => _currentView == "Sessions" && _active != null && Core.PanelState.IsRemoteScreen(_active.Server.Protocol);
-        internal bool PanelCollapsed => _panel.IsCollapsed(RemoteScreenActive, _settings?.PanelAutoCollapse ?? true);
+        // W Ustawieniach panel niesie kategorie, więc nie może być zwinięty.
+        internal bool PanelCollapsed => _currentView != "Settings" && _panel.IsCollapsed(RemoteScreenActive, _settings?.PanelAutoCollapse ?? true);
+
+        private string _beforeSettings = "Dashboard";   // dokąd wraca strzałka w Ustawieniach
+
+        private void SettingsBack_Click(object sender, RoutedEventArgs e)
+            => ShowView(_beforeSettings == "Sessions" && _active == null ? "Dashboard" : _beforeSettings);
 
         /// <summary>Jedyne miejsce, które pokazuje i chowa panel (poza wysunięciem w trybie skupienia).</summary>
         internal void ApplyPanelVisibility(bool hidden)
@@ -291,7 +299,8 @@ namespace RdpManager
             bool full = Sidebar.Visibility == Visibility.Visible && !IsFocusPeeking;
             double panel = full ? Sidebar.Width : Rail.Visibility == Visibility.Visible ? Rail.Width : 0;
             TitleSpacer.Width = Math.Max(4, panel * scale - iconArea);
-            TitleName.Visibility = PanelToggleBtn.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+            TitleName.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+            PanelToggleBtn.Visibility = full && _currentView != "Settings" ? Visibility.Visible : Visibility.Collapsed;
             AppTitleBar.Height = Math.Max(Core.TabMetrics.StripMin, _tabs.StripHeight * scale);
             UpdateContentLayer(panel > 0);
         }
@@ -398,6 +407,7 @@ namespace RdpManager
         internal void ShowView(string view)
         {
             bool wasRest = _currentView == "Rest";
+            if (view == "Settings" && _currentView != "Settings") _beforeSettings = _currentView;
             _currentView = view;
             bool rest = view == "Rest";
             _restMode = rest;
@@ -408,15 +418,19 @@ namespace RdpManager
             ServerView.Visibility = view == "Server" ? Visibility.Visible : Visibility.Collapsed;
             SettingsView.Visibility = view == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
-            // Sidebar przełączamy TYLKO przy wejściu/wyjściu z REST (drzewo serwerów jest trwałe między widokami).
-            if (rest != wasRest)
+            // Panel ma trzy treści: serwery, kolekcje REST i kategorie ustawień. Lista serwerów jest trwała między widokami.
+            bool settings = view == "Settings", servers = !rest && !settings;
+            Visibility On(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            PanelNav.Visibility = PanelFooter.Visibility = On(!settings);
+            SettingsModule.Visibility = On(settings);
+            RestModule.Visibility = On(rest);
+            if (servers != (ServerListHost.Visibility == Visibility.Visible))
             {
-                SearchRow.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
-                ServerScroll.Visibility = rest ? Visibility.Collapsed : Visibility.Visible;
-                RestModule.Visibility = rest ? Visibility.Visible : Visibility.Collapsed;
-                if (rest) { TreeEmptyHint.Visibility = Visibility.Collapsed; BuildRestModule(); }
-                else RenderTree(SearchBox.Text);   // przywróć drzewo serwerów + chipy + hint
+                SearchRow.Visibility = ServerListHost.Visibility = On(servers);
+                TreeEmptyHint.Visibility = Visibility.Collapsed;
+                if (servers) RenderTree(SearchBox.Text);
             }
+            if (rest && !wasRest) BuildRestModule();
 
             SetNav(NavDashboard, IcoDashboard, view == "Dashboard");
             SetNav(NavRest, IcoRest, rest);
@@ -1052,17 +1066,18 @@ namespace RdpManager
                 var color = hex.Length == 0
                     ? DefaultAccentColor()
                     : (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-                var dot = new Border
+                var dot = new Button
                 {
-                    Width = 20, Height = 20, CornerRadius = Radii.Sm,
-                    Background = new SolidColorBrush(color),
-                    Margin = new Thickness(0, 0, 8, 0), Cursor = Cursors.Hand,
-                    BorderBrush = selected ? Res("Accent") : Res("Border"),
-                    BorderThickness = new Thickness(selected ? 2 : 1),
-                    ToolTip = L(key)
+                    Style = (Style)FindResource("PanelIconBtn"), Margin = new Thickness(2, 0, 0, 0), ToolTip = L(key),
+                    Content = new Border
+                    {
+                        Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Padding = new Thickness(2), BorderThickness = new Thickness(2),
+                        BorderBrush = selected ? Res("Accent") : Brushes.Transparent, Child = new Ellipse { Fill = new SolidColorBrush(color) }
+                    }
                 };
+                System.Windows.Automation.AutomationProperties.SetName(dot, L(key));
                 string h = hex;
-                dot.MouseLeftButtonUp += (s, e) =>
+                dot.Click += (s, e) =>
                 {
                     _settings.AccentColor = h;
                     ThemeManager.Apply(_settings.Theme, h, _settings.ThemeVariantDark, _settings.ThemeVariantLight);   // podgląd na żywo (akcent na wierzchu presetu)
@@ -1104,36 +1119,27 @@ namespace RdpManager
             {
                 bool selected = string.Equals(cur, p.Id, StringComparison.OrdinalIgnoreCase);
 
-                // Podgląd palety = trzy pasy (tło / powierzchnia / akcent) w proporcji 52/30/18 (jak w mockupie).
-                var bars = new Grid { Height = 30 };
-                bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52, GridUnitType.Star) });
-                bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30, GridUnitType.Star) });
-                bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18, GridUnitType.Star) });
-                void Bar(Color c, int col) { var b = new Border { Background = new SolidColorBrush(c) }; Grid.SetColumn(b, col); bars.Children.Add(b); }
-                Bar(p.Canvas, 0); Bar(p.Panel, 1); Bar(p.Accent, 2);
-                var preview = new Border { CornerRadius = Radii.Sm, ClipToBounds = true, Child = bars };
-
-                var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 7, 0, 0) };
-                nameRow.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = new SolidColorBrush(p.Accent), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) });
-                nameRow.Children.Add(new TextBlock
-                {
-                    Text = p.Name, Foreground = Res("TextPrim"), FontSize = (double)TryFindResource("FontSmall"),
-                    FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis
-                });
-
+                // Miniatura: tło palety, na nim powierzchnia i akcent.
+                var sample = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                sample.Children.Add(new Border { Width = 32, Height = 14, CornerRadius = Radii.Xs, Background = new SolidColorBrush(p.Panel), BorderBrush = Res("Border"), BorderThickness = new Thickness(1) });
+                sample.Children.Add(new Ellipse { Width = 14, Height = 14, Fill = new SolidColorBrush(p.Accent), Margin = new Thickness(6, 0, 0, 0) });
                 var sp = new StackPanel();
-                sp.Children.Add(preview);
-                sp.Children.Add(nameRow);
-                var card = new Border
+                sp.Children.Add(new Border { Height = 38, CornerRadius = Radii.Xs, Background = new SolidColorBrush(p.Canvas), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), Child = sample });
+                sp.Children.Add(new TextBlock
                 {
-                    Width = 172, CornerRadius = Radii.Md, Padding = new Thickness(9),
-                    Margin = new Thickness(0, 0, 10, 10), Cursor = Cursors.Hand, Background = Res("Panel"),
-                    BorderBrush = selected ? Res("Accent") : Res("Border"),
-                    BorderThickness = new Thickness(selected ? 2 : 1),
-                    Child = sp, ToolTip = p.Name
+                    Text = p.Name.Replace(" Dark", "").Replace(" Light", ""), Foreground = Res(selected ? "TextPrim" : "TextSec"), FontSize = (double)TryFindResource("FontSmall"),
+                    FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 5, 0, 1)
+                });
+                var card = new Button
+                {
+                    Style = (Style)FindResource("PanelBtn"), Height = double.NaN, Padding = new Thickness(0), Margin = new Thickness(2), ToolTip = p.Name,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Content = new Border { Padding = new Thickness(4), CornerRadius = Radii.Sm, BorderThickness = new Thickness(2), BorderBrush = selected ? Res("Accent") : Brushes.Transparent, Child = sp }
                 };
+                System.Windows.Automation.AutomationProperties.SetName(card, p.Name);
                 string id = p.Id;
-                card.MouseLeftButtonUp += (s, e) =>
+                card.Click += (s, e) =>
                 {
                     if (light) _settings.ThemeVariantLight = id; else _settings.ThemeVariantDark = id;
                     ThemeManager.Apply(_settings.Theme, _settings.AccentColor, _settings.ThemeVariantDark, _settings.ThemeVariantLight);
@@ -1203,7 +1209,8 @@ namespace RdpManager
         private void LoadSettingsForm()
         {
             _loadingSettings = true;
-            SettingsCats.SelectedIndex = 0;   // domyślna kategoria (Interfejs) → pokazuje pierwszą kartę
+            if (SettingsCats.SelectedIndex < 0) SettingsCats.SelectedIndex = 0;   // potem zostaje ostatnio oglądana kategoria
+            WireSettingsAutoSave();
             SetUiScale.Text = ((int)Math.Round(_settings.UiScale * 100)).ToString();
             SetBarDelay.Text = _settings.FullscreenBarDelayMs.ToString();
             SetFocusPeekOpacity.Text = _settings.FocusPeekOpacity.ToString();
@@ -1246,7 +1253,6 @@ namespace RdpManager
             AboutVersion.Text = string.Format(L("S.about.installedver"), verStr);
             AboutDataPath.Text = L("S.msg.about.datafolder") + " " + SettingsStore.Dir;
             _update?.RefreshAboutCard();   // karta aktualizacji + historia zmian (fallback od razu, GitHub w tle)
-            SettingsStatus.Text = "";
             _loadingSettings = false;
         }
 
@@ -1449,6 +1455,7 @@ namespace RdpManager
                 int target = AutoConnectList.Children.IndexOf(row);
                 AutoConnectList.Children.Insert(bottom ? target + 1 : target, dragged);
                 e.Handled = true;
+                SaveSettingsForm();   // kolejność na liście to kolejność łączenia
             };
             return row;
         }
@@ -1466,8 +1473,60 @@ namespace RdpManager
             if (_acDropRow != null) { _acDropRow.BorderThickness = new Thickness(0); _acDropRow = null; }
         }
 
-        private void SaveSettings_Click(object sender, RoutedEventArgs e)
+        private bool _settingsWired;
+
+        // Każda zmiana zapisuje się od razu: przełącznik i lista po wyborze, pole liczbowe po wyjściu z niego albo Enterze.
+        private void WireSettingsAutoSave()
         {
+            if (_settingsWired) return;
+            _settingsWired = true;
+            SettingsCards.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((_, e) =>
+            {
+                // Segmenty wyglądu mają własną ścieżkę (SegSetting_Changed), więc nie stosujemy ich drugi raz.
+                if (e.OriginalSource is RadioButton seg ? seg.Parent == ColorDepthSeg : e.OriginalSource is System.Windows.Controls.Primitives.ToggleButton) SaveSettingsForm();
+            }));
+            SettingsCards.AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new SelectionChangedEventHandler((_, e) =>
+            {
+                if (e.OriginalSource is ComboBox box && box != SetLanguage) SaveSettingsForm();
+            }));
+            SettingsCards.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
+            {
+                if (e.OriginalSource is System.Windows.Controls.TextBox) SaveSettingsForm();
+            }));
+            SettingsCards.AddHandler(KeyDownEvent, new System.Windows.Input.KeyEventHandler((_, e) =>
+            {
+                if (e.Key == Key.Enter && e.OriginalSource is System.Windows.Controls.TextBox) SaveSettingsForm();
+            }));
+        }
+
+        private void ScaleDown_Click(object sender, RoutedEventArgs e) => ZoomTo(_settings.UiScale - 0.1);
+        private void ScaleUp_Click(object sender, RoutedEventArgs e) => ZoomTo(_settings.UiScale + 0.1);
+
+        /// <summary>Dokłada ikonę przed treścią karty ustawienia (nazwa ikony w Tag).</summary>
+        private void DecorateSettingRows()
+        {
+            foreach (var page in SettingsCards.Children.OfType<Border>())
+                foreach (var row in ((page.Child as Panel)?.Children.OfType<Border>() ?? Enumerable.Empty<Border>()).ToList())
+                {
+                    if (!(row.Tag is string name) || !Enum.TryParse<Wpf.Ui.Controls.SymbolRegular>(name, out var symbol)) continue;
+                    var content = row.Child;
+                    row.Child = null;
+                    var icon = new Wpf.Ui.Controls.SymbolIcon
+                    {
+                        Symbol = symbol, FontSize = (double)FindResource("IconLg"), Margin = new Thickness(0, 0, 14, 0),
+                        VerticalAlignment = content is StackPanel ? VerticalAlignment.Top : VerticalAlignment.Center
+                    };
+                    icon.SetResourceReference(Wpf.Ui.Controls.IconElement.ForegroundProperty, "TextSec");
+                    var dock = new DockPanel();
+                    dock.Children.Add(icon);
+                    dock.Children.Add(content);
+                    row.Child = dock;
+                }
+        }
+
+        private void SaveSettingsForm()
+        {
+            if (_loadingSettings || _settings == null) return;
             if (int.TryParse(SetUiScale.Text.Trim(), out var us)) _settings.UiScale = Math.Clamp(us / 100.0, 0.7, 1.8);
             _settings.FullscreenBarDelayMs = int.TryParse(SetBarDelay.Text.Trim(), out var d) ? Math.Clamp(d, 0, 3000) : 450;
             _settings.FocusPeekOpacity = int.TryParse(SetFocusPeekOpacity.Text.Trim(), out var fpo) ? Math.Clamp(fpo, 0, 100) : 92;
@@ -1509,9 +1568,17 @@ namespace RdpManager
             _settings.ShowLatency = SetShowLatency.IsChecked == true;
             _settings.PanelAutoCollapse = SetPanelAuto.IsChecked == true;
 
+            // Pokaż to, co naprawdę zapisano: liczby spoza zakresu są przycinane.
+            SetUiScale.Text = ((int)Math.Round(_settings.UiScale * 100)).ToString();
+            SetBarDelay.Text = _settings.FullscreenBarDelayMs.ToString();
+            SetFocusPeekOpacity.Text = _settings.FocusPeekOpacity.ToString();
+            SetTermFontSize.Text = _settings.TerminalFontSize.ToString();
+            SetDefaultPort.Text = _settings.DefaultPort.ToString();
+            SetProbeTimeout.Text = _settings.ProbeTimeoutSeconds.ToString();
+            SetReachInterval.Text = _settings.ReachabilityIntervalSec.ToString();
+
             SettingsStore.Save(_settings);
             ApplySettings();
-            SettingsStatus.Text = L("S.st.saved");
         }
 
         private int ParseColorDepth() => RdpUtils.ParseColorDepth(SegTag(ColorDepthSeg));
@@ -1536,6 +1603,8 @@ namespace RdpManager
                 rb.IsChecked = (rb.Tag as string) == tag;
         }
 
+        private (int, int, int, double) _appliedDisplay;
+
         private void ApplySettings()
         {
             ConnectionLog.Enabled = _settings.ConnectionLogEnabled;
@@ -1545,9 +1614,15 @@ namespace RdpManager
             _reach?.ApplySettings();   // limit czasu sondy + interwał + wł/wył cyklu wg ustawień
 
             // Rozdzielczość / skalowanie RDP: renegocjuj w już otwartych sesjach (karty i osobne okna),
-            // żeby zmiana działała od razu, bez ponownego łączenia.
-            foreach (var s in _sessions) s.Resizer?.ApplyDisplaySettings();
-            foreach (var w in _sessionWindows) w.ApplyDisplaySettings();
+            // żeby zmiana działała od razu, bez ponownego łączenia. Tylko gdy to one się zmieniły: ustawienia zapisują się
+            // po każdym kliknięciu, a renegocjacja przemalowuje pulpit zdalny.
+            var display = (_settings.RdpDesktopWidth, _settings.RdpDesktopHeight, _settings.RdpScalePercent, _settings.UiScale);
+            if (display != _appliedDisplay)
+            {
+                _appliedDisplay = display;
+                foreach (var s in _sessions) s.Resizer?.ApplyDisplaySettings();
+                foreach (var w in _sessionWindows) w.ApplyDisplaySettings();
+            }
 
             // Cykliczne sprawdzanie aktualizacji wg tego samego przełącznika co start.
             _update?.ApplyCheckUpdatesSetting();
@@ -1606,6 +1681,7 @@ namespace RdpManager
         private void ShowSettingsCategory(int index)
         {
             if (SettingsCards == null) return;
+            SettingsScroll.ScrollToTop();
             if (index < 0) index = 0;
             int i = 0;
             foreach (var child in SettingsCards.Children)
@@ -1681,7 +1757,7 @@ namespace RdpManager
             try
             {
                 System.IO.File.WriteAllText(dlg.FileName, ProfileBackup.Serialize(_settings, _vm.Servers));
-                SettingsStatus.Text = L("S.st.exportedProfile");
+                SetStatus(L("S.st.exportedProfile"), StatusKind.Ok);
             }
             catch (Exception ex)
             {
@@ -1723,7 +1799,7 @@ namespace RdpManager
             try
             {
                 System.IO.File.WriteAllText(dlg.FileName, PasswordExport.Encrypt(passwords, first.Value));
-                SettingsStatus.Text = string.Format(L("S.st.exportedPasswords"), passwords.Count);
+                SetStatus(string.Format(L("S.st.exportedPasswords"), passwords.Count), StatusKind.Ok);
             }
             catch (Exception ex)
             {
@@ -1778,7 +1854,7 @@ namespace RdpManager
             PersistServers();
             RenderTree(SearchBox.Text);
             CheckReachabilityAsync();
-            SettingsStatus.Text = L("S.st.importedProfile");
+            SetStatus(L("S.st.importedProfile"), StatusKind.Ok);
         }
 
         // ---------- Ostatnie / Pulpit ----------
@@ -1971,19 +2047,21 @@ namespace RdpManager
 
         // Kolor etykiety protokołu (Compass §2). VNC dzieli kolor z RDP (pulpit zdalny), FTP z SFTP
         // (transfer plików), Serial z Telnet (terminal) — brak osobnych kluczy dla tych trzech.
-        internal Brush ProtocolBrush(RemoteProtocol p) => p switch
+        internal Brush ProtocolBrush(RemoteProtocol p) => Res(ProtocolBrushKey(p));
+
+        internal static string ProtocolBrushKey(RemoteProtocol p) => p switch
         {
-            RemoteProtocol.Rdp => Res("ProtoRdp"),
-            RemoteProtocol.Vnc => Res("ProtoRdp"),
-            RemoteProtocol.Glass => Res("ProtoRdp"),
-            RemoteProtocol.Ssh => Res("ProtoSsh"),
-            RemoteProtocol.Sftp => Res("ProtoSftp"),
-            RemoteProtocol.Ftp => Res("ProtoSftp"),
-            RemoteProtocol.Rest => Res("ProtoRest"),
-            RemoteProtocol.Http => Res("ProtoWeb"),
-            RemoteProtocol.Telnet => Res("ProtoTelnet"),
-            RemoteProtocol.Serial => Res("ProtoTelnet"),
-            _ => Res("TextSec")
+            RemoteProtocol.Rdp => "ProtoRdp",
+            RemoteProtocol.Vnc => "ProtoRdp",
+            RemoteProtocol.Glass => "ProtoRdp",
+            RemoteProtocol.Ssh => "ProtoSsh",
+            RemoteProtocol.Sftp => "ProtoSftp",
+            RemoteProtocol.Ftp => "ProtoSftp",
+            RemoteProtocol.Rest => "ProtoRest",
+            RemoteProtocol.Http => "ProtoWeb",
+            RemoteProtocol.Telnet => "ProtoTelnet",
+            RemoteProtocol.Serial => "ProtoTelnet",
+            _ => "TextSec"
         };
 
 
@@ -3308,7 +3386,7 @@ namespace RdpManager
 
         internal void DeleteServer(ServerInfo server)
         {
-            if (!AppMessage.Ask(L("S.msg.delete"), string.Format(L("S.msg.delete.title"), server.Name), L("S.m.delete.short"), danger: true))
+            if (!AppMessage.Ask(L("S.msg.delete"), string.Format(L("S.msg.delete.title"), server.Name), L("S.m.delete"), danger: true))
                 return;
 
             foreach (var open in _sessions.Where(x => x.Server == server).ToList())
@@ -3390,7 +3468,7 @@ namespace RdpManager
         private void DeleteServers(List<ServerInfo> servers)
         {
             if (servers.Count == 0) return;
-            if (!AppMessage.Ask(L("S.msg.bulkdelete"), string.Format(L("S.msg.bulkdelete.title"), servers.Count), L("S.m.delete.short"), danger: true))
+            if (!AppMessage.Ask(L("S.msg.bulkdelete"), string.Format(L("S.msg.bulkdelete.title"), servers.Count), L("S.m.delete"), danger: true))
                 return;
 
             foreach (var server in servers)

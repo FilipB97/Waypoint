@@ -95,20 +95,24 @@
 
 
     <sys:String x:Key="S.set.search">Search settings…</sys:String>
+    <sys:String x:Key="S.set.back">Back</sys:String>
+    <sys:String x:Key="S.scale.up">Zoom in</sys:String>
+    <sys:String x:Key="S.scale.down">Zoom out</sys:String>
+    <sys:String x:Key="S.set.data.folder">Data folder</sys:String>
+    <sys:String x:Key="S.set.data.backup">Backup of servers and settings</sys:String>
+    <sys:String x:Key="S.set.data.passwords">Passwords</sys:String>
+    <sys:String x:Key="S.set.data.passwords.sub">A separate file encrypted with a password you choose when exporting.</sys:String>
     <sys:String x:Key="S.set.iface">Interface</sys:String>
-    <sys:String x:Key="S.set.iface.sub">Appearance, theme and how the server list is shown.</sys:String>
     <sys:String x:Key="S.set.conn.sub">Defaults for new connections.</sys:String>
     <sys:String x:Key="S.set.behavior.sub">How the app behaves while you work.</sys:String>
     <sys:String x:Key="S.set.data.sub">Backups, profile import/export and updates.</sys:String>
-    <sys:String x:Key="S.set.sec.appearance">APPEARANCE</sys:String>
-    <sys:String x:Key="S.set.sec.list">SERVER LIST</sys:String>
-    <sys:String x:Key="S.set.sec.advanced">ADVANCED</sys:String>
-    <sys:String x:Key="S.set.sec.updates">UPDATES</sys:String>
-    <sys:String x:Key="S.set.sec.about">ABOUT</sys:String>
-    <sys:String x:Key="S.set.sec.changelog">CHANGELOG</sys:String>
-    <sys:String x:Key="S.set.sec.rdpdefaults">DEFAULT RDP</sys:String>
-    <sys:String x:Key="S.set.sec.network">NETWORK</sys:String>
-    <sys:String x:Key="S.set.sec.profiles">CREDENTIAL PROFILES</sys:String>
+    <sys:String x:Key="S.set.sec.appearance">Appearance</sys:String>
+    <sys:String x:Key="S.set.sec.list">Server list</sys:String>
+    <sys:String x:Key="S.set.sec.advanced">Advanced</sys:String>
+    <sys:String x:Key="S.set.sec.changelog">Changelog</sys:String>
+    <sys:String x:Key="S.set.sec.rdpdefaults">Remote desktop (RDP)</sys:String>
+    <sys:String x:Key="S.set.sec.network">Network</sys:String>
+    <sys:String x:Key="S.set.sec.profiles">Credential profiles</sys:String>
     <sys:String x:Key="S.set.redirclip">Redirect clipboard</sys:String>
     <sys:String x:Key="S.set.redirdrives">Redirect drives and printers</sys:String>
     <sys:String x:Key="S.set.kbdhook">Windows key combinations (Win, Alt+Tab)</sys:String>
@@ -132,17 +136,17 @@
     <sys:String x:Key="S.chg.fix">FIX</sys:String>
     <sys:String x:Key="S.chg.latest">NEW</sys:String>
     <sys:String x:Key="S.set.uiscale">UI scale (%)</sys:String>
-    <sys:String x:Key="S.set.uiscale.sub">Ctrl + mouse wheel</sys:String>
+    <sys:String x:Key="S.set.uiscale.sub">Percent; Ctrl and the mouse wheel work too</sys:String>
     <sys:String x:Key="S.set.bardelay">Fullscreen bar delay (ms)</sys:String>
     <sys:String x:Key="S.set.focuspeekopacity">Focus-mode panel opacity (%)</sys:String>
     <sys:String x:Key="S.set.termfontsize">Terminal font size (8-24)</sys:String>
     <sys:String x:Key="S.set.theme">Theme</sys:String>
-    <sys:String x:Key="S.set.themepreset">Palette preset</sys:String>
+    <sys:String x:Key="S.set.themepreset">Palette</sys:String>
     <sys:String x:Key="S.theme.dark">Dark</sys:String>
     <sys:String x:Key="S.theme.light">Light</sys:String>
     <sys:String x:Key="S.theme.system">System</sys:String>
     <sys:String x:Key="S.set.language">Język / Language</sys:String>
-    <sys:String x:Key="S.set.liststyle">List view style</sys:String>
+    <sys:String x:Key="S.set.liststyle">List style</sys:String>
     <sys:String x:Key="S.liststyle.default">Default</sys:String>
     <sys:String x:Key="S.liststyle.minimal">Minimal</sys:String>
     <sys:String x:Key="S.liststyle.dense">Dense</sys:String>
@@ -162,7 +166,7 @@
     <sys:String x:Key="S.tabstyle.default">Rounded</sys:String>
     <sys:String x:Key="S.tabstyle.block">Block</sys:String>
     <sys:String x:Key="S.tabstyle.marker">Marker</sys:String>
-    <sys:String x:Key="S.set.showlatency">Show latency (ms) in list</sys:String>
+    <sys:String x:Key="S.set.showlatency">Show the response time next to the server name</sys:String>
     <sys:String x:Key="S.set.border">Window border</sys:String>
     <sys:String x:Key="S.border.none">None</sys:String>
     <sys:String x:Key="S.border.brand">Brand</sys:String>
@@ -253,7 +257,6 @@
     <sys:String x:Key="S.set.exportprofile">Export profile…</sys:String>
     <sys:String x:Key="S.set.importprofile">Import profile…</sys:String>
     <sys:String x:Key="S.set.backupnote">The backup includes servers and settings (no passwords — those stay in Windows Credential Manager).</sys:String>
-    <sys:String x:Key="S.set.save">Save settings</sys:String>
 
     <!-- pass 2: connection bar, canvas, fullscreen bar -->
     <sys:String x:Key="S.winauth">Windows account</sys:String>
@@ -292,11 +295,11 @@
     <sys:String x:Key="S.dock.tip">Put the session back as a tab in the manager</sys:String>
 
     <!-- dialog: server -->
-    <sys:String x:Key="S.se.title">Server</sys:String>
+    <sys:String x:Key="S.se.title">Edit server</sys:String>
     <sys:String x:Key="S.se.section.conn">Connection</sys:String>
-    <sys:String x:Key="S.se.section.auth">Authentication</sys:String>
+    <sys:String x:Key="S.se.section.auth">Login</sys:String>
     <sys:String x:Key="S.se.section.rdp">RDP options</sys:String>
-    <sys:String x:Key="S.se.protocol">Protocol</sys:String>
+    <sys:String x:Key="S.se.protocol">Connection type</sys:String>
     <sys:String x:Key="S.se.keypath">Private key (optional)</sys:String>
     <sys:String x:Key="S.se.keypath.ph">path to key file — empty = password only</sys:String>
     <sys:String x:Key="S.se.comport">Serial port (COM)</sys:String>
@@ -342,9 +345,10 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog">Program / alias</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog.ph">empty = full desktop; e.g. notepad.exe, C:\App\a.exe or ||AliasApp</sys:String>
     <sys:String x:Key="S.se.remoteapp.args">Arguments (optional)</sys:String>
-    <sys:String x:Key="S.se.mac">MAC address — Wake-on-LAN (optional)</sys:String>
+    <sys:String x:Key="S.se.mac">MAC address for Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.mac.ph">e.g. AA:BB:CC:DD:EE:FF</sys:String>
-    <sys:String x:Key="S.se.tags">Tags (comma-separated) — used by search filtering</sys:String>
+    <sys:String x:Key="S.se.tags">Tags</sys:String>
+    <sys:String x:Key="S.se.more">Notes and Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.tags.ph">e.g. prod, clientA, db</sys:String>
     <sys:String x:Key="S.se.notes">Notes</sys:String>
     <sys:String x:Key="S.se.notes.ph">Any notes about this server (shown on row hover)</sys:String>
@@ -363,7 +367,6 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.cancel">Cancel</sys:String>
     <sys:String x:Key="S.yes">Yes</sys:String>
     <sys:String x:Key="S.no">No</sys:String>
-    <sys:String x:Key="S.m.delete.short">Delete</sys:String>
     <sys:String x:Key="S.msg.bulkdelete.title">Delete the selected servers ({0})?</sys:String>
     <sys:String x:Key="S.trust.connect">Trust and connect</sys:String>
     <sys:String x:Key="S.trust.replace">Trust the new one</sys:String>
@@ -446,7 +449,6 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.st.copyempty">Nothing to copy</sys:String>
     <sys:String x:Key="S.st.importedMstsc">Imported from mstsc: {0}</sys:String>
     <sys:String x:Key="S.st.exported">Exported to {0}</sys:String>
-    <sys:String x:Key="S.st.saved">Saved ✓</sys:String>
     <sys:String x:Key="S.st.exportedProfile">Profile exported ✓</sys:String>
     <sys:String x:Key="S.m.broadcast">Broadcast to all SSH…</sys:String>
     <sys:String x:Key="S.m.find">Find in buffer…</sys:String>

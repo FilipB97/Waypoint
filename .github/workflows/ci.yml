@@ -90,7 +90,7 @@ jobs:
           $scenes["ciemny-ustawienia"] = @{ Theme = "Dark"; Do = { Click "PanelSettings" } }
           $scenes["jasny-ustawienia"] = @{ Theme = "Light"; Do = { Click "PanelSettings" } }
           $scenes["jasny-edycja"] = @{ Theme = "Light"; Do = { RightClickOn "Produkcja: web"; ClickName "Edytuj…" } }
-          $scenes["ciemny-usuwanie"] = @{ Theme = "Dark"; Do = { RightClickOn "ERP testowy"; ClickName "Usuń…" } }
+          $scenes["ciemny-usuwanie"] = @{ Theme = "Dark"; Do = { RightClickOn "ERP testowy"; ClickName "Usuń" } }
           $scenes["ciemny-logowanie"] = @{ Theme = "Dark"; AutoConnectServerIds = @("db") }
           $scenes["jasny-przerwane"] = @{ Theme = "Light"; AutoConnectServerIds = @("rdp") }
           $scenes["ciemny-filtr"] = @{ Theme = "Dark"; Do = { Click "FilterBtn" } }

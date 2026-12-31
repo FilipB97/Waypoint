@@ -95,20 +95,24 @@
 
 
     <sys:String x:Key="S.set.search">Szukaj w ustawieniach…</sys:String>
+    <sys:String x:Key="S.set.back">Wróć</sys:String>
+    <sys:String x:Key="S.scale.up">Powiększ</sys:String>
+    <sys:String x:Key="S.scale.down">Pomniejsz</sys:String>
+    <sys:String x:Key="S.set.data.folder">Folder z danymi</sys:String>
+    <sys:String x:Key="S.set.data.backup">Kopia serwerów i ustawień</sys:String>
+    <sys:String x:Key="S.set.data.passwords">Hasła</sys:String>
+    <sys:String x:Key="S.set.data.passwords.sub">Osobny plik zaszyfrowany hasłem, które podasz przy eksporcie.</sys:String>
     <sys:String x:Key="S.set.iface">Interfejs</sys:String>
-    <sys:String x:Key="S.set.iface.sub">Wygląd, motyw i sposób wyświetlania listy serwerów.</sys:String>
     <sys:String x:Key="S.set.conn.sub">Domyślne parametry nowych połączeń.</sys:String>
     <sys:String x:Key="S.set.behavior.sub">Jak aplikacja zachowuje się podczas pracy.</sys:String>
     <sys:String x:Key="S.set.data.sub">Kopie danych, import/eksport profilu i aktualizacje.</sys:String>
-    <sys:String x:Key="S.set.sec.appearance">WYGLĄD</sys:String>
-    <sys:String x:Key="S.set.sec.list">LISTA SERWERÓW</sys:String>
-    <sys:String x:Key="S.set.sec.advanced">ZAAWANSOWANE</sys:String>
-    <sys:String x:Key="S.set.sec.updates">AKTUALIZACJE</sys:String>
-    <sys:String x:Key="S.set.sec.about">O PROGRAMIE</sys:String>
-    <sys:String x:Key="S.set.sec.changelog">HISTORIA ZMIAN</sys:String>
-    <sys:String x:Key="S.set.sec.rdpdefaults">DOMYŚLNE RDP</sys:String>
-    <sys:String x:Key="S.set.sec.network">SIEĆ</sys:String>
-    <sys:String x:Key="S.set.sec.profiles">PROFILE POŚWIADCZEŃ</sys:String>
+    <sys:String x:Key="S.set.sec.appearance">Wygląd</sys:String>
+    <sys:String x:Key="S.set.sec.list">Lista serwerów</sys:String>
+    <sys:String x:Key="S.set.sec.advanced">Zaawansowane</sys:String>
+    <sys:String x:Key="S.set.sec.changelog">Historia zmian</sys:String>
+    <sys:String x:Key="S.set.sec.rdpdefaults">Pulpit zdalny (RDP)</sys:String>
+    <sys:String x:Key="S.set.sec.network">Sieć</sys:String>
+    <sys:String x:Key="S.set.sec.profiles">Profile poświadczeń</sys:String>
     <sys:String x:Key="S.set.redirclip">Przekieruj schowek</sys:String>
     <sys:String x:Key="S.set.redirdrives">Przekieruj dyski i drukarki</sys:String>
     <sys:String x:Key="S.set.kbdhook">Skróty Windows (Win, Alt+Tab)</sys:String>
@@ -132,17 +136,17 @@
     <sys:String x:Key="S.chg.fix">POPRAWKA</sys:String>
     <sys:String x:Key="S.chg.latest">NOWA</sys:String>
     <sys:String x:Key="S.set.uiscale">Skala interfejsu (%)</sys:String>
-    <sys:String x:Key="S.set.uiscale.sub">Ctrl + kółko myszy</sys:String>
+    <sys:String x:Key="S.set.uiscale.sub">Procenty; działa też Ctrl i kółko myszy</sys:String>
     <sys:String x:Key="S.set.bardelay">Opóźnienie paska pełnoekranowego (ms)</sys:String>
     <sys:String x:Key="S.set.focuspeekopacity">Krycie panelu w trybie skupienia (%)</sys:String>
     <sys:String x:Key="S.set.termfontsize">Rozmiar czcionki terminala (8-24)</sys:String>
     <sys:String x:Key="S.set.theme">Motyw</sys:String>
-    <sys:String x:Key="S.set.themepreset">Preset palety</sys:String>
+    <sys:String x:Key="S.set.themepreset">Paleta</sys:String>
     <sys:String x:Key="S.theme.dark">Ciemny</sys:String>
     <sys:String x:Key="S.theme.light">Jasny</sys:String>
     <sys:String x:Key="S.theme.system">Systemowy</sys:String>
     <sys:String x:Key="S.set.language">Język / Language</sys:String>
-    <sys:String x:Key="S.set.liststyle">Styl widoku listy</sys:String>
+    <sys:String x:Key="S.set.liststyle">Styl listy</sys:String>
     <sys:String x:Key="S.liststyle.default">Domyślny</sys:String>
     <sys:String x:Key="S.liststyle.minimal">Minimalistyczny</sys:String>
     <sys:String x:Key="S.liststyle.dense">Gęsty</sys:String>
@@ -162,7 +166,7 @@
     <sys:String x:Key="S.tabstyle.default">Zaokrąglony</sys:String>
     <sys:String x:Key="S.tabstyle.block">Blokowy</sys:String>
     <sys:String x:Key="S.tabstyle.marker">Znacznik</sys:String>
-    <sys:String x:Key="S.set.showlatency">Pokazuj opóźnienia (ms) w liście</sys:String>
+    <sys:String x:Key="S.set.showlatency">Pokazuj czas odpowiedzi obok nazwy serwera</sys:String>
     <sys:String x:Key="S.set.border">Obwódka okna</sys:String>
     <sys:String x:Key="S.border.none">Brak</sys:String>
     <sys:String x:Key="S.border.brand">Marka</sys:String>
@@ -253,7 +257,6 @@
     <sys:String x:Key="S.set.exportprofile">Eksportuj profil…</sys:String>
     <sys:String x:Key="S.set.importprofile">Importuj profil…</sys:String>
     <sys:String x:Key="S.set.backupnote">Kopia zawiera serwery i ustawienia (bez haseł — te zostają w Windows Credential Manager).</sys:String>
-    <sys:String x:Key="S.set.save">Zapisz ustawienia</sys:String>
 
     <!-- pass 2: pasek połączenia, kanwa, pasek pełnoekranowy -->
     <sys:String x:Key="S.winauth">Konto Windows</sys:String>
@@ -292,11 +295,11 @@
     <sys:String x:Key="S.dock.tip">Wstaw sesję z powrotem jako kartę w managerze</sys:String>
 
     <!-- dialog: serwer -->
-    <sys:String x:Key="S.se.title">Serwer</sys:String>
+    <sys:String x:Key="S.se.title">Edytuj serwer</sys:String>
     <sys:String x:Key="S.se.section.conn">Połączenie</sys:String>
-    <sys:String x:Key="S.se.section.auth">Uwierzytelnianie</sys:String>
+    <sys:String x:Key="S.se.section.auth">Logowanie</sys:String>
     <sys:String x:Key="S.se.section.rdp">Opcje RDP</sys:String>
-    <sys:String x:Key="S.se.protocol">Protokół</sys:String>
+    <sys:String x:Key="S.se.protocol">Typ połączenia</sys:String>
     <sys:String x:Key="S.se.keypath">Klucz prywatny (opcjonalnie)</sys:String>
     <sys:String x:Key="S.se.keypath.ph">ścieżka do pliku klucza — puste = tylko hasło</sys:String>
     <sys:String x:Key="S.se.comport">Port szeregowy (COM)</sys:String>
@@ -342,9 +345,10 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog">Program / alias</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog.ph">puste = pełny pulpit; np. notepad.exe, C:\App\a.exe lub ||AliasApp</sys:String>
     <sys:String x:Key="S.se.remoteapp.args">Argumenty (opcjonalnie)</sys:String>
-    <sys:String x:Key="S.se.mac">Adres MAC — Wake-on-LAN (opcjonalnie)</sys:String>
+    <sys:String x:Key="S.se.mac">Adres MAC do Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.mac.ph">np. AA:BB:CC:DD:EE:FF</sys:String>
-    <sys:String x:Key="S.se.tags">Tagi (po przecinku) — do filtrowania w wyszukiwarce</sys:String>
+    <sys:String x:Key="S.se.tags">Tagi</sys:String>
+    <sys:String x:Key="S.se.more">Notatki i Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.tags.ph">np. prod, klientA, baza</sys:String>
     <sys:String x:Key="S.se.notes">Notatki</sys:String>
     <sys:String x:Key="S.se.notes.ph">Dowolne notatki o serwerze (widoczne po najechaniu na wiersz)</sys:String>
@@ -363,7 +367,6 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.cancel">Anuluj</sys:String>
     <sys:String x:Key="S.yes">Tak</sys:String>
     <sys:String x:Key="S.no">Nie</sys:String>
-    <sys:String x:Key="S.m.delete.short">Usuń</sys:String>
     <sys:String x:Key="S.msg.bulkdelete.title">Usunąć zaznaczone serwery ({0})?</sys:String>
     <sys:String x:Key="S.trust.connect">Zaufaj i połącz</sys:String>
     <sys:String x:Key="S.trust.replace">Zaufaj nowemu</sys:String>
@@ -446,7 +449,6 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.st.copyempty">Brak wartości do skopiowania</sys:String>
     <sys:String x:Key="S.st.importedMstsc">Zaimportowano z mstsc: {0}</sys:String>
     <sys:String x:Key="S.st.exported">Wyeksportowano do {0}</sys:String>
-    <sys:String x:Key="S.st.saved">Zapisano ✓</sys:String>
     <sys:String x:Key="S.st.exportedProfile">Wyeksportowano profil ✓</sys:String>
     <sys:String x:Key="S.m.broadcast">Broadcast do wszystkich SSH…</sys:String>
     <sys:String x:Key="S.m.find">Szukaj w buforze…</sys:String>

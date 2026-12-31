@@ -180,9 +180,8 @@
              wiersze dwukolumnowe (etykieta z lewej / kontrolka z prawej), kontrolki segmentowe. ===== -->
         <Style x:Key="SetPageHead" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="{StaticResource FontTitle}"/>
-            <Setter Property="LineHeight" Value="{StaticResource LineTitle}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="{StaticResource FontHeading}"/>
         </Style>
         <Style x:Key="SetPageSub" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
@@ -191,19 +190,20 @@
             <Setter Property="Margin" Value="0,6,0,20"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
-        <!-- Pod-sekcja (WYGLĄD / LISTA SERWERÓW …) -->
+        <!-- Tytuł sekcji nad grupą kart -->
         <Style x:Key="SetSec" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextTer}"/>
-            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0,18,0,2"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,20,0,8"/>
         </Style>
-        <!-- Wiersz ustawienia: cienki dzielnik u dołu, wyśrodkowanie w pionie -->
+        <!-- Ustawienie = karta. Tag to nazwa ikony; dokłada ją DecorateSettingRows. -->
         <Style x:Key="SetRow" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="Padding" Value="0,12"/>
-            <Setter Property="MinHeight" Value="46"/>
+            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="MinHeight" Value="52"/>
         </Style>
         <Style x:Key="SetLbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
@@ -415,7 +415,7 @@
                         <RowDefinition Height="Auto"/>   <!-- stopka -->
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Margin="8,8,8,0">
+                    <StackPanel x:Name="PanelNav" Grid.Row="0" Margin="8,8,8,0">
                         <Button x:Name="PanelDashboard" Style="{DynamicResource PanelBtn}" Tag="Dashboard" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon x:Name="PanelIcoDashboard" Symbol="Home24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
@@ -458,7 +458,7 @@
                     <!-- Grid, nie sam ScrollViewer: w układzie grup „Płaskie sekcje" nagłówek bieżącej grupy
                          przykleja się do góry i musi leżeć NAD przewijaną treścią. WPF nie ma position:sticky,
                          więc to nakładka aktualizowana w ScrollChanged (ServerTreeController.UpdateStickyHeader). -->
-                    <Grid Grid.Row="2">
+                    <Grid x:Name="ServerListHost" Grid.Row="2">
                     <ScrollViewer x:Name="ServerScroll" VerticalScrollBarVisibility="Auto" Padding="8,0"
                                   ScrollChanged="ServerScroll_ScrollChanged">
                         <AdornerDecorator>
@@ -524,6 +524,111 @@
                         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="8,0">
                             <StackPanel x:Name="RestModuleTree"/>
                         </ScrollViewer>
+                    </Grid>
+
+                    <!-- Kategorie ustawień zamiast listy serwerów. -->
+                    <Grid x:Name="SettingsModule" Grid.RowSpan="4" Visibility="Collapsed" Margin="8,8,8,0">
+                        <Grid.Resources>
+                            <!-- Pozycja lewej nawigacji Ustawień: przezroczysta; hover/zaznaczenie = tło Panel + pasek akcentu. -->
+                    <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+                        <Setter Property="Margin" Value="0,1"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Grid>
+                                        <Border x:Name="Bd" CornerRadius="{StaticResource RadiusSm}" Background="Transparent"
+                                                BorderThickness="2" BorderBrush="Transparent"/>
+                                        <Border x:Name="HoverFill" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource RailHover}" Opacity="0"/>
+                                        <Grid Margin="0,8">
+                                            <Border x:Name="Bar" Width="3" CornerRadius="{StaticResource RadiusXs}" HorizontalAlignment="Left"
+                                                    Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                        </Grid>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.11" EasingFunction="{StaticResource EaseStandard}"/></Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.11" EasingFunction="{StaticResource EaseStandard}"/></Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                            <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                        </Grid.Resources>
+                        <StackPanel>
+                            <Button x:Name="SettingsBack" Style="{DynamicResource PanelBtn}" Click="SettingsBack_Click" ToolTip="{DynamicResource S.set.back}" AutomationProperties.Name="{DynamicResource S.set.back}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                    <TextBlock Text="{DynamicResource S.nav.settings}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ui:TextBox x:Name="SettingsSearch" PlaceholderText="{DynamicResource S.set.search}" Margin="4,8,4,8" TextChanged="SettingsSearch_TextChanged">
+                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24"/></ui:TextBox.Icon>
+                            </ui:TextBox>
+                    <ListBox x:Name="SettingsCats" SelectionChanged="SettingsCat_Changed"
+                             Background="Transparent" BorderThickness="0"
+                             ItemContainerStyle="{StaticResource SettingsNavItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Options24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.iface}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="PlugConnected24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.conn}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="WrenchScrewdriver24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.behavior}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Flash24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.autoconnect}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Person24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.profiles}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Database24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.set.data}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Info24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                                <TextBlock Text="{DynamicResource S.nav.about}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ListBoxItem>
+                    </ListBox>
+                        </StackPanel>
                     </Grid>
 
                     <Border x:Name="PanelFooter" Grid.Row="3" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,6" Margin="8,0">
@@ -754,123 +859,18 @@
 
             <!-- Ustawienia -->
             <Grid x:Name="SettingsView" Visibility="Collapsed">
-                <Grid.Resources>
-                    <!-- Pozycja lewej nawigacji Ustawień: przezroczysta; hover/zaznaczenie = tło Panel + pasek akcentu. -->
-                    <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
-                        <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
-                        <Setter Property="Margin" Value="0,2"/>
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Grid>
-                                        <Border x:Name="Bd" CornerRadius="{StaticResource RadiusSm}" Background="Transparent"
-                                                BorderThickness="2" BorderBrush="Transparent"/>
-                                        <Border x:Name="HoverFill" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource Panel}" Opacity="0"/>
-                                        <Grid Margin="12,10">
-                                            <Border x:Name="Bar" Width="3" CornerRadius="{StaticResource RadiusXs}" HorizontalAlignment="Left"
-                                                    Background="{DynamicResource Accent}" Visibility="Collapsed"/>
-                                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
-                                        </Grid>
-                                    </Grid>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Trigger.EnterActions>
-                                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.11" EasingFunction="{StaticResource EaseStandard}"/></Storyboard></BeginStoryboard>
-                                            </Trigger.EnterActions>
-                                            <Trigger.ExitActions>
-                                                <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.11" EasingFunction="{StaticResource EaseStandard}"/></Storyboard></BeginStoryboard>
-                                            </Trigger.ExitActions>
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Panel}"/>
-                                            <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                                            <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
-                                        </Trigger>
-                                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Grid.Resources>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- Lewa kolumna: tytuł + wyszukiwanie + kategorie -->
-                <StackPanel Grid.Column="0" Width="214" Margin="20,24,6,16">
-                    <TextBlock Text="{DynamicResource S.nav.settings}" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" Margin="4,0,0,16"/>
-                    <ui:TextBox x:Name="SettingsSearch" PlaceholderText="{DynamicResource S.set.search}" Margin="0,0,0,12"
-                                TextChanged="SettingsSearch_TextChanged">
-                        <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24"/></ui:TextBox.Icon>
-                    </ui:TextBox>
-                    <ListBox x:Name="SettingsCats" SelectionChanged="SettingsCat_Changed"
-                             Background="Transparent" BorderThickness="0"
-                             ItemContainerStyle="{StaticResource SettingsNavItem}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Options24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.iface}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="PlugConnected24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.conn}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="WrenchScrewdriver24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.behavior}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Flash24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.autoconnect}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Person24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.profiles}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Database24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.set.data}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                        <ListBoxItem>
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Info24" FontSize="{StaticResource IconMd}" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                                <TextBlock Text="{DynamicResource S.nav.about}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ListBoxItem>
-                    </ListBox>
-                </StackPanel>
-
-                <!-- Prawa kolumna: treść wybranej kategorii (lub wyniki wyszukiwania) -->
-                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="SettingsCards" Margin="12,24,40,24" MaxWidth="1400" HorizontalAlignment="Stretch">
+                <!-- Treść wybranej kategorii (lub wyniki wyszukiwania). Kategorie są w panelu: SettingsModule. -->
+                <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="SettingsCards" Margin="28,24,28,40" MaxWidth="780" HorizontalAlignment="Stretch">
 
                     <!-- Interfejs -->
                     <Border Padding="0">
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.iface}" Style="{DynamicResource SetPageHead}"/>
-                            <TextBlock Text="{DynamicResource S.set.iface.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <TextBlock Text="{DynamicResource S.set.sec.appearance}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="DarkTheme24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.theme}" Style="{DynamicResource SetLbl}"/>
@@ -884,12 +884,14 @@
                                 </Grid>
                             </Border>
 
-                            <TextBlock Text="{DynamicResource S.set.themepreset}" Foreground="{DynamicResource TextSec}"
-                                       FontSize="{StaticResource FontBody}" Margin="0,14,0,8"/>
-                            <!-- Siatka presetów palety (Compass §4.9) — budowana w kodzie (BuildThemePresets). -->
-                            <WrapPanel x:Name="ThemePresetGrid" Orientation="Horizontal" MaxWidth="780"/>
+                            <Border Style="{DynamicResource SetRow}" Tag="Color24" Padding="16,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.set.themepreset}" Style="{DynamicResource SetLbl}" Margin="0,2,0,10"/>
+                                    <UniformGrid x:Name="ThemePresetGrid" Columns="6" Margin="-34,0,-4,0"/>
+                                </StackPanel>
+                            </Border>
 
-                            <Border Style="{DynamicResource SetRow}" Margin="0,16,0,0">
+                            <Border Style="{DynamicResource SetRow}" Tag="PaintBrush24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.accent}" Style="{DynamicResource SetLbl}"/>
@@ -898,7 +900,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="LocalLanguage24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.language}" Style="{DynamicResource SetLbl}"/>
@@ -909,20 +911,28 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ZoomIn24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S.set.uiscale}" Style="{DynamicResource SetLbl}"/>
                                         <TextBlock Text="{DynamicResource S.set.uiscale.sub}" Style="{DynamicResource SetSub}"/>
                                     </StackPanel>
-                                    <ui:TextBox x:Name="SetUiScale" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{DynamicResource PanelIconBtn}" Click="ScaleDown_Click" ToolTip="{DynamicResource S.scale.down}" AutomationProperties.Name="{DynamicResource S.scale.down}">
+                                            <ui:SymbolIcon Symbol="Subtract24" FontSize="{StaticResource IconMd}"/>
+                                        </Button>
+                                        <ui:TextBox x:Name="SetUiScale" Width="64" Margin="4,0" TextAlignment="Center" ClearButtonEnabled="False"/>
+                                        <Button Style="{DynamicResource PanelIconBtn}" Click="ScaleUp_Click" ToolTip="{DynamicResource S.scale.up}" AutomationProperties.Name="{DynamicResource S.scale.up}">
+                                            <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}"/>
+                                        </Button>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
 
                             <TextBlock Text="{DynamicResource S.set.sec.list}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TextBulletListLtr24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -939,7 +949,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="GroupList24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -956,7 +966,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowSort24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -973,7 +983,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TabDesktop24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -990,7 +1000,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="PanelLeftContract24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.panelauto}" Style="{DynamicResource SetLbl}" TextWrapping="Wrap" Margin="0,0,12,0"/>
@@ -998,7 +1008,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="Timer24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.showlatency}" Style="{DynamicResource SetLbl}"/>
@@ -1008,7 +1018,7 @@
 
                             <TextBlock Text="{DynamicResource S.set.sec.advanced}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="FullScreenMaximize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.bardelay}" Style="{DynamicResource SetLbl}"/>
@@ -1016,7 +1026,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Eye24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.focuspeekopacity}" Style="{DynamicResource SetLbl}"/>
@@ -1024,7 +1034,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TextFont24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.termfontsize}" Style="{DynamicResource SetLbl}"/>
@@ -1032,7 +1042,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="BorderAll24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.border}" Style="{DynamicResource SetLbl}"/>
@@ -1055,14 +1065,14 @@
                             <TextBlock Text="{DynamicResource S.set.conn.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <TextBlock Text="{DynamicResource S.set.sec.rdpdefaults}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="NumberSymbol24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.port}" Style="{DynamicResource SetLbl}"/>
                                     <ui:TextBox x:Name="SetDefaultPort" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Desktop24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1084,7 +1094,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ResizeLarge24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1106,7 +1116,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Color24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.colordepth}" Style="{DynamicResource SetLbl}"/>
@@ -1119,14 +1129,14 @@
                                     </Border>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Clipboard24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.redirclip}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetRedirClip" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Keyboard24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1139,7 +1149,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="HardDrive24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.redirdrives}" Style="{DynamicResource SetLbl}"/>
@@ -1148,7 +1158,7 @@
                             </Border>
 
                             <TextBlock Text="{DynamicResource S.set.sec.network}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Timer24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1158,7 +1168,7 @@
                                     <ui:TextBox x:Name="SetProbeTimeout" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowClockwise24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.autoreconnect}" Style="{DynamicResource SetLbl}"/>
@@ -1181,63 +1191,63 @@
                             <TextBlock Text="{DynamicResource S.set.behavior}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.behavior.sub}" Style="{DynamicResource SetPageSub}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Pulse24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.reach}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetReachEnabled" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Clock24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.reachinterval}" Style="{DynamicResource SetLbl}"/>
                                     <ui:TextBox x:Name="SetReachInterval" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="QuestionCircle24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.confirmclose}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetConfirmClose" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="History24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.connlog}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetConnLog" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Open24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.opennewwin}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetOpenNewWindow" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Maximize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.immersive}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetImmersive" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowMinimize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.traymin}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetMinimizeToTray" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Flash24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.hotkey}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetHotkey" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowUndo24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.restoreprompt}" Style="{DynamicResource SetLbl}"/>
@@ -1252,7 +1262,7 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.autoconnect}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.autoconnect.hint}" Style="{DynamicResource SetPageSub}"/>
-                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="10,6">
+                            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusSm}" Padding="12,8">
                                 <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="AutoConnectList"/>
                                 </ScrollViewer>
@@ -1265,7 +1275,7 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.profiles}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.profiles.hint}" Style="{DynamicResource SetPageSub}"/>
-                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="10,6">
+                            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusSm}" Padding="12,8">
                                 <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="ProfilesList"/>
                                 </ScrollViewer>
@@ -1279,18 +1289,43 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.data}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.data.sub}" Style="{DynamicResource SetPageSub}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
-                                <TextBlock x:Name="SetDataPath" Foreground="{DynamicResource TextTer}" FontFamily="{DynamicResource Mono}"
-                                           FontSize="{StaticResource FontSmall}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380"/>
-                                <ui:Button Content="{DynamicResource S.set.openfolder}" Appearance="Secondary" Click="OpenDataFolder_Click" Margin="12,0,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <ui:Button Content="{DynamicResource S.set.exportprofile}" Appearance="Secondary" Click="ExportProfile_Click"/>
-                                <ui:Button Content="{DynamicResource S.set.importprofile}" Appearance="Secondary" Click="ImportProfile_Click" Margin="8,0,0,0"/>
-                                <ui:Button Content="{DynamicResource S.set.exportpasswords}" Appearance="Secondary" Click="ExportPasswords_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
-                            <TextBlock Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="{DynamicResource S.set.backupnote}"/>
+                            <Border Style="{DynamicResource SetRow}" Tag="Folder24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.folder}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock x:Name="SetDataPath" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.openfolder}" Appearance="Secondary" Click="OpenDataFolder_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{DynamicResource SetRow}" Tag="Archive24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.backup}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock Text="{DynamicResource S.set.backupnote}" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.exportprofile}" Appearance="Secondary" Click="ExportProfile_Click"/>
+                                        <ui:Button Content="{DynamicResource S.set.importprofile}" Appearance="Secondary" Click="ImportProfile_Click" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{DynamicResource SetRow}" Tag="Key24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.passwords}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock Text="{DynamicResource S.set.data.passwords.sub}" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.exportpasswords}" Appearance="Secondary" Click="ExportPasswords_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
 
@@ -1301,7 +1336,7 @@
                             <TextBlock Text="{DynamicResource S.set.about.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <!-- Karta z wersją -->
-                            <Border Style="{DynamicResource Card}" Padding="16,14">
+                            <Border Style="{DynamicResource SetRow}" Padding="16,14">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{StaticResource LogoTile}" Width="44" Height="44" VerticalAlignment="Center"/>
                                     <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
@@ -1312,7 +1347,7 @@
                             </Border>
 
                             <!-- Karta aktualizacji: „Masz najnowszą…" / „Dostępna aktualizacja — X" + Zainstaluj (kod ustawia stan) -->
-                            <Border x:Name="AboutUpdateCard" Style="{DynamicResource Card}" Padding="16,12">
+                            <Border x:Name="AboutUpdateCard" Style="{DynamicResource SetRow}" Padding="16,12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
@@ -1334,7 +1369,7 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0" Margin="2,0,0,0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowSync24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.checkupdates}" Style="{DynamicResource SetLbl}"/>
@@ -1344,7 +1379,7 @@
 
                             <!-- Historia zmian (kurowana lista z Changelog.cs) -->
                             <TextBlock Text="{DynamicResource S.set.sec.changelog}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource Card}" Padding="16,6">
+                            <Border Style="{DynamicResource SetRow}" Padding="16,6">
                                 <StackPanel x:Name="ChangelogList"/>
                             </Border>
 
@@ -1359,10 +1394,6 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <ui:Button Content="{DynamicResource S.set.save}" Appearance="Primary" Click="SaveSettings_Click"/>
-                        <TextBlock x:Name="SettingsStatus" Foreground="{DynamicResource Online}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-                    </StackPanel>
                 </StackPanel>
                 </ScrollViewer>
             </Grid>

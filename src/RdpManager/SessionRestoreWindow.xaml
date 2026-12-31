@@ -15,7 +15,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{DynamicResource S.restore.title}">
+        <ui:TitleBar ShowMinimize="False" ShowMaximize="False" Grid.Row="0" Title="{DynamicResource S.restore.title}">
             <ui:TitleBar.Icon><ui:SymbolIcon Symbol="History24" Foreground="{DynamicResource Accent}"/></ui:TitleBar.Icon>
         </ui:TitleBar>
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,6 +25,11 @@ namespace RdpManager
             _server = server;
             _profiles = profiles ?? new List<CredentialProfile>();
 
+            bool existing = servers?.Contains(server) == true;
+            Title = HeadText.Text = LocalizationManager.S(existing ? "S.se.title" : "S.panel.add");
+            foreach (var g in (servers ?? Enumerable.Empty<ServerInfo>()).Select(s => s.Group?.Trim()).Where(g => !string.IsNullOrEmpty(g)).Distinct().OrderBy(g => g))
+                GroupBox.Items.Add(g);
+            MoreFields.IsExpanded = !string.IsNullOrWhiteSpace(server.Notes) || !string.IsNullOrWhiteSpace(server.MacAddress);
             NameBox.Text = server.Name ?? "";
             HostBox.Text = server.Host ?? "";
             PortBox.Text = server.Port.ToString();
@@ -151,7 +157,7 @@ namespace RdpManager
             {
                 var sw = new Border
                 {
-                    Width = 26, Height = 26, CornerRadius = Radii.Sm,
+                    Width = 28, Height = 28, CornerRadius = new CornerRadius(14),
                     Margin = new Thickness(0, 0, 8, 6), Cursor = Cursors.Hand, BorderThickness = new Thickness(2),
                     ToolTip = hex.Length == 0 ? LocalizationManager.S("S.se.iconcolor.auto") : hex
                 };
@@ -167,7 +173,7 @@ namespace RdpManager
                 }
                 else
                 {
-                    try { sw.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
+                    try { sw.Padding = new Thickness(2); sw.Child = new System.Windows.Shapes.Ellipse { Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) }; }
                     catch { continue; }
                 }
                 string captured = hex;
@@ -224,7 +230,11 @@ namespace RdpManager
             DomainBox.Visibility = rdpVis;
 
             KeyPathPanel.Visibility = (ssh || sftp) ? Visibility.Visible : Visibility.Collapsed;   // klucz: SSH i SFTP
-            TunnelsPanel.Visibility = ssh ? Visibility.Visible : Visibility.Collapsed;             // tunele ssh -L: tylko powłoka SSH
+            TabTunnels.Visibility = ssh ? Visibility.Visible : Visibility.Collapsed;               // tunele ssh -L: tylko powłoka SSH
+            var protocol = rdp ? RemoteProtocol.Rdp : ssh ? RemoteProtocol.Ssh : serial ? RemoteProtocol.Serial : http ? RemoteProtocol.Http : vnc ? RemoteProtocol.Vnc
+                : sftp ? RemoteProtocol.Sftp : ftp ? RemoteProtocol.Ftp : rest ? RemoteProtocol.Rest : glass ? RemoteProtocol.Glass : RemoteProtocol.Telnet;
+            HeadIcon.Symbol = MainWindow.ProtocolSymbol(protocol);
+            HeadIcon.SetResourceReference(Wpf.Ui.Controls.IconElement.ForegroundProperty, MainWindow.ProtocolBrushKey(protocol));
 
             TabAuth.Visibility = (pass || ftp) ? Visibility.Visible : Visibility.Collapsed;   // Telnet/Serial/WWW inaczej; FTP: zakładka też dla anonimowego (opcje FTP)
             // Aktywna zakładka mogła właśnie zniknąć (byłeś na „Opcje RDP"/„Uwierzytelnianie" i zmieniłeś protokół) → wróć na pierwszą.
@@ -248,7 +258,7 @@ namespace RdpManager
             PortBox.Visibility = portVis;
 
             HostLabel.Text = serial ? LocalizationManager.S("S.se.comport")
-                           : urlMode ? LocalizationManager.S("S.se.url") : "Host";
+                           : urlMode ? LocalizationManager.S("S.se.url") : LocalizationManager.S("S.page.address");
             PortLabel.Text = serial ? LocalizationManager.S("S.se.baud") : "Port";
             HostBox.PlaceholderText = serial ? "COM3" : glass ? "https://mac-studio.tailnet.ts.net" : urlMode ? "https://…" : "";
         }
@@ -409,7 +419,7 @@ namespace RdpManager
             var tunnels = TunnelSpec.ParseAll(TunnelsBox.Text, out string badTunnel);
             if (ssh && badTunnel != null)
             {
-                FocusInvalid(TunnelsBox, TabAuth);
+                FocusInvalid(TunnelsBox, TabTunnels);
                 AppMessage.Show(string.Format(LocalizationManager.S("S.se.tunnels.bad"), badTunnel),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -417,6 +427,7 @@ namespace RdpManager
             string macText = MacBox.Text.Trim();
             if (macText.Length > 0 && !WakeOnLan.TryParseMac(macText, out _))
             {
+                MoreFields.IsExpanded = true;
                 FocusInvalid(MacBox, TabConn);
                 AppMessage.Show(string.Format(LocalizationManager.S("S.se.mac.bad"), macText),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
