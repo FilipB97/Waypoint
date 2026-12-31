@@ -81,6 +81,9 @@ namespace RdpManager
         /// <summary>Folder zapisów; puste = Dokumenty\Waypoint.</summary>
         public string TermLogFolder { get; set; } = "";
 
+        /// <summary>Folder wspólnej listy serwerów (docs/specs/sync.md); puste = lista tylko na tym komputerze.</summary>
+        public string SyncFolder { get; set; } = "";
+
         /// <summary>Pokazano już jednorazowe ostrzeżenie o braku szyfrowania: Telnet / VNC / zwykły FTP.</summary>
         public bool TelnetWarned { get; set; }
         public bool VncWarned { get; set; }

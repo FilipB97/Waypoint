@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RdpManager.Models
 {
@@ -10,6 +11,10 @@ namespace RdpManager.Models
     /// </summary>
     public static class TestData
     {
+        /// <summary>Nietknięty serwer przykładowy z pierwszego uruchomienia.</summary>
+        public static bool IsSample(ServerInfo s)
+            => Groups().Any(g => g.Servers.Any(x => x.Name == s.Name && x.Host == s.Host && x.Group == s.Group && string.IsNullOrEmpty(s.Username)));
+
         public static List<ServerGroup> Groups()
         {
             return new List<ServerGroup>

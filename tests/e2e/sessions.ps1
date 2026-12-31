@@ -1,7 +1,7 @@
 # Prawdziwe sesje: Waypoint łączy się z maszyną, na której działa (RDP przez 127.0.0.2 i .3, SSH, VNC), a skrypt klika
 # przez UI Automation. Uruchamiane w CI (.github/workflows/sessions.yml) na jednorazowej maszynie: zakłada konta
 # i włącza Pulpit zdalny, więc NIE uruchamiać na własnym komputerze.
-param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "vnc")][string]$Only)
+param([Parameter(Mandatory)][string]$Exe, [string]$Shots = "shots", [Parameter(Mandatory)][ValidateSet("logowanie", "jako", "ekran", "podzial", "terminal", "posredni", "lista", "vnc")][string]$Only)
 $ErrorActionPreference = "Stop"
 if (-not $env:CI) { throw "Tylko w CI: skrypt zakłada konta i włącza Pulpit zdalny." }
 
@@ -68,6 +68,7 @@ function Forget-Passwords { foreach ($s in $servers) { cmdkey /delete:"RdpManage
 function Start-Waypoint($settings, $list = $servers) {
   New-Item -ItemType Directory -Force $dir | Out-Null
   ConvertTo-Json @($list) -Depth 5 | Set-Content (Join-Path $dir "servers.json") -Encoding utf8
+  Remove-Item (Join-Path $dir "sync-state.json") -ErrorAction SilentlyContinue
   (@{ Theme = "Dark"; RestorePrompt = $false; CheckUpdates = $false; ConfirmCloseConnected = $false; VncWarned = $true } + $settings) |
     ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dir "settings.json") -Encoding utf8
   $script:p = Start-Process $Exe -PassThru
@@ -81,8 +82,8 @@ function Stop-Waypoint {
   foreach ($u in $users) { $id = SessionId $u; if ($id) { logoff $id 2>$null } }
   Start-Sleep 2
 }
-function Scenario($key, $name, [scriptblock]$body) {
-  if ($key -ne $Only) { return }
+function Scenario($scenario, $name, [scriptblock]$body) {
+  if ($scenario -ne $Only) { return }
   Write-Host "=== $name"
   try {
     & $body
@@ -286,11 +287,11 @@ if (Get-Service sshd -ErrorAction SilentlyContinue) {
 # ---------- Serwer pośredni, agent SSH, zapis sesji, sprawdzanie połączenia ----------
 if ($Only -eq "posredni") {
   $work = Join-Path $env:TEMP "wp-e2e"; New-Item -ItemType Directory -Force $work | Out-Null
-  $key = Join-Path $work "klucz"
-  cmd /c "ssh-keygen -q -t rsa -b 3072 -N """" -f ""$key"""
+  $sshKey = Join-Path $work "klucz"
+  cmd /c "ssh-keygen -q -t rsa -b 3072 -N """" -f ""$sshKey"""
   # Konta są administratorami, więc Windows czyta klucze ze wspólnego pliku o ścisłych uprawnieniach.
   $auth = "C:\ProgramData\ssh\administrators_authorized_keys"
-  Copy-Item "$key.pub" $auth -Force
+  Copy-Item "$sshKey.pub" $auth -Force
   icacls $auth /inheritance:r /grant "*S-1-5-32-544:F" /grant "SYSTEM:F" | Out-Null
   Restart-Service sshd -Force
   $jumpList = @(
@@ -309,7 +310,7 @@ if ($Only -eq "posredni") {
 
   Scenario "posredni" "Agent OpenSSH, serwer pośredni, zapis sesji" {
     Set-Service ssh-agent -StartupType Manual; Start-Service ssh-agent
-    cmd /c "ssh-add ""$key"" 2>&1" | Write-Host
+    cmd /c "ssh-add ""$sshKey"" 2>&1" | Write-Host
     Start-Waypoint $cfg $jumpList
     foreach ($i in 1, 2) {   # klucz serwera pośredniego i osobno celu za nim
       WaitFor { HasText "Pierwsze połączenie z tym serwerem" } 30 "pytanie o klucz $i"
@@ -340,13 +341,60 @@ if ($Only -eq "posredni") {
     choco install putty.portable winscp.portable -y --no-progress | Select-Object -Last 2
     $winscp = Get-ChildItem "$env:ChocolateyInstall\lib\winscp.portable" -Recurse -Filter WinSCP.com | Select-Object -First 1
     $pageant = Get-ChildItem "$env:ChocolateyInstall\lib\putty.portable" -Recurse -Filter pageant.exe | Select-Object -First 1
-    & $winscp.FullName /keygen $key /output="$key.ppk" | Write-Host
-    $pg = Start-Process $pageant.FullName "`"$key.ppk`"" -PassThru; Start-Sleep 3
+    & $winscp.FullName /keygen $sshKey /output="$sshKey.ppk" | Write-Host
+    $pg = Start-Process $pageant.FullName "`"$sshKey.ppk`"" -PassThru; Start-Sleep 3
     try {
       Start-Waypoint $cfg $jumpList
       WaitFor { Visible "DisconnectBtn" } 60 "terminal z kluczem z Pageanta"
       Start-Sleep 3; Shot "pageant-polaczony"
     } finally { Stop-Process -Id $pg.Id -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+# ---------- Wspólna lista serwerów ----------
+if ($Only -eq "lista") {
+  $cloud = Join-Path $env:TEMP "wp-chmura"; New-Item -ItemType Directory -Force $cloud | Out-Null
+  $shared = Join-Path $cloud "waypoint-sync.json"
+  function Read-Json($path) { Get-Content $path -Raw | ConvertFrom-Json }
+  function Live($doc) { @($doc.servers.PSObject.Properties | Where-Object { -not $_.Value.deleted } | ForEach-Object Name | Sort-Object) -join "," }
+
+  Scenario "lista" "Wspólna lista: zapis, zmiany z drugiego komputera, usunięcie" {
+    cmdkey /generic:"RdpManager:e2erdp2" /user:x /pass:tajne | Out-Null
+    Start-Waypoint @{ SyncFolder = $cloud }
+    WaitFor { Test-Path $shared } 20 "utworzenie wspólnego pliku"
+    Start-Sleep 1
+    $doc = Read-Json $shared
+    if ((Live $doc) -ne "e2erdp1,e2erdp2,e2essh,e2evnc") { throw "we wspólnym pliku są: $(Live $doc)" }
+    if ((Get-Content $shared -Raw) -match "tajne|SavePassword") { throw "do wspólnego pliku trafiły dane lokalne" }
+
+    # „Drugi komputer": dodaje serwer, zmienia nazwę i usuwa inny.
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    $doc.servers | Add-Member "zmaca" ([pscustomobject]@{ t = $now; data = [pscustomobject]@{ Name = "Dodany na Macu"; Host = "10.0.0.9"; Port = 22; Protocol = "Ssh"; Group = "Test"; MacPole = "x" } })
+    $doc.servers.e2erdp1.t = $now; $doc.servers.e2erdp1.data.Name = "Nazwa z Maca"
+    $doc.servers.e2erdp2 = [pscustomobject]@{ t = $now; deleted = $true }
+    $doc | ConvertTo-Json -Depth 10 | Set-Content $shared -Encoding utf8
+    WaitFor { (HasText "Dodany na Macu") -and (HasText "Nazwa z Maca") -and -not (HasText "Pulpit B") } 40 "zmiany z drugiego komputera na liście"
+    Shot "lista-zmiany-z-drugiego"
+    if (((cmdkey /list) -join "`n") -match "RdpManager:e2erdp2") { throw "hasło usuniętego serwera zostało" }
+    if (-not (Test-Path (Join-Path $dir "servers.before-sync.json"))) { throw "nie powstała kopia sprzed usunięcia" }
+    $local = Read-Json (Join-Path $dir "servers.json")
+    if (@($local | Where-Object { $_.Id -eq "zmaca" -and $_.MacPole -eq "x" }).Count -ne 1) { throw "zginęło pole nieznane tej wersji" }
+
+    # Zmiana tutaj idzie do pliku, a kopia konfliktowa z chmury zostaje wczytana i posprzątana.
+    $copy = Read-Json $shared
+    $copy.servers | Add-Member "zkopii" ([pscustomobject]@{ t = $now; data = [pscustomobject]@{ Name = "Z kopii konfliktowej"; Host = "10.0.0.10"; Port = 22; Protocol = "Ssh"; Group = "Test" } })
+    $copy | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $cloud "waypoint-sync-LAPTOP.json") -Encoding utf8
+    WaitFor { HasText "Z kopii konfliktowej" } 40 "serwer z kopii konfliktowej"
+    WaitFor { -not (Test-Path (Join-Path $cloud "waypoint-sync-LAPTOP.json")) } 10 "sprzątnięcie kopii"
+    RightClick (RowOf "Terminal"); ClickName "Przypnij"
+    WaitFor { (Read-Json $shared).servers.e2essh.data.Pinned -eq $true } 20 "przypięcie we wspólnym pliku"
+
+    # Uszkodzony plik: nic nie ginie i nic nie jest nadpisywane.
+    Set-Content $shared "{ uciety" -Encoding utf8
+    ClickName "Ustawienia"; Start-Sleep 1; ClickName "Dane aplikacji"; Start-Sleep 18
+    WaitFor { HasText "Plik wspólnej listy jest uszkodzony albo pochodzi z innego programu. Nic w nim nie zmieniam." } 20 "komunikat o uszkodzonym pliku"
+    Shot "lista-uszkodzony-plik"
+    if ((Get-Content $shared -Raw).Trim() -ne "{ uciety") { throw "uszkodzony plik został nadpisany" }
   }
 }
 

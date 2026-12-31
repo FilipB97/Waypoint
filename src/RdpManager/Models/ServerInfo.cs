@@ -146,6 +146,15 @@ namespace RdpManager.Models
         [JsonIgnore]
         public string CredTarget => "RdpManager:" + Id;
 
+        private static readonly System.Reflection.PropertyInfo[] Stored = Array.FindAll(typeof(ServerInfo).GetProperties(),
+            p => p.CanWrite && p.Name != nameof(Status) && p.Name != nameof(LatencyMs));
+
+        /// <summary>Przejmuje wszystkie zapisywane pola innego obiektu, zostawiając stan bieżący (osiągalność, opóźnienie).</summary>
+        public void CopyFrom(ServerInfo other)
+        {
+            foreach (var p in Stored) p.SetValue(this, p.GetValue(other));
+        }
+
         /// <summary>Płytka kopia — do łączenia z loginem podmienionym z profilu poświadczeń (transient, nie zapisywana).</summary>
         public ServerInfo ShallowClone() => (ServerInfo)MemberwiseClone();
 
