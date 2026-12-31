@@ -44,6 +44,14 @@ namespace RdpManager.Tests
         }
 
         [Fact]
+        public void OstatnieUzycieLiczyTylkoUdanePolaczenia()
+        {
+            var inny = new ServerInfo { Name = "inny", Host = "h", Port = 1 };
+            var used = ConnectionHistory.LastUsed(new[] { Web, inny }, new[] { null, "śmieci", Line(0, "CONNECTED", Web), Line(5, "CONNECTED", Web), Line(9, "FAILED", Web), Line(9, "FAILED", inny) });
+            Assert.Equal(T.AddMinutes(5), Assert.Single(used).Value);
+        }
+
+        [Fact]
         public void OgraniczaLiczbeWpisow()
             => Assert.Equal(3, ConnectionHistory.For(Web, Enumerable.Range(0, 9).Select(i => Line(i, "CONNECTED", Web)), 3).Count);
 

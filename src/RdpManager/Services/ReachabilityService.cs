@@ -144,7 +144,7 @@ namespace RdpManager.Services
         {
             if (!Core.WakeOnLan.TryParseMac(server.MacAddress, out var mac))
             {
-                MessageBox.Show(string.Format(L("S.se.mac.bad"), server.MacAddress),
+                AppMessage.Show(string.Format(L("S.se.mac.bad"), server.MacAddress),
                     L("S.m.wol"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -165,7 +165,7 @@ namespace RdpManager.Services
             int port = server.Port;
             if (string.IsNullOrWhiteSpace(host))
             {
-                MessageBox.Show(L("S.msg.diag.nohost"), L("S.msg.diag.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(L("S.msg.diag.nohost"), L("S.msg.diag.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -178,8 +178,8 @@ namespace RdpManager.Services
 
             string msg = RdpUtils.FormatDiagnostics(host, port, ok, elapsed,
                 L("S.diag.open"), L("S.diag.closed"));
-            _owner.SetStatus(msg, ok ? StatusKind.Ok : StatusKind.Error);
-            MessageBox.Show(msg, string.Format(L("S.msg.diag.titlefmt"), server.Name ?? host),
+            _owner.HideToast();   // „Sprawdzam…" zastępuje wynik w oknie
+            AppMessage.Show(msg, string.Format(L("S.msg.diag.titlefmt"), server.Name ?? host),
                 MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 

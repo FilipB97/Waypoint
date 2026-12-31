@@ -34,6 +34,7 @@ namespace RdpManager
     {
         internal static string Page => @"<!doctype html><html><head><meta charset=""utf-8"">
 <style>
+" + Core.WebStyle.ScrollBar + @"
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:transparent;color:var(--prim);

@@ -107,8 +107,8 @@ namespace RdpManager.Core
 
         /// <summary>Czy serwer pasuje do filtra protokołu z paska chipów. <paramref name="proto"/> == null
         /// oznacza „Wszystkie" (bez filtrowania). Komponuje się z <see cref="MatchesFilter"/> (AND).</summary>
-        public static bool MatchesProtocol(ServerInfo s, RemoteProtocol? proto)
-            => s != null && (proto == null || s.Protocol == proto.Value);
+        public static bool MatchesProtocol(ServerInfo s, System.Collections.Generic.ICollection<RemoteProtocol> wanted)
+            => s != null && (wanted == null || wanted.Count == 0 || wanted.Contains(s.Protocol));
 
         /// <summary>Formatuje zmierzone opóźnienie sondy TCP do etykiety wiersza. Ujemne = brak pomiaru
         /// (pusty tekst); 0 ms pokazujemy jako „&lt;1 ms". Nie dla protokołów bez sondy (Serial/WWW/REST).</summary>

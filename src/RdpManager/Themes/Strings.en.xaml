@@ -3,8 +3,6 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- English strings. Same keys as Strings.pl.xaml; swapped at runtime by LocalizationManager. -->
     <sys:String x:Key="S.nav.dashboard">Dashboard</sys:String>
-    <sys:String x:Key="S.nav.sessions">Sessions</sys:String>
-    <sys:String x:Key="S.nav.recent">Recent</sys:String>
     <sys:String x:Key="S.nav.about">About</sys:String>
     <sys:String x:Key="S.nav.settings">Settings</sys:String>
     <sys:String x:Key="S.nav.tools">Password generator</sys:String>
@@ -44,6 +42,12 @@
     <sys:String x:Key="S.panel.collapse">Collapse panel</sys:String>
     <sys:String x:Key="S.panel.add">Add server</sys:String>
     <sys:String x:Key="S.panel.more">More</sys:String>
+    <sys:String x:Key="S.filter.tip">Filter by connection type</sys:String>
+    <sys:String x:Key="S.filter.title">Show only</sys:String>
+    <sys:String x:Key="S.home.all">Show all</sys:String>
+    <sys:String x:Key="S.home.less">Show less</sys:String>
+    <sys:String x:Key="S.home.open">Open</sys:String>
+    <sys:String x:Key="S.rest.empty">Choose a request from the collections on the left.</sys:String>
     <sys:String x:Key="S.row.offline">offline</sys:String>
     <sys:String x:Key="S.set.panelauto">Collapse the side panel for remote desktops (RDP, VNC, Glass)</sys:String>
     <sys:String x:Key="S.home.overview">Overview</sys:String>
@@ -53,10 +57,8 @@
     <sys:String x:Key="S.home.check">Needs attention</sys:String>
     <sys:String x:Key="S.home.noanswer">{0} is not responding</sys:String>
     <sys:String x:Key="S.home.diagnose">Check connection</sys:String>
-    <sys:String x:Key="S.home.updatesub">Installing closes open sessions</sys:String>
     <sys:String x:Key="S.home.install">Install</sys:String>
     <sys:String x:Key="S.home.sets">Sets</sys:String>
-    <sys:String x:Key="S.home.openset">{0}: open all ({1})</sys:String>
     <sys:String x:Key="S.home.empty">Add your first server. It will show up here once you connect.</sys:String>
     <sys:String x:Key="S.m.page">Details</sys:String>
     <sys:String x:Key="S.page.edit">Edit</sys:String>
@@ -91,23 +93,26 @@
     <sys:String x:Key="S.importMstsc">Import from mstsc</sys:String>
     <sys:String x:Key="S.importMstsc.tip">Pull the built-in Windows RDP client's connection history</sys:String>
 
-    <sys:String x:Key="S.view.recent">Recent connections</sys:String>
 
     <sys:String x:Key="S.set.search">Search settings…</sys:String>
+    <sys:String x:Key="S.set.back">Back</sys:String>
+    <sys:String x:Key="S.scale.up">Zoom in</sys:String>
+    <sys:String x:Key="S.scale.down">Zoom out</sys:String>
+    <sys:String x:Key="S.set.data.folder">Data folder</sys:String>
+    <sys:String x:Key="S.set.data.backup">Backup of servers and settings</sys:String>
+    <sys:String x:Key="S.set.data.passwords">Passwords</sys:String>
+    <sys:String x:Key="S.set.data.passwords.sub">A separate file encrypted with a password you choose when exporting.</sys:String>
     <sys:String x:Key="S.set.iface">Interface</sys:String>
-    <sys:String x:Key="S.set.iface.sub">Appearance, theme and how the server list is shown.</sys:String>
     <sys:String x:Key="S.set.conn.sub">Defaults for new connections.</sys:String>
     <sys:String x:Key="S.set.behavior.sub">How the app behaves while you work.</sys:String>
     <sys:String x:Key="S.set.data.sub">Backups, profile import/export and updates.</sys:String>
-    <sys:String x:Key="S.set.sec.appearance">APPEARANCE</sys:String>
-    <sys:String x:Key="S.set.sec.list">SERVER LIST</sys:String>
-    <sys:String x:Key="S.set.sec.advanced">ADVANCED</sys:String>
-    <sys:String x:Key="S.set.sec.updates">UPDATES</sys:String>
-    <sys:String x:Key="S.set.sec.about">ABOUT</sys:String>
-    <sys:String x:Key="S.set.sec.changelog">CHANGELOG</sys:String>
-    <sys:String x:Key="S.set.sec.rdpdefaults">DEFAULT RDP</sys:String>
-    <sys:String x:Key="S.set.sec.network">NETWORK</sys:String>
-    <sys:String x:Key="S.set.sec.profiles">CREDENTIAL PROFILES</sys:String>
+    <sys:String x:Key="S.set.sec.appearance">Appearance</sys:String>
+    <sys:String x:Key="S.set.sec.list">Server list</sys:String>
+    <sys:String x:Key="S.set.sec.advanced">Advanced</sys:String>
+    <sys:String x:Key="S.set.sec.changelog">Changelog</sys:String>
+    <sys:String x:Key="S.set.sec.rdpdefaults">Remote desktop (RDP)</sys:String>
+    <sys:String x:Key="S.set.sec.network">Network</sys:String>
+    <sys:String x:Key="S.set.sec.profiles">Credential profiles</sys:String>
     <sys:String x:Key="S.set.redirclip">Redirect clipboard</sys:String>
     <sys:String x:Key="S.set.redirdrives">Redirect drives and printers</sys:String>
     <sys:String x:Key="S.set.kbdhook">Windows key combinations (Win, Alt+Tab)</sys:String>
@@ -131,17 +136,17 @@
     <sys:String x:Key="S.chg.fix">FIX</sys:String>
     <sys:String x:Key="S.chg.latest">NEW</sys:String>
     <sys:String x:Key="S.set.uiscale">UI scale (%)</sys:String>
-    <sys:String x:Key="S.set.uiscale.sub">Ctrl + mouse wheel</sys:String>
+    <sys:String x:Key="S.set.uiscale.sub">Ctrl and the mouse wheel work too</sys:String>
     <sys:String x:Key="S.set.bardelay">Fullscreen bar delay (ms)</sys:String>
     <sys:String x:Key="S.set.focuspeekopacity">Focus-mode panel opacity (%)</sys:String>
     <sys:String x:Key="S.set.termfontsize">Terminal font size (8-24)</sys:String>
     <sys:String x:Key="S.set.theme">Theme</sys:String>
-    <sys:String x:Key="S.set.themepreset">Palette preset</sys:String>
+    <sys:String x:Key="S.set.themepreset">Palette</sys:String>
     <sys:String x:Key="S.theme.dark">Dark</sys:String>
     <sys:String x:Key="S.theme.light">Light</sys:String>
     <sys:String x:Key="S.theme.system">System</sys:String>
     <sys:String x:Key="S.set.language">Język / Language</sys:String>
-    <sys:String x:Key="S.set.liststyle">List view style</sys:String>
+    <sys:String x:Key="S.set.liststyle">List style</sys:String>
     <sys:String x:Key="S.liststyle.default">Default</sys:String>
     <sys:String x:Key="S.liststyle.minimal">Minimal</sys:String>
     <sys:String x:Key="S.liststyle.dense">Dense</sys:String>
@@ -161,8 +166,7 @@
     <sys:String x:Key="S.tabstyle.default">Rounded</sys:String>
     <sys:String x:Key="S.tabstyle.block">Block</sys:String>
     <sys:String x:Key="S.tabstyle.marker">Marker</sys:String>
-    <sys:String x:Key="S.set.showlatency">Show latency (ms) in list</sys:String>
-    <sys:String x:Key="S.proto.filter.all">All</sys:String>
+    <sys:String x:Key="S.set.showlatency">Show the response time next to the server name</sys:String>
     <sys:String x:Key="S.set.border">Window border</sys:String>
     <sys:String x:Key="S.border.none">None</sys:String>
     <sys:String x:Key="S.border.brand">Brand</sys:String>
@@ -192,7 +196,7 @@
     <sys:String x:Key="S.set.immersive">Focus mode when maximized (hide the side panel)</sys:String>
     <sys:String x:Key="S.set.checkupdates">Check for updates (at startup and periodically)</sys:String>
     <sys:String x:Key="S.set.checkupdatesnow">Check now</sys:String>
-    <sys:String x:Key="S.update.available">New version {0} — update</sys:String>
+    <sys:String x:Key="S.update.available">Version {0}</sys:String>
     <!-- Default group names (localized; a server with an empty group falls into the default bucket). -->
     <sys:String x:Key="S.group.serversdefault">Servers</sys:String>
     <sys:String x:Key="S.group.quick">Quick connect</sys:String>
@@ -238,7 +242,9 @@
     <sys:String x:Key="S.prof.empty">No credential profiles yet.</sys:String>
     <sys:String x:Key="S.prof.edit">Edit</sys:String>
     <sys:String x:Key="S.prof.delete">Delete</sys:String>
-    <sys:String x:Key="S.prof.deleteconfirm">Delete profile “{0}”? Servers using it will fall back to their own login.</sys:String>
+    <sys:String x:Key="S.prof.deleteconfirm">Delete profile “{0}”?</sys:String>
+    <sys:String x:Key="S.prof.deletenote">Servers using it will fall back to their own login.</sys:String>
+    <sys:String x:Key="S.rest.delete.note">This cannot be undone.</sys:String>
     <sys:String x:Key="S.restore.title">Restore session</sys:String>
     <sys:String x:Key="S.restore.msg">These connections were open last time. Reopen them?</sys:String>
     <sys:String x:Key="S.restore.dontask">Don't ask at startup</sys:String>
@@ -251,7 +257,6 @@
     <sys:String x:Key="S.set.exportprofile">Export profile…</sys:String>
     <sys:String x:Key="S.set.importprofile">Import profile…</sys:String>
     <sys:String x:Key="S.set.backupnote">The backup includes servers and settings (no passwords — those stay in Windows Credential Manager).</sys:String>
-    <sys:String x:Key="S.set.save">Save settings</sys:String>
 
     <!-- pass 2: connection bar, canvas, fullscreen bar -->
     <sys:String x:Key="S.winauth">Windows account</sys:String>
@@ -260,15 +265,18 @@
     <sys:String x:Key="S.disconnect">Disconnect</sys:String>
     <sys:String x:Key="S.fullscreen">Full screen</sys:String>
     <sys:String x:Key="S.reconnect">Reconnect</sys:String>
+    <sys:String x:Key="S.login.windows">Use my Windows account</sys:String>
+    <sys:String x:Key="S.login.remember">Remember the password in Credential Manager</sys:String>
+    <sys:String x:Key="S.login.profile">Use a saved profile</sys:String>
+    <sys:String x:Key="S.login.edit">Edit server</sys:String>
+    <sys:String x:Key="S.login.other">Use another login</sys:String>
+    <sys:String x:Key="S.login.failed">The server did not accept the login or password. Correct them and try again.</sys:String>
+    <sys:String x:Key="S.end.dropped">Connection lost</sys:String>
+    <sys:String x:Key="S.end.failed">Could not connect</sys:String>
     <sys:String x:Key="S.connected">● Connected</sys:String>
     <sys:String x:Key="S.tip.fullscreen">Full screen (on this monitor)</sys:String>
     <sys:String x:Key="S.tip.cad">Send Ctrl+Alt+Del</sys:String>
     <sys:String x:Key="S.tip.minimize">Minimize</sys:String>
-    <sys:String x:Key="S.emptyhint">Select a server on the left to open a session.</sys:String>
-    <sys:String x:Key="S.empty.title">Choose a connection</sys:String>
-    <sys:String x:Key="S.empty.quick.placeholder">host · user@host · host:port</sys:String>
-    <sys:String x:Key="S.empty.recent">Recent</sys:String>
-    <sys:String x:Key="S.empty.shortcuts">Ctrl+K search and run · Ctrl+F server list · F11 fullscreen</sys:String>
     <sys:String x:Key="S.fs.drag">Drag to move the bar</sys:String>
     <sys:String x:Key="S.fs.others">other connections  ▾</sys:String>
     <sys:String x:Key="S.fs.others.up">other connections  ▴</sys:String>
@@ -287,11 +295,11 @@
     <sys:String x:Key="S.dock.tip">Put the session back as a tab in the manager</sys:String>
 
     <!-- dialog: server -->
-    <sys:String x:Key="S.se.title">Server</sys:String>
+    <sys:String x:Key="S.se.title">Edit server</sys:String>
     <sys:String x:Key="S.se.section.conn">Connection</sys:String>
-    <sys:String x:Key="S.se.section.auth">Authentication</sys:String>
+    <sys:String x:Key="S.se.section.auth">Login</sys:String>
     <sys:String x:Key="S.se.section.rdp">RDP options</sys:String>
-    <sys:String x:Key="S.se.protocol">Protocol</sys:String>
+    <sys:String x:Key="S.se.protocol">Connection type</sys:String>
     <sys:String x:Key="S.se.keypath">Private key (optional)</sys:String>
     <sys:String x:Key="S.se.keypath.ph">path to key file — empty = password only</sys:String>
     <sys:String x:Key="S.se.comport">Serial port (COM)</sys:String>
@@ -337,9 +345,10 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog">Program / alias</sys:String>
     <sys:String x:Key="S.se.remoteapp.prog.ph">empty = full desktop; e.g. notepad.exe, C:\App\a.exe or ||AliasApp</sys:String>
     <sys:String x:Key="S.se.remoteapp.args">Arguments (optional)</sys:String>
-    <sys:String x:Key="S.se.mac">MAC address — Wake-on-LAN (optional)</sys:String>
+    <sys:String x:Key="S.se.mac">MAC address for Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.mac.ph">e.g. AA:BB:CC:DD:EE:FF</sys:String>
-    <sys:String x:Key="S.se.tags">Tags (comma-separated) — used by search filtering</sys:String>
+    <sys:String x:Key="S.se.tags">Tags</sys:String>
+    <sys:String x:Key="S.se.more">Notes and Wake-on-LAN</sys:String>
     <sys:String x:Key="S.se.tags.ph">e.g. prod, clientA, db</sys:String>
     <sys:String x:Key="S.se.notes">Notes</sys:String>
     <sys:String x:Key="S.se.notes.ph">Any notes about this server (shown on row hover)</sys:String>
@@ -356,6 +365,13 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
 
     <!-- shared buttons -->
     <sys:String x:Key="S.cancel">Cancel</sys:String>
+    <sys:String x:Key="S.yes">Yes</sys:String>
+    <sys:String x:Key="S.no">No</sys:String>
+    <sys:String x:Key="S.msg.bulkdelete.title">Delete the selected servers ({0})?</sys:String>
+    <sys:String x:Key="S.trust.connect">Trust and connect</sys:String>
+    <sys:String x:Key="S.trust.replace">Trust the new one</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.changed.title">The server key has changed</sys:String>
+    <sys:String x:Key="S.ftps.cert.changed.title">The server certificate has changed</sys:String>
     <sys:String x:Key="S.save">Save</sys:String>
 
     <!-- context menus -->
@@ -372,7 +388,7 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.m.bulk.move">Move to group</sys:String>
     <sys:String x:Key="S.m.bulk.move.new">New group…</sys:String>
     <sys:String x:Key="S.m.bulk.delete">Delete selected ({0})</sys:String>
-    <sys:String x:Key="S.msg.bulkdelete">Delete the {0} selected servers? This cannot be undone.</sys:String>
+    <sys:String x:Key="S.msg.bulkdelete">The servers and their saved passwords will be removed. This cannot be undone.</sys:String>
     <sys:String x:Key="S.prompt.newgroup.title">New group</sys:String>
     <sys:String x:Key="S.prompt.newgroup.label">Group name:</sys:String>
     <sys:String x:Key="S.m.tearoff">Tear off to a window</sys:String>
@@ -417,14 +433,14 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.st.connecting">Connecting to {0}…</sys:String>
     <sys:String x:Key="S.st.connectingShort">Connecting…</sys:String>
     <sys:String x:Key="S.st.connected">Connected</sys:String>
-    <sys:String x:Key="S.st.exception">Exception: {0}</sys:String>
+    <sys:String x:Key="S.st.exception">Error: {0}</sys:String>
     <sys:String x:Key="S.st.badurl">Disallowed URL (http/https only): {0}</sys:String>
     <sys:String x:Key="S.st.disconnecting">Disconnecting: {0}</sys:String>
-    <sys:String x:Key="S.st.fatal">Fatal error (errorCode {0})</sys:String>
+    <sys:String x:Key="S.st.fatal">The remote desktop control reported error {0}</sys:String>
     <sys:String x:Key="S.st.disconnected">Disconnected: {0}</sys:String>
     <sys:String x:Key="S.st.disconnectedShort">Disconnected</sys:String>
     <sys:String x:Key="S.st.ready">Ready to connect</sys:String>
-    <sys:String x:Key="S.st.hint.winauth">Hint: the Windows account may not have access to the host — uncheck "Windows account" and enter a username/password.</sys:String>
+    <sys:String x:Key="S.st.hint.winauth">Your Windows account may not have access to this computer. You can use another login.</sys:String>
     <sys:String x:Key="S.st.hint.creds">Hint: check the username, password, domain and host availability.</sys:String>
     <sys:String x:Key="S.st.multimon">Full screen — press Ctrl+Alt+Break or use the connection bar to return.</sys:String>
     <sys:String x:Key="S.st.diagnosing">Diagnostics {0}:{1}…</sys:String>
@@ -433,7 +449,6 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.st.copyempty">Nothing to copy</sys:String>
     <sys:String x:Key="S.st.importedMstsc">Imported from mstsc: {0}</sys:String>
     <sys:String x:Key="S.st.exported">Exported to {0}</sys:String>
-    <sys:String x:Key="S.st.saved">Saved ✓</sys:String>
     <sys:String x:Key="S.st.exportedProfile">Profile exported ✓</sys:String>
     <sys:String x:Key="S.m.broadcast">Broadcast to all SSH…</sys:String>
     <sys:String x:Key="S.m.find">Find in buffer…</sys:String>
@@ -474,10 +489,10 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.keys.termclip">In the terminal: copy the selection, or paste</sys:String>
     <sys:String x:Key="S.term.clip.busy">The clipboard is currently held by another program — try again.</sys:String>
     <sys:String x:Key="S.st.importedProfile">Profile imported ✓</sys:String>
-    <sys:String x:Key="S.warn.telnet.title">Telnet — unencrypted</sys:String>
-    <sys:String x:Key="S.warn.telnet">Telnet transmits everything, including your password, in clear text. Use it only on trusted networks. Prefer SSH where possible.</sys:String>
-    <sys:String x:Key="S.warn.vnc.title">VNC — unencrypted</sys:String>
-    <sys:String x:Key="S.warn.vnc">Classic VNC has weak authentication and no session encryption. Use it only on trusted networks or tunnel it through SSH.</sys:String>
+    <sys:String x:Key="S.warn.telnet.title">Telnet does not encrypt the connection</sys:String>
+    <sys:String x:Key="S.warn.telnet">Your password and everything you type travel in clear text. Use it only on a trusted network and choose SSH where you can.</sys:String>
+    <sys:String x:Key="S.warn.vnc.title">VNC does not encrypt the session</sys:String>
+    <sys:String x:Key="S.warn.vnc">The picture and everything you type travel unencrypted. Use it on a trusted network or connect through SSH (server settings).</sys:String>
     <sys:String x:Key="S.se.glass.token">Access token (optional)</sys:String>
     <sys:String x:Key="S.se.glass.hint">Paste the whole link from Glass ("glass link" or from the QR code) into the address field. The token is taken out of it and kept in Windows Credential Manager. On a Tailscale network a token is usually not needed.</sys:String>
     <sys:String x:Key="S.se.vnc.clip">Share the text clipboard with this computer</sys:String>
@@ -502,8 +517,8 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.vnc.err.auth">VNC password rejected</sys:String>
     <sys:String x:Key="S.vnc.err.noauth">this server does not accept a VNC password. On a Mac: Settings → General → Sharing → Screen Sharing → "VNC viewers may control screen with password"</sys:String>
     <sys:String x:Key="S.vnc.err.draw">Could not draw the picture: {0}</sys:String>
-    <sys:String x:Key="S.warn.ftp.title">FTP — unencrypted</sys:String>
-    <sys:String x:Key="S.warn.ftp">Plain FTP sends your username, password and files in clear text. Use it only on trusted networks — otherwise choose FTPS (explicit or implicit).</sys:String>
+    <sys:String x:Key="S.warn.ftp.title">FTP does not encrypt the connection</sys:String>
+    <sys:String x:Key="S.warn.ftp">Your login, password and files travel in clear text. Use it only on a trusted network or choose FTPS.</sys:String>
     <sys:String x:Key="S.cred.saveFailed">Couldn't save the password to Windows Credential Manager. The session will still work, but the password wasn't stored — you'll need to enter it again next time.</sys:String>
     <sys:String x:Key="S.cred.saveFailed.title">Password not saved</sys:String>
     <sys:String x:Key="S.st.wolsent">Wake-on-LAN packet sent to {0}</sys:String>
@@ -537,7 +552,6 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.nolatency">Collecting latency data…</sys:String>
     <sys:String x:Key="S.dash.nodata">No data in the connection log yet.</sys:String>
     <sys:String x:Key="S.dash.nohistory">No history.</sys:String>
-    <sys:String x:Key="S.dash.norecent">No recent connections.</sys:String>
     <sys:String x:Key="S.dash.avg">avg</sys:String>
     <sys:String x:Key="S.dash.table">Show data as a table</sys:String>
     <sys:String x:Key="S.dash.metric">Metric</sys:String>
@@ -555,8 +569,8 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.about.author">Author: </sys:String>
     <sys:String x:Key="S.about.repo">Repository ★</sys:String>
     <sys:String x:Key="S.msg.about.datafolder">Data folder:</sys:String>
-    <sys:String x:Key="S.msg.closeapp">There are active connections. Close the app?</sys:String>
-    <sys:String x:Key="S.msg.closeapp.title">Close</sys:String>
+    <sys:String x:Key="S.msg.closeapp">Closing Waypoint ends the active connections.</sys:String>
+    <sys:String x:Key="S.msg.closeapp.title">Close Waypoint?</sys:String>
     <sys:String x:Key="S.msg.exportprofile.fail">Could not save the profile:</sys:String>
     <sys:String x:Key="S.set.exportpasswords">Export passwords…</sys:String>
     <sys:String x:Key="S.msg.exportpw.title">Export passwords</sys:String>
@@ -574,9 +588,9 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.msg.importprofile.title">Import profile</sys:String>
     <sys:String x:Key="S.msg.importprofile.confirm">Import profile? Servers in file: {0} — this replaces the current server list and settings.</sys:String>
     <sys:String x:Key="S.msg.importprofile.confirmSessions">Open sessions ({0}) will be closed.</sys:String>
-    <sys:String x:Key="S.msg.closeothers">Close the other sessions? Connected: {0}.</sys:String>
-    <sys:String x:Key="S.msg.closesession">Close the connected session "{0}"?</sys:String>
-    <sys:String x:Key="S.msg.closesession.title">Close session</sys:String>
+    <sys:String x:Key="S.msg.closeothers">Connected sessions will end too: {0}.</sys:String>
+    <sys:String x:Key="S.msg.closesession">The connection to “{0}” will end.</sys:String>
+    <sys:String x:Key="S.msg.closesession.title">Close this tab?</sys:String>
     <sys:String x:Key="S.msg.importrdp.fail">Could not import "{0}":</sys:String>
     <sys:String x:Key="S.msg.importrdp.title">Import .rdp</sys:String>
     <sys:String x:Key="S.msg.mstsc.readfail">Could not read mstsc history:</sys:String>
@@ -587,8 +601,8 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.msg.mstsc.nopass">Passwords are not migrated (mstsc keeps them in the Windows vault under a different key) — you'll enter them on first connect.</sys:String>
     <sys:String x:Key="S.msg.exportrdp.fail">Could not save the file:</sys:String>
     <sys:String x:Key="S.msg.exportrdp.title">Export .rdp</sys:String>
-    <sys:String x:Key="S.msg.delete">Delete server "{0}"?</sys:String>
-    <sys:String x:Key="S.msg.delete.title">Delete server</sys:String>
+    <sys:String x:Key="S.msg.delete">The server and its saved password will be removed. This cannot be undone.</sys:String>
+    <sys:String x:Key="S.msg.delete.title">Delete “{0}”?</sys:String>
     <sys:String x:Key="S.msg.diag.nohost">The server has no host set.</sys:String>
     <sys:String x:Key="S.msg.diag.title">Diagnostics</sys:String>
     <sys:String x:Key="S.msg.diag.titlefmt">Diagnostics — {0}</sys:String>
@@ -839,28 +853,12 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.ssh.tunnel.fail">tunnel {0}: {1}</sys:String>
     <sys:String x:Key="S.ssh.keypass.title">SSH key</sys:String>
     <sys:String x:Key="S.ssh.keypass.label">The key {0} is encrypted. Enter its passphrase:</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.title">SSH host key</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.new">First connection to {0}.
-Host key fingerprint:
-{1}
-
-Trust and remember this key?</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.changed">WARNING: the host key for {0} HAS CHANGED!
-New fingerprint:
-{1}
-
-This may indicate an attack (server spoofing) or a server reinstall. Continue and save the new key?</sys:String>
-    <sys:String x:Key="S.ftps.cert.title">FTPS certificate</sys:String>
-    <sys:String x:Key="S.ftps.cert.new">First connection to {0}.
-Certificate fingerprint (SHA-256):
-{1}
-
-Trust and remember this certificate?</sys:String>
-    <sys:String x:Key="S.ftps.cert.changed">WARNING: the server certificate for {0} HAS CHANGED!
-New fingerprint:
-{1}
-
-This may indicate an attack (server spoofing) or a certificate rotation. Continue and save the new certificate?</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.title">First connection to this server</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.new">Compare the key fingerprint of {0} with the one your administrator gives you.</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.changed">The key of {0} differs from the saved one. The server may have been reinstalled, but someone may also be impersonating it. Do not connect unless you know why it changed.</sys:String>
+    <sys:String x:Key="S.ftps.cert.title">First connection to this server</sys:String>
+    <sys:String x:Key="S.ftps.cert.new">Compare the certificate fingerprint of {0} (SHA-256) with the one your administrator gives you.</sys:String>
+    <sys:String x:Key="S.ftps.cert.changed">The certificate of {0} differs from the saved one. It may have been replaced, but someone may also be impersonating the server. Do not connect unless you know why it changed.</sys:String>
 
     <sys:String x:Key="S.cp.header">Enter credentials for {0} ({1}).</sys:String>
     <sys:String x:Key="S.cp.needuser">Enter a username.</sys:String>
@@ -877,5 +875,4 @@ This may indicate an attack (server spoofing) or a certificate rotation. Continu
     <sys:String x:Key="S.keys.zoom">UI zoom in, out / reset</sys:String>
     <sys:String x:Key="S.keys.quick">Quick connect (global hotkey)</sys:String>
     <sys:String x:Key="S.keys.help">This cheat sheet</sys:String>
-    <sys:String x:Key="S.proto.filter.clear">Click again to show all protocols</sys:String>
 </ResourceDictionary>

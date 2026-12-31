@@ -14,6 +14,7 @@
         Loaded="Window_Loaded" KeyDown="Window_KeyDown" PreviewMouseWheel="Window_PreviewMouseWheel" Closing="Window_Closing" StateChanged="Window_StateChanged">
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
         <!-- Kolory / pędzle / gradienty / font żyją w Themes/Palette.{Dark,Light}.xaml
              (na poziomie App, przełączane w runtime przez ThemeManager). Tu tylko style. -->
 
@@ -102,6 +103,11 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="{DynamicResource Panel}"/>
         </Style>
+        <!-- Działanie drugiego planu: sam tekst w kolorze akcentu. -->
+        <Style x:Key="LinkBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+            <Setter Property="Padding" Value="8,0"/>
+        </Style>
         <Style x:Key="PanelIconBtn" TargetType="Button" BasedOn="{StaticResource PanelBtn}">
             <Setter Property="Width" Value="32"/>
             <Setter Property="Padding" Value="0"/>
@@ -156,14 +162,11 @@
             </Setter>
         </Style>
 
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Style x:Key="FormLbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
-            <Setter Property="LineHeight" Value="{StaticResource LineBody}"/>
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
+            <Setter Property="Margin" Value="0,10,0,5"/>
         </Style>
-
         <!-- Styl „Card" przeniesiony do Themes/Metrics.xaml — dzieli go okno sesji (karta stanu). -->
         <Style x:Key="CardHead" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
@@ -177,9 +180,8 @@
              wiersze dwukolumnowe (etykieta z lewej / kontrolka z prawej), kontrolki segmentowe. ===== -->
         <Style x:Key="SetPageHead" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="{StaticResource FontTitle}"/>
-            <Setter Property="LineHeight" Value="{StaticResource LineTitle}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="{StaticResource FontHeading}"/>
         </Style>
         <Style x:Key="SetPageSub" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
@@ -188,19 +190,20 @@
             <Setter Property="Margin" Value="0,6,0,20"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
-        <!-- Pod-sekcja (WYGLĄD / LISTA SERWERÓW …) -->
+        <!-- Tytuł sekcji nad grupą kart -->
         <Style x:Key="SetSec" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextTer}"/>
-            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Margin" Value="0,18,0,2"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,20,0,8"/>
         </Style>
-        <!-- Wiersz ustawienia: cienki dzielnik u dołu, wyśrodkowanie w pionie -->
+        <!-- Ustawienie = karta. Tag to nazwa ikony; dokłada ją DecorateSettingRows. -->
         <Style x:Key="SetRow" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="Padding" Value="0,12"/>
-            <Setter Property="MinHeight" Value="46"/>
+            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="MinHeight" Value="52"/>
         </Style>
         <Style x:Key="SetLbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
@@ -215,7 +218,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextTer}"/>
             <Setter Property="FontSize" Value="{StaticResource FontSmall}"/>
             <Setter Property="LineHeight" Value="{StaticResource LineSmall}"/>
-            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="Margin" Value="0,2,16,0"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <!-- Kontener kontrolki segmentowej (pasek pigułek) -->
@@ -286,10 +289,16 @@
             </ui:TitleBar.Icon>
             <!-- Rozpórka: karty zaczynają się tam, gdzie treść okna, czyli za panelem bocznym. -->
             <ui:TitleBar.Header>
-                <Border x:Name="TitleSpacer" IsHitTestVisible="False">
+                <Grid x:Name="TitleSpacer">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <!-- Bez hit-testu: nazwa ma dalej służyć za uchwyt okna. -->
                     <TextBlock x:Name="TitleName" Text="Waypoint" FontSize="{StaticResource FontSmall}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextPrim}" TextTrimming="CharacterEllipsis"/>
-                </Border>
+                               Foreground="{DynamicResource TextPrim}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+                    <Button x:Name="PanelToggleBtn" Grid.Column="1" Style="{StaticResource IconBtn}" Margin="0,0,8,0" Click="TogglePanel_Click"
+                            ToolTip="{DynamicResource S.panel.collapse}" AutomationProperties.Name="{DynamicResource S.panel.collapse}">
+                        <ui:SymbolIcon Symbol="PanelLeftContract24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                    </Button>
+                </Grid>
             </ui:TitleBar.Header>
             <!-- Prawy margines zostawia miejsce do chwycenia okna także przy pełnym pasku kart. -->
             <ui:TitleBar.CenterContent>
@@ -359,8 +368,7 @@
 
             <!-- Panel boczny ma dwie postacie i zawsze widać najwyżej jedną: Sidebar (pełny) albo Rail (wąski
                  pasek, gdy panel jest zwinięty). Rządzi tym ApplyPanelVisibility; stan liczy Core/PanelState. -->
-            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}" Visibility="Collapsed"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+            <Border x:Name="Rail" Grid.Column="0" Width="52" Background="{DynamicResource RailBg}" Visibility="Collapsed">
                 <Grid Margin="0,6">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -374,12 +382,6 @@
                         </Button>
                         <Button x:Name="NavDashboard" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.dashboard}" AutomationProperties.Name="{DynamicResource S.nav.dashboard}" Tag="Dashboard" Click="Nav_Click">
                             <ui:SymbolIcon x:Name="IcoDashboard" Symbol="Home24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
-                        </Button>
-                        <Button x:Name="NavSessions" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.sessions}" AutomationProperties.Name="{DynamicResource S.nav.sessions}" Tag="Sessions" Click="Nav_Click">
-                            <ui:SymbolIcon x:Name="IcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
-                        </Button>
-                        <Button x:Name="NavRecent" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.recent}" AutomationProperties.Name="{DynamicResource S.nav.recent}" Tag="Recent" Click="Nav_Click">
-                            <ui:SymbolIcon x:Name="IcoRecent" Symbol="History24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
                         <Button x:Name="NavRest" Style="{DynamicResource RailBtn}" Margin="0,1" ToolTip="{DynamicResource S.nav.rest}" AutomationProperties.Name="{DynamicResource S.nav.rest}" Click="NavRest_Click">
                             <ui:SymbolIcon x:Name="IcoRest" Symbol="Braces24" FontSize="{StaticResource IconLg}" Foreground="{DynamicResource TextTer}"/>
@@ -404,34 +406,20 @@
             </Border>
 
             <!-- Tło paska bocznego = RailBg (jak rail i pasek kart) — spójne z chromem, nie odstaje jak jasny Panel. -->
-            <Border x:Name="Sidebar" Grid.Column="1" Width="228" Background="{DynamicResource RailBg}"
-                    BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+            <Border x:Name="Sidebar" Grid.Column="1" Width="256" Background="{DynamicResource RailBg}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>   <!-- widoki aplikacji -->
-                        <RowDefinition Height="Auto"/>   <!-- szukaj + zwiń panel -->
-                        <RowDefinition Height="Auto"/>   <!-- filtr protokołów -->
+                        <RowDefinition Height="Auto"/>   <!-- szukaj + filtr -->
                         <RowDefinition Height="*"/>      <!-- lista serwerów -->
                         <RowDefinition Height="Auto"/>   <!-- stopka -->
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Margin="8,8,8,0">
+                    <StackPanel x:Name="PanelNav" Grid.Row="0" Margin="8,8,8,0">
                         <Button x:Name="PanelDashboard" Style="{DynamicResource PanelBtn}" Tag="Dashboard" Click="Nav_Click">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon x:Name="PanelIcoDashboard" Symbol="Home24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
                                 <TextBlock Text="{DynamicResource S.nav.dashboard}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="PanelSessions" Style="{DynamicResource PanelBtn}" Tag="Sessions" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon x:Name="PanelIcoSessions" Symbol="Desktop24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                <TextBlock Text="{DynamicResource S.nav.sessions}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="PanelRecent" Style="{DynamicResource PanelBtn}" Tag="Recent" Click="Nav_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon x:Name="PanelIcoRecent" Symbol="History24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                <TextBlock Text="{DynamicResource S.nav.recent}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="PanelRest" Style="{DynamicResource PanelBtn}" Click="NavRest_Click">
@@ -449,20 +437,28 @@
                                 <ui:SymbolIcon Symbol="Search24"/>
                             </ui:TextBox.Icon>
                         </ui:TextBox>
-                        <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Margin="4,0,0,0" Click="TogglePanel_Click"
-                                ToolTip="{DynamicResource S.panel.collapse}" AutomationProperties.Name="{DynamicResource S.panel.collapse}">
-                            <ui:SymbolIcon Symbol="PanelLeftContract24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                        <!-- Filtr typów połączeń; widoczny, gdy na liście są co najmniej dwa. -->
+                        <Button x:Name="FilterBtn" Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Margin="4,0,0,0" Click="Filter_Click" Visibility="Collapsed"
+                                ToolTip="{DynamicResource S.filter.tip}" AutomationProperties.Name="{DynamicResource S.filter.tip}">
+                            <ui:SymbolIcon x:Name="FilterIcon" Symbol="Filter24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
                         </Button>
+                        <Popup x:Name="FilterPopup" PlacementTarget="{Binding ElementName=FilterBtn}" Placement="Bottom" VerticalOffset="4"
+                               StaysOpen="False" AllowsTransparency="True">
+                            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}"
+                                    Padding="6" Margin="12,0,12,16" Width="224" Effect="{DynamicResource ShadowMd}">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.filter.title}" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}"
+                                               FontWeight="SemiBold" Margin="10,7,10,6"/>
+                                    <StackPanel x:Name="FilterList"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
                     </Grid>
-
-                    <!-- Chipy filtra protokołów (Compass §4.2) — budowane w kodzie z protokołów obecnych na liście;
-                         ukryte, gdy jest tylko jeden protokół (nie ma czego filtrować). -->
-                    <WrapPanel x:Name="ProtoFilterBar" Grid.Row="2" Orientation="Horizontal" Margin="12,0,8,4" Visibility="Collapsed"/>
 
                     <!-- Grid, nie sam ScrollViewer: w układzie grup „Płaskie sekcje" nagłówek bieżącej grupy
                          przykleja się do góry i musi leżeć NAD przewijaną treścią. WPF nie ma position:sticky,
                          więc to nakładka aktualizowana w ScrollChanged (ServerTreeController.UpdateStickyHeader). -->
-                    <Grid Grid.Row="3">
+                    <Grid x:Name="ServerListHost" Grid.Row="2">
                     <ScrollViewer x:Name="ServerScroll" VerticalScrollBarVisibility="Auto" Padding="8,0"
                                   ScrollChanged="ServerScroll_ScrollChanged">
                         <AdornerDecorator>
@@ -473,13 +469,13 @@
                                 Visibility="Collapsed" IsHitTestVisible="True"/>
                     </Grid>
 
-                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="3" Visibility="Collapsed" Text=""
+                    <TextBlock x:Name="TreeEmptyHint" Grid.Row="2" Visibility="Collapsed" Text=""
                                Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontBody}" TextWrapping="Wrap" TextAlignment="Center"
                                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="20,32,20,0"/>
 
                     <!-- Moduł REST (Compass §4.4): rail „REST" przełącza sidebar na drzewo kolekcji. Nakłada się na
-                         rzędy 1–3 (wyszukiwarka/chipy/drzewo serwerów są chowane, gdy aktywny). -->
-                    <Grid x:Name="RestModule" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed">
+                         rzędy 1–2 (wyszukiwarka i drzewo serwerów są chowane, gdy aktywny). -->
+                    <Grid x:Name="RestModule" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>   <!-- nagłówek: „Kolekcje REST" + licznik + „+" -->
                             <RowDefinition Height="Auto"/>   <!-- szukaj żądania -->
@@ -530,273 +526,13 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <Border Grid.Row="4" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="8,6">
-                        <StackPanel>
-                            <!-- Nieblokujący sygnał samonaprawy konfiguracji (przywrócenie z kopii / kwarantanna
-                                 uszkodzonego pliku). Pokazywany raz na starcie, gdy HealthNotices coś zebrało;
-                                 w stopce panelu — zawsze WPF, poza airspace kontrolki RDP. Domyślnie zwinięty. -->
-                            <ui:InfoBar x:Name="HealthInfoBar" IsOpen="False" IsClosable="True" Margin="0,0,0,6"/>
-                            <!-- Pojawia się tylko, gdy CheckForUpdatesAsync znajdzie nowszą wersję. -->
-                            <ui:Button x:Name="UpdateBtn" Visibility="Collapsed" HorizontalAlignment="Stretch"
-                                       HorizontalContentAlignment="Stretch"
-                                       Appearance="Secondary" Padding="6,6" FontSize="{StaticResource FontSmall}" Margin="0,0,0,6" Click="Update_Click">
-                                <ui:Button.ContentTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>
-                                    </DataTemplate>
-                                </ui:Button.ContentTemplate>
-                            </ui:Button>
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Button Style="{DynamicResource PanelBtn}" Click="AddServer_Click">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                        <TextBlock Text="{DynamicResource S.panel.add}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="QuickConnect_Click"
-                                        ToolTip="{DynamicResource S.quickConnect.tip}" AutomationProperties.Name="{DynamicResource S.quickConnect}">
-                                    <ui:SymbolIcon Symbol="Flash24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Accent}"/>
-                                </Button>
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Button x:Name="PanelSettings" Style="{DynamicResource PanelBtn}" Tag="Settings" Click="Nav_Click">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon x:Name="PanelIcoSettings" Symbol="Settings24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                        <TextBlock Text="{DynamicResource S.nav.settings}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="PanelMore_Click"
-                                        ToolTip="{DynamicResource S.panel.more}" AutomationProperties.Name="{DynamicResource S.panel.more}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="{DynamicResource S.import}" Click="OpenImport_Click"/>
-                                            <MenuItem Header="{DynamicResource S.nav.tools}" Click="OpenPasswordGen_Click"/>
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
-                                </Button>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Uchwyt zmiany szerokości panelu (issue #268): przeciągnięcie prawej krawędzi.
-                         Wewnątrz Sidebar, więc przy peeku w trybie skupienia jedzie razem z nim. -->
-                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="5" Width="5" HorizontalAlignment="Right"
-                           Cursor="SizeWE" DragDelta="SidebarResize_DragDelta" DragCompleted="SidebarResize_DragCompleted">
-                        <Thumb.Template>
-                            <ControlTemplate TargetType="Thumb">
-                                <Border Background="Transparent"/>
-                            </ControlTemplate>
-                        </Thumb.Template>
-                    </Thumb>
-                </Grid>
-            </Border>
-
-            <!-- MAIN (przełączane widoki: Sesje / Pulpit / Ostatnie / Ustawienia) -->
-            <!-- Tło kolumny = nieprzezroczysty CanvasBrush. Pulpit i „Ostatnie" to ScrollViewery, a szablon
-                 ScrollViewera z WPF-UI nie maluje pewnie własnego Background pod backdropem Mica okna —
-                 przez co przebijała Mica (tło systemowe, NIE reagujące na motyw/preset). Nieprzezroczysta
-                 kanwa pod wszystkimi widokami zasłania Mica i wymusza spójne tło wg motywu. -->
-            <Grid Grid.Column="2" Background="{DynamicResource CanvasBrush}">
-            <Grid x:Name="SessionsView">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <!-- Strefa „hot zone" pod paskiem tylko dla kotwicy paska pełnoekranowego (Popup).
-                         W oknie 0 (żeby nie było odstępu pod kartami); w pełnym ekranie i tak jest 0. -->
-                    <RowDefinition x:Name="SessionHotZoneRow" Height="0"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <!-- session toolbar: two states -->
-                <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}"
-                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="12,6">
-                    <Grid>
-                        <!-- disconnected -> kompaktowy pasek połączenia (pełna edycja jest w oknie serwera) -->
-                        <StackPanel x:Name="ConnectForm" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border x:Name="CfAvatar" Width="18" Height="18" CornerRadius="{StaticResource RadiusSm}" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <!-- 9.5, nie FontMicro (7.5): dwa wersaliki na kafelku 18 px zlewały się w plamę.
-                                     Ta sama wartość co w awatarach kart i wierszy listy. FontMicro zostaje dla
-                                     strzałek sortowania, gdzie 7.5 px wystarcza (to glif, nie tekst). -->
-                                <TextBlock x:Name="CfAvatarText" Foreground="{DynamicResource TextOnColor}" FontSize="9.5" FontWeight="Bold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock x:Name="CfName" Foreground="{DynamicResource TextPrim}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="CfHost" FontFamily="{DynamicResource Mono}" Foreground="{DynamicResource TextTer}"
-                                       VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            <CheckBox x:Name="WinAuthCheck" Content="{DynamicResource S.winauth}" Foreground="{DynamicResource TextSec}"
-                                      VerticalAlignment="Center" Margin="16,0,0,0" Checked="WinAuth_Changed" Unchecked="WinAuth_Changed"/>
-                            <StackPanel x:Name="CfPassGroup" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <TextBlock Text="{DynamicResource S.pass}" Style="{DynamicResource FieldLabel}"/>
-                                <PasswordBox x:Name="PassBox" Width="150" VerticalContentAlignment="Center" KeyDown="PassBox_KeyDown"/>
-                            </StackPanel>
-                            <ui:Button x:Name="ConnectBtn" Content="{DynamicResource S.connect}" Appearance="Primary" Click="Connect_Click" Margin="16,0,0,0"/>
-                            <Ellipse x:Name="CfStatusDot" Width="7" Height="7" Fill="{DynamicResource TextTer}"
-                                     VerticalAlignment="Center" Margin="14,0,-6,0" Visibility="Collapsed"/>
-                            <TextBlock x:Name="StatusText" Text="—" Foreground="{DynamicResource TextSec}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                       MaxWidth="460" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-
-                    </Grid>
-                </Border>
-
-                <Border x:Name="HotZone" Grid.Row="1" Background="Transparent"/>
-
-                <!-- all sessions' hosts live here; only the active one is Visible -->
-                <!-- Kontr-transformacja skali UI: zoom Waypointa NIE powiększa widoku sesji (RDP/terminal/VNC).
-                     SessionScale = 1/UiScale znosi RootScale, więc host renderuje 1:1 i rozdzielczość liczona
-                     z ActualWidth odpowiada realnym pikselom (bez tego serwer był większy niż okno przy <100%). -->
-                <Grid x:Name="SessionContainer" Grid.Row="2" Background="{DynamicResource CanvasBrush}">
-                    <Grid.LayoutTransform>
-                        <ScaleTransform x:Name="SessionScale" ScaleX="1" ScaleY="1"/>
-                    </Grid.LayoutTransform>
-                    <!-- Podział ekranu (split-screen): kol.0 = lewy panel, kol.1 = GridSplitter, kol.2 = prawy panel.
-                         Bez podziału: splitter zwinięty i kol.2=0, więc hosty sesji (Grid.Column domyślnie 0) wypełniają
-                         kol.0 = pełną szerokość — zachowanie bez zmian. W podziale kol.2 dostaje "*". -->
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="PaneColLeft" Width="*"/>
-                        <ColumnDefinition x:Name="PaneColSplit" Width="Auto"/>
-                        <ColumnDefinition x:Name="PaneColRight" Width="0"/>
-                    </Grid.ColumnDefinitions>
-                    <!-- Pusty stan (brak aktywnej sesji): znak Waypoint + szybkie łączenie + ostatnie + skróty (Compass §3).
-                         Leży w SessionContainer, ale gdy pusto nie ma tu kontrolki RDP, więc airspace nie przeszkadza. -->
-                    <StackPanel x:Name="EmptyState" Grid.ColumnSpan="3" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                MaxWidth="480" Margin="24">
-                        <Image Source="{StaticResource LogoTile}" Width="60" Height="60" HorizontalAlignment="Center"/>
-                        <TextBlock Text="{DynamicResource S.empty.title}" Foreground="{DynamicResource TextPrim}"
-                                   FontSize="{StaticResource FontSubtitle}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
-                        <TextBlock Text="{DynamicResource S.emptyhint}" Foreground="{DynamicResource TextSec}"
-                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0"/>
-
-                        <!-- Szybkie połączenie: host · user@host · host:port -->
-                        <Grid Width="380" Margin="0,20,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ui:TextBox x:Name="EmptyQuickBox" Grid.Column="0" PlaceholderText="{DynamicResource S.empty.quick.placeholder}"
-                                        KeyDown="EmptyQuick_KeyDown">
-                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Flash24"/></ui:TextBox.Icon>
-                            </ui:TextBox>
-                            <ui:Button Grid.Column="1" Content="{DynamicResource S.connect}" Appearance="Primary" Margin="8,0,0,0"
-                                       Click="EmptyQuick_Click"/>
-                        </Grid>
-
-                        <!-- Ostatnie połączenia (chipy) -->
-                        <TextBlock x:Name="EmptyRecentLabel" Text="{DynamicResource S.empty.recent}" Foreground="{DynamicResource TextTer}"
-                                   FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,22,0,8"/>
-                        <WrapPanel x:Name="EmptyRecentChips" HorizontalAlignment="Center" MaxWidth="440"/>
-
-                        <TextBlock Text="{DynamicResource S.empty.shortcuts}" Foreground="{DynamicResource TextTer}"
-                                   FontSize="{StaticResource FontSmall}" HorizontalAlignment="Center" TextAlignment="Center"
-                                   TextWrapping="Wrap" Margin="0,22,0,0"/>
-                    </StackPanel>
-
-                    <!-- Uchwyt podziału między panelami (leży w nieprzykrytej kol.1 → działa mimo airspace hostów). -->
-                    <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="6" Visibility="Collapsed"
-                                  HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                                  ResizeBehavior="PreviousAndNext" Background="{DynamicResource Border}"/>
-
-                    <!-- Stan sesji gdy kontrolka RDP jest schowana (łączenie / rozłączono).
-                         Karta, a nie sam spinner na środku pustki: w tym miejscu użytkownik pyta „z czym
-                         się właśnie łączę i co się dzieje", więc tożsamość serwera (inicjały, nazwa, adres)
-                         jest tu ważniejsza niż animacja. Nazwy elementów zgodne z SessionManager.UpdateCanvas. -->
-                    <Border x:Name="SessionOverlay" Grid.ColumnSpan="3" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
-                        <Border Style="{DynamicResource Card}" Padding="26,22" MinWidth="360" MaxWidth="460"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Border x:Name="OverlayAvatar" Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}"
-                                            Background="{DynamicResource Accent}" VerticalAlignment="Center">
-                                        <TextBlock x:Name="OverlayInitials" Foreground="White" FontSize="14" FontWeight="Bold"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="OverlayServerName" Foreground="{DynamicResource TextPrim}"
-                                                   FontSize="{StaticResource FontBodyLg}" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock x:Name="OverlayHost" Foreground="{DynamicResource TextTer}"
-                                                   FontFamily="{DynamicResource Mono}" FontSize="{StaticResource FontSmall}"
-                                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,16"/>
-
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:ProgressRing x:Name="OverlaySpinner" IsIndeterminate="True" Width="18" Height="18"
-                                                     Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock x:Name="OverlayTitle" Foreground="{DynamicResource TextPrim}"
-                                               FontSize="{StaticResource FontBody}" FontWeight="Medium"
-                                               VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <TextBlock x:Name="OverlayMsg" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}"
-                                           TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                <ui:Button x:Name="OverlayReconnect" Content="{DynamicResource S.reconnect}" Appearance="Primary"
-                                           Click="OverlayAction_Click" HorizontalAlignment="Left" Margin="0,18,0,0" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-                    </Border>
-                </Grid>
-            </Grid>
-            <!-- /SessionsView -->
-
-            <!-- Pulpit -->
-            <!-- Pulpit rysuje się w WebView2 (patrz DashboardHtml). Kontrolka przewija się sama, więc
-                 NIE opakowujemy jej w ScrollViewer — dwa paski przewijania jeden w drugim to klasyczna
-                 pułapka hostowania strony w WPF. -->
-            <Grid x:Name="DashboardView" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <Grid Margin="28,24,28,14">
-                    <TextBlock Text="{DynamicResource S.nav.dashboard}" Foreground="{DynamicResource TextPrim}"
-                               FontSize="{StaticResource FontHeading}" FontWeight="SemiBold"/>
-                    <Border Style="{DynamicResource SegBar}" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="HomeTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.overview}" IsChecked="True" Click="HomeTab_Click"/>
-                            <RadioButton x:Name="StatsTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.stats}" Click="HomeTab_Click"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-                <ScrollViewer x:Name="HomeView" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="28,0,28,28" MaxWidth="980">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <ui:TextBox x:Name="HomeQuickBox" PlaceholderText="{DynamicResource S.home.quick}" KeyDown="HomeQuick_KeyDown">
-                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Flash24"/></ui:TextBox.Icon>
-                            </ui:TextBox>
-                            <ui:Button Grid.Column="1" Content="{DynamicResource S.connect}" Appearance="Primary" Margin="8,0,0,0" Click="HomeQuick_Click"/>
-                        </Grid>
-                        <StackPanel x:Name="HomePanel"/>
-                    </StackPanel>
-                </ScrollViewer>
-                <!-- WebView2 ma własne okno i nie przewija się z resztą strony, dlatego statystyki są osobną zakładką. -->
-                <local:DashboardWebView x:Name="DashboardPanel" Grid.Row="1" Margin="26,0,20,0" Visibility="Collapsed"/>
-            </Grid>
-
-            <!-- Strona serwera (z menu wiersza): PagesController.BuildServer -->
-            <ScrollViewer x:Name="ServerView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
-                <StackPanel x:Name="ServerPanel" Margin="28,24,28,28" MaxWidth="980"/>
-            </ScrollViewer>
-
-            <!-- Ostatnie -->
-            <ScrollViewer x:Name="RecentView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasBrush}">
-                <StackPanel Margin="28,24">
-                    <TextBlock Text="{DynamicResource S.view.recent}" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" Margin="0,0,0,18"/>
-                    <StackPanel x:Name="RecentPanel"/>
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- Ustawienia -->
-            <Grid x:Name="SettingsView" Visibility="Collapsed" Background="{DynamicResource CanvasBrush}">
-                <Grid.Resources>
-                    <!-- Pozycja lewej nawigacji Ustawień: przezroczysta; hover/zaznaczenie = tło Panel + pasek akcentu. -->
+                    <!-- Kategorie ustawień zamiast listy serwerów. -->
+                    <Grid x:Name="SettingsModule" Grid.RowSpan="4" Visibility="Collapsed" Margin="8,8,8,0">
+                        <Grid.Resources>
+                            <!-- Pozycja lewej nawigacji Ustawień: przezroczysta; hover/zaznaczenie = tło Panel + pasek akcentu. -->
                     <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
-                        <Setter Property="Foreground" Value="{DynamicResource TextSec}"/>
-                        <Setter Property="Margin" Value="0,2"/>
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
+                        <Setter Property="Margin" Value="0,1"/>
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="Template">
                             <Setter.Value>
@@ -804,8 +540,8 @@
                                     <Grid>
                                         <Border x:Name="Bd" CornerRadius="{StaticResource RadiusSm}" Background="Transparent"
                                                 BorderThickness="2" BorderBrush="Transparent"/>
-                                        <Border x:Name="HoverFill" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource Panel}" Opacity="0"/>
-                                        <Grid Margin="12,10">
+                                        <Border x:Name="HoverFill" CornerRadius="{StaticResource RadiusSm}" Background="{DynamicResource RailHover}" Opacity="0"/>
+                                        <Grid Margin="0,8">
                                             <Border x:Name="Bar" Width="3" CornerRadius="{StaticResource RadiusXs}" HorizontalAlignment="Left"
                                                     Background="{DynamicResource Accent}" Visibility="Collapsed"/>
                                             <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
@@ -821,7 +557,7 @@
                                             </Trigger.ExitActions>
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Panel}"/>
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
                                             <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                                             <Setter Property="Foreground" Value="{DynamicResource TextPrim}"/>
                                         </Trigger>
@@ -834,19 +570,17 @@
                             </Setter.Value>
                         </Setter>
                     </Style>
-                </Grid.Resources>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- Lewa kolumna: tytuł + wyszukiwanie + kategorie -->
-                <StackPanel Grid.Column="0" Width="214" Margin="20,24,6,16">
-                    <TextBlock Text="{DynamicResource S.nav.settings}" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" Margin="4,0,0,16"/>
-                    <ui:TextBox x:Name="SettingsSearch" PlaceholderText="{DynamicResource S.set.search}" Margin="0,0,0,12"
-                                TextChanged="SettingsSearch_TextChanged">
-                        <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24"/></ui:TextBox.Icon>
-                    </ui:TextBox>
+                        </Grid.Resources>
+                        <StackPanel>
+                            <Button x:Name="SettingsBack" Style="{DynamicResource PanelBtn}" Click="SettingsBack_Click" ToolTip="{DynamicResource S.set.back}" AutomationProperties.Name="{DynamicResource S.set.back}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                    <TextBlock Text="{DynamicResource S.nav.settings}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ui:TextBox x:Name="SettingsSearch" PlaceholderText="{DynamicResource S.set.search}" Margin="4,8,4,8" TextChanged="SettingsSearch_TextChanged">
+                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Search24"/></ui:TextBox.Icon>
+                            </ui:TextBox>
                     <ListBox x:Name="SettingsCats" SelectionChanged="SettingsCat_Changed"
                              Background="Transparent" BorderThickness="0"
                              ItemContainerStyle="{StaticResource SettingsNavItem}"
@@ -894,21 +628,249 @@
                             </StackPanel>
                         </ListBoxItem>
                     </ListBox>
-                </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
-                <!-- Prawa kolumna: treść wybranej kategorii (lub wyniki wyszukiwania) -->
-                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="SettingsCards" Margin="12,24,40,24" MaxWidth="1400" HorizontalAlignment="Stretch">
+                    <Border x:Name="PanelFooter" Grid.Row="3" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,6" Margin="8,0">
+                        <StackPanel>
+                            <!-- Nieblokujący sygnał samonaprawy konfiguracji (przywrócenie z kopii / kwarantanna
+                                 uszkodzonego pliku). Pokazywany raz na starcie, gdy HealthNotices coś zebrało;
+                                 w stopce panelu — zawsze WPF, poza airspace kontrolki RDP. Domyślnie zwinięty. -->
+                            <ui:InfoBar x:Name="HealthInfoBar" IsOpen="False" IsClosable="True" Margin="0,0,0,6"/>
+                            <!-- Pojawia się tylko, gdy CheckForUpdatesAsync znajdzie nowszą wersję. -->
+                            <Button x:Name="UpdateBtn" Style="{DynamicResource PanelBtn}" Visibility="Collapsed" HorizontalContentAlignment="Stretch" Click="Update_Click">
+                                <Button.ContentTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Ellipse Width="8" Height="8" Margin="4,0,14,0" Fill="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                                            <!-- W trakcie pobierania przycisk jest wyłączony, a tekst pokazuje postęp. -->
+                                            <TextBlock DockPanel.Dock="Right" Text="{DynamicResource S.home.install}" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource BoolVis}}"/>
+                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </Button.ContentTemplate>
+                            </Button>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Button Style="{DynamicResource PanelBtn}" Click="AddServer_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                        <TextBlock Text="{DynamicResource S.panel.add}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="QuickConnect_Click"
+                                        ToolTip="{DynamicResource S.quickConnect.tip}" AutomationProperties.Name="{DynamicResource S.quickConnect}">
+                                    <ui:SymbolIcon Symbol="Flash24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Accent}"/>
+                                </Button>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Button x:Name="PanelSettings" Style="{DynamicResource PanelBtn}" Tag="Settings" Click="Nav_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon x:Name="PanelIcoSettings" Symbol="Settings24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                        <TextBlock Text="{DynamicResource S.nav.settings}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Style="{DynamicResource PanelIconBtn}" Click="PanelMore_Click"
+                                        ToolTip="{DynamicResource S.panel.more}" AutomationProperties.Name="{DynamicResource S.panel.more}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{DynamicResource S.import}" Click="OpenImport_Click"/>
+                                            <MenuItem Header="{DynamicResource S.nav.tools}" Click="OpenPasswordGen_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource TextTer}"/>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Uchwyt zmiany szerokości panelu (issue #268): przeciągnięcie prawej krawędzi.
+                         Wewnątrz Sidebar, więc przy peeku w trybie skupienia jedzie razem z nim. -->
+                    <Thumb x:Name="SidebarResizeThumb" Grid.RowSpan="4" Width="5" HorizontalAlignment="Right"
+                           Cursor="SizeWE" DragDelta="SidebarResize_DragDelta" DragCompleted="SidebarResize_DragCompleted">
+                        <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                                <Border Background="Transparent"/>
+                            </ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                </Grid>
+            </Border>
+
+            <!-- Obszar treści: jedna powierzchnia pod wszystkimi widokami, z zaokrąglonym rogiem przy panelu.
+                 Widoki nie mają własnego tła, bo zamalowałyby róg. Kształt ustala UpdateContentLayer. -->
+            <Border Grid.Column="2" Background="{DynamicResource RailBg}">
+            <Border x:Name="ContentLayer" Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource Border}">
+            <Grid x:Name="ContentHost">
+            <Grid x:Name="SessionsView">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <!-- Strefa „hot zone" pod paskiem tylko dla kotwicy paska pełnoekranowego (Popup).
+                         W oknie 0 (żeby nie było odstępu pod kartami); w pełnym ekranie i tak jest 0. -->
+                    <RowDefinition x:Name="SessionHotZoneRow" Height="0"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Rozłączony terminal, pliki albo połowa podziału: treść zostaje, a nad nią powód i „Połącz ponownie". -->
+                <Border x:Name="SessionToolbar" Grid.Row="0" Background="{DynamicResource Panel}" Visibility="Collapsed"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,8,12,8">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="{DynamicResource S.reconnect}" Appearance="Primary" Click="Reconnect_Click"/>
+                        <ui:SymbolIcon x:Name="BarIcon" Symbol="PlugDisconnected24" FontSize="{StaticResource IconMd}" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="BarText" Foreground="{DynamicResource TextPrim}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"/>
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="HotZone" Grid.Row="1" Background="Transparent"/>
+
+                <!-- Moduł REST bez otwartego żądania. Bez sesji serwerów pokazujemy Pulpit, nie ten widok. -->
+                <TextBlock x:Name="RestEmptyHint" Grid.Row="2" Text="{DynamicResource S.rest.empty}" Foreground="{DynamicResource TextSec}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+
+                <!-- all sessions' hosts live here; only the active one is Visible -->
+                <!-- Kontr-transformacja skali UI: zoom Waypointa NIE powiększa widoku sesji (RDP/terminal/VNC).
+                     SessionScale = 1/UiScale znosi RootScale, więc host renderuje 1:1 i rozdzielczość liczona
+                     z ActualWidth odpowiada realnym pikselom (bez tego serwer był większy niż okno przy <100%). -->
+                <Grid x:Name="SessionContainer" Grid.Row="2">
+                    <Grid.LayoutTransform>
+                        <ScaleTransform x:Name="SessionScale" ScaleX="1" ScaleY="1"/>
+                    </Grid.LayoutTransform>
+                    <!-- Podział ekranu (split-screen): kol.0 = lewy panel, kol.1 = GridSplitter, kol.2 = prawy panel.
+                         Bez podziału: splitter zwinięty i kol.2=0, więc hosty sesji (Grid.Column domyślnie 0) wypełniają
+                         kol.0 = pełną szerokość — zachowanie bez zmian. W podziale kol.2 dostaje "*". -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="PaneColLeft" Width="*"/>
+                        <ColumnDefinition x:Name="PaneColSplit" Width="Auto"/>
+                        <ColumnDefinition x:Name="PaneColRight" Width="0"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- Uchwyt podziału między panelami (leży w nieprzykrytej kol.1 → działa mimo airspace hostów). -->
+                    <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Width="6" Visibility="Collapsed"
+                                  HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                  ResizeBehavior="PreviousAndNext" Background="{DynamicResource Border}"/>
+                </Grid>
+
+                <!-- Logowanie, łączenie i rozłączenie w miejscu sesji. Poza SessionContainer, bo tamten znosi zoom interfejsu.
+                     Co widać, ustala Core/SessionPane; wypełnia SessionManager.UpdateCanvas. -->
+                <ScrollViewer x:Name="SessionOverlay" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Width="500" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,24,64">
+                        <DockPanel>
+                            <Border Width="52" Height="52" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Margin="0,0,16,0">
+                                <Grid>
+                                    <ui:SymbolIcon x:Name="PaneIcon" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <ui:ProgressRing x:Name="PaneSpinner" IsIndeterminate="True" Width="24" Height="24"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="PaneTitle" Foreground="{DynamicResource TextPrim}" FontSize="{StaticResource FontHeading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="PaneSub" Foreground="{DynamicResource TextSec}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <StackPanel x:Name="LoginPane" Margin="0,20,0,0">
+                            <TextBlock x:Name="LoginNote" Foreground="{DynamicResource TextSec}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                            <CheckBox x:Name="LoginWinAuth" Content="{DynamicResource S.login.windows}" Margin="0,0,0,8" Click="LoginWinAuth_Click"/>
+                            <StackPanel x:Name="LoginFields">
+                                <StackPanel x:Name="LoginUserRow">
+                                    <TextBlock Text="{DynamicResource S.se.user}" Style="{DynamicResource FormLbl}"/>
+                                    <ui:TextBox x:Name="LoginUser" KeyDown="Login_KeyDown" AutomationProperties.Name="{DynamicResource S.se.user}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="LoginDomainRow">
+                                    <TextBlock Text="{DynamicResource S.cp.domainopt}" Style="{DynamicResource FormLbl}"/>
+                                    <ui:TextBox x:Name="LoginDomain" KeyDown="Login_KeyDown" AutomationProperties.Name="{DynamicResource S.cp.domainopt}"/>
+                                </StackPanel>
+                                <TextBlock Text="{DynamicResource S.pass}" Style="{DynamicResource FormLbl}"/>
+                                <PasswordBox x:Name="LoginPass" KeyDown="Login_KeyDown" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.pass}"/>
+                                <CheckBox x:Name="LoginSave" Content="{DynamicResource S.login.remember}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="LoginError" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                            <ui:Button x:Name="LoginBtn" Content="{DynamicResource S.connect}" Appearance="Primary" HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="Login_Click"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <Button x:Name="LoginCancel" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.cancel}" Click="LoginCancel_Click"/>
+                                <Button x:Name="LoginProfile" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.login.profile}" Click="LoginProfile_Click"/>
+                                <Button x:Name="LoginEdit" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.login.edit}" Click="PaneEdit_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button x:Name="ConnectCancel" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.cancel}" HorizontalAlignment="Left" Margin="60,8,0,0" Click="Disconnect_Click"/>
+
+                        <StackPanel x:Name="EndedPane" Margin="0,18,0,0">
+                            <WrapPanel>
+                                <ui:Button x:Name="EndReconnect" Appearance="Primary" Margin="0,0,8,8" Click="Reconnect_Click"/>
+                                <ui:Button x:Name="EndDiagnose" Content="{DynamicResource S.home.diagnose}" Margin="0,0,8,8" Click="PaneDiagnose_Click"/>
+                                <ui:Button x:Name="EndLogin" Content="{DynamicResource S.login.other}" Margin="0,0,8,8" Click="PaneLogin_Click"/>
+                                <ui:Button x:Name="EndEdit" Content="{DynamicResource S.page.edit}" Margin="0,0,8,8" Click="PaneEdit_Click"/>
+                            </WrapPanel>
+                            <Border x:Name="EndDetails" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}" Padding="16,10,8,10" Margin="0,6,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{DynamicResource LinkBtn}" Content="{DynamicResource S.m.copy}" VerticalAlignment="Center" Click="PaneCopy_Click"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="EndReason" Foreground="{DynamicResource TextPrim}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="EndHint" Foreground="{DynamicResource TextSec}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <!-- /SessionsView -->
+
+            <!-- Pulpit -->
+            <!-- Pulpit rysuje się w WebView2 (patrz DashboardHtml). Kontrolka przewija się sama, więc
+                 NIE opakowujemy jej w ScrollViewer — dwa paski przewijania jeden w drugim to klasyczna
+                 pułapka hostowania strony w WPF. -->
+            <Grid x:Name="DashboardView" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="28,24,28,14">
+                    <TextBlock Text="{DynamicResource S.nav.dashboard}" Foreground="{DynamicResource TextPrim}"
+                               FontSize="{StaticResource FontHeading}" FontWeight="SemiBold"/>
+                    <Border Style="{DynamicResource SegBar}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="HomeTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.overview}" IsChecked="True" Click="HomeTab_Click"/>
+                            <RadioButton x:Name="StatsTab" Style="{DynamicResource Seg}" Content="{DynamicResource S.home.stats}" Click="HomeTab_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <ScrollViewer x:Name="HomeView" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="28,0,28,28" MaxWidth="980">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ui:TextBox x:Name="HomeQuickBox" PlaceholderText="{DynamicResource S.home.quick}" KeyDown="HomeQuick_KeyDown">
+                                <ui:TextBox.Icon><ui:SymbolIcon Symbol="Flash24"/></ui:TextBox.Icon>
+                            </ui:TextBox>
+                            <ui:Button Grid.Column="1" Content="{DynamicResource S.connect}" Appearance="Primary" Margin="8,0,0,0" Click="HomeQuick_Click"/>
+                        </Grid>
+                        <StackPanel x:Name="HomePanel"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- WebView2 ma własne okno i nie przewija się z resztą strony, dlatego statystyki są osobną zakładką. -->
+                <local:DashboardWebView x:Name="DashboardPanel" Grid.Row="1" Margin="26,0,20,0" Visibility="Collapsed"/>
+            </Grid>
+
+            <!-- Strona serwera (z menu wiersza): PagesController.BuildServer -->
+            <ScrollViewer x:Name="ServerView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="ServerPanel" Margin="28,24,28,28" MaxWidth="980"/>
+            </ScrollViewer>
+
+            <!-- Ustawienia -->
+            <Grid x:Name="SettingsView" Visibility="Collapsed">
+                <!-- Treść wybranej kategorii (lub wyniki wyszukiwania). Kategorie są w panelu: SettingsModule. -->
+                <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="SettingsCards" Margin="28,24,28,40" MaxWidth="780" HorizontalAlignment="Stretch">
 
                     <!-- Interfejs -->
                     <Border Padding="0">
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.iface}" Style="{DynamicResource SetPageHead}"/>
-                            <TextBlock Text="{DynamicResource S.set.iface.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <TextBlock Text="{DynamicResource S.set.sec.appearance}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="DarkTheme24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.theme}" Style="{DynamicResource SetLbl}"/>
@@ -922,12 +884,14 @@
                                 </Grid>
                             </Border>
 
-                            <TextBlock Text="{DynamicResource S.set.themepreset}" Foreground="{DynamicResource TextSec}"
-                                       FontSize="{StaticResource FontBody}" Margin="0,14,0,8"/>
-                            <!-- Siatka presetów palety (Compass §4.9) — budowana w kodzie (BuildThemePresets). -->
-                            <WrapPanel x:Name="ThemePresetGrid" Orientation="Horizontal" MaxWidth="780"/>
+                            <Border Style="{DynamicResource SetRow}" Tag="Color24" Padding="16,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.set.themepreset}" Style="{DynamicResource SetLbl}" Margin="0,2,0,10"/>
+                                    <UniformGrid x:Name="ThemePresetGrid" Columns="6" Margin="-34,0,-4,0"/>
+                                </StackPanel>
+                            </Border>
 
-                            <Border Style="{DynamicResource SetRow}" Margin="0,16,0,0">
+                            <Border Style="{DynamicResource SetRow}" Tag="PaintBrush24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.accent}" Style="{DynamicResource SetLbl}"/>
@@ -936,7 +900,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="LocalLanguage24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.language}" Style="{DynamicResource SetLbl}"/>
@@ -947,20 +911,28 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ZoomIn24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S.set.uiscale}" Style="{DynamicResource SetLbl}"/>
                                         <TextBlock Text="{DynamicResource S.set.uiscale.sub}" Style="{DynamicResource SetSub}"/>
                                     </StackPanel>
-                                    <ui:TextBox x:Name="SetUiScale" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{DynamicResource PanelIconBtn}" Click="ScaleDown_Click" ToolTip="{DynamicResource S.scale.down}" AutomationProperties.Name="{DynamicResource S.scale.down}">
+                                            <ui:SymbolIcon Symbol="Subtract24" FontSize="{StaticResource IconMd}"/>
+                                        </Button>
+                                        <ui:TextBox x:Name="SetUiScale" Width="64" Margin="4,0" TextAlignment="Center" ClearButtonEnabled="False"/>
+                                        <Button Style="{DynamicResource PanelIconBtn}" Click="ScaleUp_Click" ToolTip="{DynamicResource S.scale.up}" AutomationProperties.Name="{DynamicResource S.scale.up}">
+                                            <ui:SymbolIcon Symbol="Add24" FontSize="{StaticResource IconMd}"/>
+                                        </Button>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
 
                             <TextBlock Text="{DynamicResource S.set.sec.list}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TextBulletListLtr24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -977,7 +949,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="GroupList24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -994,7 +966,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowSort24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1011,7 +983,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TabDesktop24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1028,7 +1000,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="PanelLeftContract24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.panelauto}" Style="{DynamicResource SetLbl}" TextWrapping="Wrap" Margin="0,0,12,0"/>
@@ -1036,7 +1008,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="Timer24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.showlatency}" Style="{DynamicResource SetLbl}"/>
@@ -1046,7 +1018,7 @@
 
                             <TextBlock Text="{DynamicResource S.set.sec.advanced}" Style="{DynamicResource SetSec}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="FullScreenMaximize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.bardelay}" Style="{DynamicResource SetLbl}"/>
@@ -1054,7 +1026,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Eye24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.focuspeekopacity}" Style="{DynamicResource SetLbl}"/>
@@ -1062,7 +1034,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="TextFont24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.termfontsize}" Style="{DynamicResource SetLbl}"/>
@@ -1070,7 +1042,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="BorderAll24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.border}" Style="{DynamicResource SetLbl}"/>
@@ -1093,14 +1065,14 @@
                             <TextBlock Text="{DynamicResource S.set.conn.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <TextBlock Text="{DynamicResource S.set.sec.rdpdefaults}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="NumberSymbol24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.port}" Style="{DynamicResource SetLbl}"/>
                                     <ui:TextBox x:Name="SetDefaultPort" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Desktop24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1122,7 +1094,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ResizeLarge24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1144,7 +1116,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Color24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.colordepth}" Style="{DynamicResource SetLbl}"/>
@@ -1157,14 +1129,14 @@
                                     </Border>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Clipboard24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.redirclip}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetRedirClip" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Keyboard24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1177,7 +1149,7 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="HardDrive24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.redirdrives}" Style="{DynamicResource SetLbl}"/>
@@ -1186,7 +1158,7 @@
                             </Border>
 
                             <TextBlock Text="{DynamicResource S.set.sec.network}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Timer24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -1196,7 +1168,7 @@
                                     <ui:TextBox x:Name="SetProbeTimeout" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowClockwise24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.autoreconnect}" Style="{DynamicResource SetLbl}"/>
@@ -1219,63 +1191,63 @@
                             <TextBlock Text="{DynamicResource S.set.behavior}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.behavior.sub}" Style="{DynamicResource SetPageSub}"/>
 
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Pulse24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.reach}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetReachEnabled" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Clock24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.reachinterval}" Style="{DynamicResource SetLbl}"/>
                                     <ui:TextBox x:Name="SetReachInterval" Grid.Column="1" Width="90" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="QuestionCircle24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.confirmclose}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetConfirmClose" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="History24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.connlog}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetConnLog" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Open24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.opennewwin}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetOpenNewWindow" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Maximize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.immersive}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetImmersive" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowMinimize24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.traymin}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetMinimizeToTray" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}">
+                            <Border Style="{DynamicResource SetRow}" Tag="Flash24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.hotkey}" Style="{DynamicResource SetLbl}"/>
                                     <ui:ToggleSwitch x:Name="SetHotkey" Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowUndo24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.restoreprompt}" Style="{DynamicResource SetLbl}"/>
@@ -1290,7 +1262,7 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.autoconnect}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.autoconnect.hint}" Style="{DynamicResource SetPageSub}"/>
-                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="10,6">
+                            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusSm}" Padding="12,8">
                                 <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="AutoConnectList"/>
                                 </ScrollViewer>
@@ -1303,7 +1275,7 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.profiles}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.profiles.hint}" Style="{DynamicResource SetPageSub}"/>
-                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="10,6">
+                            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusSm}" Padding="12,8">
                                 <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="ProfilesList"/>
                                 </ScrollViewer>
@@ -1317,18 +1289,43 @@
                         <StackPanel HorizontalAlignment="Stretch">
                             <TextBlock Text="{DynamicResource S.set.data}" Style="{DynamicResource SetPageHead}"/>
                             <TextBlock Text="{DynamicResource S.set.data.sub}" Style="{DynamicResource SetPageSub}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
-                                <TextBlock x:Name="SetDataPath" Foreground="{DynamicResource TextTer}" FontFamily="{DynamicResource Mono}"
-                                           FontSize="{StaticResource FontSmall}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380"/>
-                                <ui:Button Content="{DynamicResource S.set.openfolder}" Appearance="Secondary" Click="OpenDataFolder_Click" Margin="12,0,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <ui:Button Content="{DynamicResource S.set.exportprofile}" Appearance="Secondary" Click="ExportProfile_Click"/>
-                                <ui:Button Content="{DynamicResource S.set.importprofile}" Appearance="Secondary" Click="ImportProfile_Click" Margin="8,0,0,0"/>
-                                <ui:Button Content="{DynamicResource S.set.exportpasswords}" Appearance="Secondary" Click="ExportPasswords_Click" Margin="8,0,0,0"/>
-                            </StackPanel>
-                            <TextBlock Foreground="{DynamicResource TextTer}" FontSize="{StaticResource FontSmall}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="{DynamicResource S.set.backupnote}"/>
+                            <Border Style="{DynamicResource SetRow}" Tag="Folder24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.folder}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock x:Name="SetDataPath" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.openfolder}" Appearance="Secondary" Click="OpenDataFolder_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{DynamicResource SetRow}" Tag="Archive24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.backup}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock Text="{DynamicResource S.set.backupnote}" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.exportprofile}" Appearance="Secondary" Click="ExportProfile_Click"/>
+                                        <ui:Button Content="{DynamicResource S.set.importprofile}" Appearance="Secondary" Click="ImportProfile_Click" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{DynamicResource SetRow}" Tag="Key24">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource S.set.data.passwords}" Style="{DynamicResource SetLbl}"/>
+                                        <TextBlock Text="{DynamicResource S.set.data.passwords.sub}" Style="{DynamicResource SetSub}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{DynamicResource S.set.exportpasswords}" Appearance="Secondary" Click="ExportPasswords_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
 
@@ -1339,7 +1336,7 @@
                             <TextBlock Text="{DynamicResource S.set.about.sub}" Style="{DynamicResource SetPageSub}"/>
 
                             <!-- Karta z wersją -->
-                            <Border Style="{DynamicResource Card}" Padding="16,14">
+                            <Border Style="{DynamicResource SetRow}" Padding="16,14">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{StaticResource LogoTile}" Width="44" Height="44" VerticalAlignment="Center"/>
                                     <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
@@ -1350,7 +1347,7 @@
                             </Border>
 
                             <!-- Karta aktualizacji: „Masz najnowszą…" / „Dostępna aktualizacja — X" + Zainstaluj (kod ustawia stan) -->
-                            <Border x:Name="AboutUpdateCard" Style="{DynamicResource Card}" Padding="16,12">
+                            <Border x:Name="AboutUpdateCard" Style="{DynamicResource SetRow}" Padding="16,12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
@@ -1372,7 +1369,7 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <Border Style="{DynamicResource SetRow}" BorderThickness="0" Margin="2,0,0,0">
+                            <Border Style="{DynamicResource SetRow}" Tag="ArrowSync24">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource S.set.checkupdates}" Style="{DynamicResource SetLbl}"/>
@@ -1382,7 +1379,7 @@
 
                             <!-- Historia zmian (kurowana lista z Changelog.cs) -->
                             <TextBlock Text="{DynamicResource S.set.sec.changelog}" Style="{DynamicResource SetSec}"/>
-                            <Border Style="{DynamicResource Card}" Padding="16,6">
+                            <Border Style="{DynamicResource SetRow}" Padding="16,6">
                                 <StackPanel x:Name="ChangelogList"/>
                             </Border>
 
@@ -1397,20 +1394,28 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <ui:Button Content="{DynamicResource S.set.save}" Appearance="Primary" Click="SaveSettings_Click"/>
-                        <TextBlock x:Name="SettingsStatus" Foreground="{DynamicResource Online}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-                    </StackPanel>
                 </StackPanel>
                 </ScrollViewer>
             </Grid>
             </Grid>
+            </Border>
+            </Border>
         </Grid>
 
         <!-- Szybkie przełączanie z paska kart (tryb skupienia): popup = osobny HWND, rysuje się nad sesją -->
         <!-- Ściąga ze skrótami (F1). Popup, a nie nakładka w drzewie WPF: kontrolka RDP to okno HWND
              (WindowsFormsHost), które zamalowałoby każdy zwykły overlay — popup ma własne okno i rysuje się
              nad nim. Focusable=False, żeby klawisze nadal trafiały do Window_KeyDown (F1/Esc zamykają). -->
+        <!-- Krótkie potwierdzenia („Skopiowano"). Popup, bo ma być widoczny także nad pulpitem zdalnym. -->
+        <Popup x:Name="ToastPopup" Placement="Custom" PlacementTarget="{Binding ElementName=ContentLayer}" StaysOpen="True" AllowsTransparency="True" Focusable="False" IsHitTestVisible="False">
+            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{StaticResource RadiusSm}"
+                    Padding="14,10" Margin="16" MaxWidth="560" Effect="{DynamicResource ShadowMd}">
+                <DockPanel>
+                    <ui:SymbolIcon x:Name="ToastIcon" FontSize="{StaticResource IconMd}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ToastText" Foreground="{DynamicResource TextPrim}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+        </Popup>
         <Popup x:Name="ShortcutsPopup" Placement="Center" PlacementTarget="{Binding ElementName=BodyGrid}"
                StaysOpen="False" AllowsTransparency="True" Focusable="False">
             <Border Background="{DynamicResource RailBg}" CornerRadius="{StaticResource RadiusLg}" Padding="22,18"

@@ -16,7 +16,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar x:Name="Bar" Grid.Row="0" Title="{DynamicResource S.update.title}"/>
+        <ui:TitleBar ShowMinimize="False" ShowMaximize="False" x:Name="Bar" Grid.Row="0" Title="{DynamicResource S.update.title}"/>
 
         <TextBlock x:Name="HeaderText" Grid.Row="1" Margin="20,6,20,10" FontSize="{StaticResource FontTitle}" FontWeight="SemiBold"
                    Foreground="{DynamicResource TextPrim}" TextWrapping="Wrap"/>

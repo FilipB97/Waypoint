@@ -519,7 +519,7 @@ namespace RdpManager
         // to i tak koniec z CAŁKOWICIE cichym nadpisywaniem sprzed poprawki (zero ostrzeżenia).
         private OverwriteChoice AskOverwrite(string name)
         {
-            var r = MessageBox.Show(Window.GetWindow(this),
+            var r = AppMessage.Show(Window.GetWindow(this),
                 string.Format(L("S.sftp.exists.confirm"), name), L("S.sftp.exists.title"),
                 MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             return r == MessageBoxResult.Yes ? OverwriteChoice.Overwrite
@@ -810,7 +810,7 @@ namespace RdpManager
                     : string.Format(L("S.sftp.delete.confirmmany"), sel.Count);
             }
 
-            if (MessageBox.Show(prompt, L("S.sftp.delete"),
+            if (AppMessage.Show(prompt, L("S.sftp.delete"),
                     MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
 
             bool ok = await RunAsync(L("S.sftp.deleting"), fs =>
@@ -896,7 +896,7 @@ namespace RdpManager
             { SetStatus(string.Format(L("S.preview.toobig"), FormatSize(Core.FilePreview.HardLimitBytes)), error: true); return; }
 
             if (r.Len > Core.FilePreview.SoftLimitBytes
-                && MessageBox.Show(string.Format(L("S.preview.large"), r.Name, FormatSize(r.Len)),
+                && AppMessage.Show(string.Format(L("S.preview.large"), r.Name, FormatSize(r.Len)),
                        L("S.sftp.preview"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 

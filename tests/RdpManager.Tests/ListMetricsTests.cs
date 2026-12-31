@@ -45,10 +45,10 @@ namespace RdpManager.Tests
         {
             // Gdyby którakolwiek wartość się przesunęła, użytkownik zobaczyłby zmianę bez dotykania ustawień.
             var d = M(ListDensity.Default);
-            Assert.Equal(8, d.RowIndent);
+            Assert.Equal(0, d.RowIndent);
             Assert.Equal(new System.Windows.Thickness(8, 4, 8, 4), d.RowPadding);
             Assert.Equal(32, d.RowMinHeight);
-            Assert.Equal(12, d.HeaderPadding.Left);
+            Assert.Equal(10, d.HeaderPadding.Left);
             Assert.Equal(12, d.HeaderPadding.Top);
             Assert.False(d.HeaderRule);
 

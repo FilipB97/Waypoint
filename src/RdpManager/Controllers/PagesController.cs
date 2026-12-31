@@ -18,6 +18,7 @@ namespace RdpManager.Controllers
     {
         private readonly MainWindow _owner;
         private ServerInfo _server;   // serwer pokazany na stronie
+        private bool _allRecent;      // „Pokaż wszystkie" na Pulpicie
 
         private static string L(string key) => LocalizationManager.S(key);
         private static string F(string key, params object[] args) => string.Format(L(key), args);
@@ -31,45 +32,32 @@ namespace RdpManager.Controllers
             var host = _owner.HomePanel;
             host.Children.Clear();
 
-            var recent = _owner._vm.RecentServers().Where(s => s.Protocol != RemoteProtocol.Rest).Take(6).ToList();
+            var all = _owner._vm.RecentServers().Where(s => s.Protocol != RemoteProtocol.Rest).ToList();
+            var recent = _allRecent ? all : all.Take(6).ToList();
             if (recent.Count > 0)
             {
-                host.Children.Add(Section("S.home.recent"));
-                var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 0) };
-                foreach (var s in recent) grid.Children.Add(RecentCard(s));
-                host.Children.Add(grid);
+                var used = ReadLog(lines => ConnectionHistory.LastUsed(recent, lines)) ?? new Dictionary<ServerInfo, DateTime>();
+                host.Children.Add(Section("S.home.recent", all.Count <= 6 ? null
+                    : Link(_allRecent ? "S.home.less" : "S.home.all", () => { _allRecent = !_allRecent; BuildHome(); })));
+                host.Children.Add(Cards(recent.Select(s => RecentCard(s, used.TryGetValue(s, out var d) ? ShortDay(d) : null))));
             }
 
             var bad = HomeModel.Unreachable(_owner._vm.Servers, recent, _owner._tree.WasProbed);
-            bool update = _owner.UpdateBtn.Visibility == Visibility.Visible;
-            if (bad.Count > 0 || update)
-            {
-                host.Children.Add(Section("S.home.check"));
-                foreach (var s in bad)
-                {
-                    var server = s;
-                    host.Children.Add(Card(SymbolRegular.PlugDisconnected24, F("S.home.noanswer", s.Name), MainWindow.DisplayHost(s),
-                        Action("S.home.diagnose", () => _owner.DiagnoseServer(server))));
-                }
-                if (update)
-                    host.Children.Add(Card(SymbolRegular.ArrowDownload24, _owner.UpdateBtn.Content as string, L("S.home.updatesub"),
-                        Action("S.home.install", () => _owner.StartUpdate())));
-            }
+            if (bad.Count > 0) host.Children.Add(Section("S.home.check"));
+            foreach (var s in bad)
+                host.Children.Add(Card(SymbolRegular.PlugDisconnected24, F("S.home.noanswer", s.Name), MainWindow.DisplayHost(s),
+                    Action("S.home.diagnose", () => _owner.DiagnoseServer(s))));
 
             var sets = HomeModel.Sets(_owner._vm.Servers);
             if (sets.Count > 0)
             {
                 host.Children.Add(Section("S.home.sets"));
-                var wrap = new WrapPanel();
-                foreach (var set in sets)
+                host.Children.Add(Cards(sets.Select(set =>
                 {
-                    var servers = set.Servers;
-                    var b = Action(null, () => OpenAll(servers));
-                    b.Content = F("S.home.openset", set.Name, servers.Count);
-                    b.Margin = new Thickness(0, 0, 8, 8);
-                    wrap.Children.Add(b);
-                }
-                host.Children.Add(wrap);
+                    var card = Card(SymbolRegular.Flash24, set.Name, F("S.cmd.openset.sub", set.Servers.Count), Link("S.home.open", () => OpenAll(set.Servers)));
+                    card.Margin = new Thickness(4);
+                    return card;
+                })));
             }
 
             if (host.Children.Count == 0) host.Children.Add(Text(L("S.home.empty"), "TextSec"));
@@ -86,12 +74,19 @@ namespace RdpManager.Controllers
             foreach (var s in servers.ToList()) _owner.LaunchServer(s, true);
         }
 
-        private FrameworkElement RecentCard(ServerInfo s)
+        private static System.Windows.Controls.Primitives.UniformGrid Cards(IEnumerable<UIElement> cards)
+        {
+            var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 0) };
+            foreach (var c in cards) grid.Children.Add(c);
+            return grid;
+        }
+
+        private FrameworkElement RecentCard(ServerInfo s, string used)
         {
             string sub = MainWindow.ProtocolLabel(s.Protocol) + (string.IsNullOrWhiteSpace(s.Group) ? "" : " · " + s.Group);
             var btn = new Button
             {
-                Style = (Style)_owner.FindResource("CardBtn"), Margin = new Thickness(4), Content = Row(ServerIcon(s, 22), s.Name, sub, null),
+                Style = (Style)_owner.FindResource("CardBtn"), Margin = new Thickness(4), Content = Row(ServerIcon(s, 22), s.Name, sub, used == null ? null : Text(used, "TextSec", "FontSmall")),
                 ToolTip = MainWindow.DisplayHost(s)
             };
             System.Windows.Automation.AutomationProperties.SetName(btn, s.Name);
@@ -213,16 +208,23 @@ namespace RdpManager.Controllers
         }
 
         private static List<ConnectionHistory.Entry> History(ServerInfo s)
+            => ReadLog(lines => ConnectionHistory.For(s, lines, 5)) ?? new List<ConnectionHistory.Entry>();
+
+        private static T ReadLog<T>(Func<IEnumerable<string>, T> read) where T : class
         {
             try
             {
                 string path = Path.Combine(SettingsStore.Dir, "connections.log");
-                if (File.Exists(path)) return ConnectionHistory.For(s, File.ReadLines(path), 5);
+                if (File.Exists(path)) return read(File.ReadLines(path));
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            return new List<ConnectionHistory.Entry>();
+            return null;
         }
+
+        private static string ShortDay(DateTime d)
+            => d.Date == DateTime.Today || d.Date == DateTime.Today.AddDays(-1) ? Day(d).ToLower(LocalizationManager.Culture)
+             : d.ToString("d MMM", LocalizationManager.Culture);
 
         private static string Day(DateTime d)
             => d.Date == DateTime.Today ? L("S.page.today") : d.Date == DateTime.Today.AddDays(-1) ? L("S.page.yesterday") : d.ToString("d", LocalizationManager.Culture);
@@ -243,12 +245,22 @@ namespace RdpManager.Controllers
             Text = text, Foreground = _owner.Res(color), FontSize = (double)_owner.FindResource(size)
         };
 
-        private TextBlock Section(string key)
+        private FrameworkElement Section(string key, UIElement end = null)
         {
+            var row = new DockPanel { Margin = new Thickness(0, 14, 0, 0), MinHeight = 38, LastChildFill = false };
             var t = Text(L(key), "TextPrim");
             t.FontWeight = FontWeights.SemiBold;
-            t.Margin = new Thickness(0, 22, 0, 8);
-            return t;
+            t.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(t);
+            if (end != null) { DockPanel.SetDock(end, Dock.Right); row.Children.Add(end); }
+            return row;
+        }
+
+        private Button Link(string key, Action run)
+        {
+            var b = new Button { Style = (Style)_owner.FindResource("LinkBtn"), Content = L(key), VerticalAlignment = VerticalAlignment.Center };
+            b.Click += (_, __) => run();
+            return b;
         }
 
         private static Wpf.Ui.Controls.Button Action(string key, Action run)
@@ -260,7 +272,7 @@ namespace RdpManager.Controllers
 
         private Border Frame(UIElement child) => new Border
         {
-            Background = _owner.Res("Panel"), BorderBrush = _owner.Res("Border"), BorderThickness = new Thickness(1), CornerRadius = Radii.Sm,
+            Background = _owner.Res("Panel"), CornerRadius = Radii.Sm,
             Padding = new Thickness(16, 9, 16, 9), Margin = new Thickness(0, 0, 0, 4), MinHeight = 52, Child = child
         };
 
@@ -288,7 +300,7 @@ namespace RdpManager.Controllers
             }
             Grid.SetColumn(texts, 1);
             g.Children.Add(texts);
-            if (end != null) { Grid.SetColumn(end, 2); g.Children.Add(end); }
+            if (end is FrameworkElement fe) { fe.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(fe, 2); g.Children.Add(fe); }
             return g;
         }
     }

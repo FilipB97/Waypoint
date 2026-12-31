@@ -120,7 +120,7 @@ namespace RdpManager
             {
                 _server.SavePassword = true;
                 if (!CredentialStore.TrySave(_server.CredTarget, _server.Username, _password))
-                    MessageBox.Show(L("S.cred.saveFailed"), L("S.cred.saveFailed.title"),
+                    AppMessage.Show(L("S.cred.saveFailed"), L("S.cred.saveFailed.title"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             else

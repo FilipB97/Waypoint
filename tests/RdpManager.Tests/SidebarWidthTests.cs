@@ -6,7 +6,7 @@ using Xunit;
 namespace RdpManager.Tests
 {
     // #268: szerokość panelu bocznego (listy serwerów) zmieniana przeciąganiem prawej krawędzi
-    // i zapamiętywana w ustawieniach. Zakres [180; 480], domyślnie 228.
+    // i zapamiętywana w ustawieniach. Zakres [180; 480], domyślnie 256.
     public class SidebarWidthTests : IDisposable
     {
         private readonly string _dir;
@@ -20,9 +20,9 @@ namespace RdpManager.Tests
         public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
         [Fact]
-        public void Default_FreshSettings_Is228()
+        public void Default_FreshSettings_Is256()
         {
-            Assert.Equal(228.0, new AppSettings().SidebarWidth);
+            Assert.Equal(256.0, new AppSettings().SidebarWidth);
         }
 
         [Fact]
@@ -41,7 +41,7 @@ namespace RdpManager.Tests
 
         [Theory]
         [InlineData(300.0)]
-        [InlineData(228.0)]
+        [InlineData(AppSettings.SidebarWidthDefault)]
         [InlineData(180.5)]
         [InlineData(479.9)]
         public void Clamp_ValueInsideRange_ReturnedUnchanged(double width)
@@ -79,9 +79,9 @@ namespace RdpManager.Tests
         }
 
         [Fact]
-        public void Clamp_NaN_ReturnsDefault228()
+        public void Clamp_NaN_ReturnsDefault()
         {
-            Assert.Equal(228.0, AppSettings.ClampSidebarWidth(double.NaN));
+            Assert.Equal(AppSettings.SidebarWidthDefault, AppSettings.ClampSidebarWidth(double.NaN));
         }
 
         [Fact]
@@ -135,23 +135,23 @@ namespace RdpManager.Tests
         public void Persistence_DefaultWidth_SurvivesSaveLoadRoundTrip()
         {
             SettingsStore.Save(new AppSettings(), _dir);
-            Assert.Equal(228.0, SettingsStore.Load(_dir).SidebarWidth);
+            Assert.Equal(AppSettings.SidebarWidthDefault, SettingsStore.Load(_dir).SidebarWidth);
         }
 
         [Fact]
-        public void Persistence_FileWithoutSidebarWidth_LoadsAs228()
+        public void Persistence_FileWithoutSidebarWidth_LoadsAsDefault()
         {
             // Plik ustawień ze starszej wersji, sprzed #268.
             File.WriteAllText(Path.Combine(_dir, "settings.json"), "{\"DefaultPort\":3391}");
             var loaded = SettingsStore.Load(_dir);
             Assert.Equal(3391, loaded.DefaultPort);
-            Assert.Equal(228.0, loaded.SidebarWidth);
+            Assert.Equal(AppSettings.SidebarWidthDefault, loaded.SidebarWidth);
         }
 
         [Fact]
-        public void Persistence_NoSettingsFile_LoadsAs228()
+        public void Persistence_NoSettingsFile_LoadsAsDefault()
         {
-            Assert.Equal(228.0, SettingsStore.Load(_dir).SidebarWidth);
+            Assert.Equal(AppSettings.SidebarWidthDefault, SettingsStore.Load(_dir).SidebarWidth);
         }
 
         [Fact]

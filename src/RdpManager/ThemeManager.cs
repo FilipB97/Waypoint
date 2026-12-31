@@ -65,6 +65,9 @@ namespace RdpManager
                 foreach (var kv in AccentTints(accent)) res[kv.Key] = kv.Value;
             }
 
+            if (res["Panel"] is SolidColorBrush panel)
+                res["AccentText"] = new SolidColorBrush(ColorMath.EnsureContrast(accent, panel.Color, 4.5));
+
             // Gradient akcji głównej („Szybkie połączenie"). Stał tu na sztywno gradient ZE ZNAKU MARKI
             // (niebieski -> fioletowy), więc po wybraniu presetu z pomarańczowym akcentem przycisk zostawał
             // niebieski — jedyny element w oknie, który nie słuchał wyboru użytkownika. Teraz gradient
@@ -94,6 +97,8 @@ namespace RdpManager
         {
             // Hover/wciśnięcie: w ciemnym motywie w stronę bieli, w jasnym w stronę czerni — czyli
             // „dalej od tła", tak jak reakcja na dotknięcie w pozostałych kontrolkach aplikacji.
+            Color text = accent;
+            accent = ColorMath.ButtonFill(accent);
             Color step1 = light ? Darken(accent, 0.10) : Lighten(accent, 0.10);
             Color step2 = light ? Darken(accent, 0.20) : Lighten(accent, 0.20);
 
@@ -121,10 +126,20 @@ namespace RdpManager
             // Tekst NA akcencie nie może być na sztywno biały: przy jasnym akcencie (pomarańcz presetu
             // „Claude", bursztyn z próbnika, błękit Norda) biel ma na nim kontrast 2.0-3.1. Reguła jest
             // wspólna z inicjałami na awatarach — patrz ColorMath.PrefersDarkInk.
-            Color ink = ColorMath.PrefersDarkInk(accent) ? ColorMath.InkDark : Colors.White;
+            Color ink = ColorMath.PrefersDarkInk(text) ? ColorMath.InkDark : Colors.White;
             res["TextOnAccentFillColorPrimary"] = ink;
             res["TextOnAccentFillColorSecondary"] = Color.FromArgb(0xC8, ink.R, ink.G, ink.B);
             res["TextOnAccentFillColorSelectedText"] = ink;
+
+            // Pędzle WPF-UI mają kolor wpisany na stałe (StaticResource), więc sama podmiana kolorów wyżej ich nie
+            // rusza: w ciemnym motywie przyciski główne miały czarny napis.
+            var onAccent = new SolidColorBrush(ink);
+            foreach (var key in new[]
+            {
+                "TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorSecondaryBrush", "AccentButtonForeground", "AccentButtonForegroundPointerOver",
+                "AccentButtonForegroundPressed", "BadgeForeground", "CheckBoxCheckGlyphForeground", "RadioButtonCheckGlyphFill", "ToggleButtonForegroundChecked",
+                "ToggleButtonForegroundCheckedPressed", "ToggleSwitchKnobFillOn", "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed"
+            }) res[key] = onAccent;
         }
 
         /// <summary>

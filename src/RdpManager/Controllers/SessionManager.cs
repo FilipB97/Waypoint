@@ -64,7 +64,7 @@ namespace RdpManager.Controllers
             if (raw.Length == 0) return;
             if (!Core.UrlValidation.TryNormalizeWebUrl(raw, out var uri))
             {
-                SetStatus(string.Format(L("S.st.badurl"), raw), StatusKind.Error);
+                _owner.SetStatus(string.Format(L("S.st.badurl"), raw), StatusKind.Error);
                 return;
             }
             try
@@ -72,7 +72,7 @@ namespace RdpManager.Controllers
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
                 _owner.RecordRecent(server);
             }
-            catch (Exception ex) { SetStatus(string.Format(L("S.st.exception"), ex.Message), StatusKind.Error); }
+            catch (Exception ex) { _owner.SetStatus(string.Format(L("S.st.exception"), ex.Message), StatusKind.Error); }
         }
 
         internal void OpenServer(ServerInfo server, bool autoConnect = false, bool forceNew = false)
@@ -197,6 +197,8 @@ namespace RdpManager.Controllers
             else { _owner.TabStrip.Children.Add(session.TabButton); _owner.RefreshTabTitles(); }
             if (session.IsRest) _owner.SetTabStatus(session, SessionState.Connected);   // narzędzie: gotowe od razu
 
+            if (!autoConnect && !session.IsRest) _owner.SetTabStatus(session, SessionState.Disconnected);
+
             Activate(session);
             if (autoConnect) BeginConnect(session);
             _owner.PersistOpenSessions();
@@ -235,11 +237,8 @@ namespace RdpManager.Controllers
             _owner.RefreshTabStyles();
             _owner._tabs.ScrollToActive();
             _owner.UpdateActiveRows();
-            LoadToolbar(session);
-            UpdateToolbarEnabled();
             UpdateToolbarMode();
             UpdateCanvas();
-            SetStatus(session.Status, session.StatusKind);
             _owner.FsName.Text = session.Server.Name + " · " + session.Server.Host;
             _owner.UpdateImmersive();
             // Klik w kartę zostawiał fokus na jej przycisku — pisanie wymagało jeszcze kliknięcia w sesję (#273).
@@ -295,9 +294,7 @@ namespace RdpManager.Controllers
             if ((s != _owner._paneLeft && s != _owner._paneRight) || _owner._active == s) return;
             _owner._active = s;
             _owner.RefreshTabStyles();
-            LoadToolbar(s);
-            UpdateToolbarEnabled();
-            SetStatus(s.Status, s.StatusKind);
+            UpdateToolbarMode();
         }
 
         /// <summary>Pokazuje strefę upuszczenia podziału na czas przeciągania karty (tylko RDP, ≥2 sesje RDP,
@@ -328,23 +325,24 @@ namespace RdpManager.Controllers
         private void UpdateCanvas()
         {
             bool has = _owner._active != null;
-            _owner.EmptyState.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
-            if (!has) _owner.BuildEmptyRecent();   // odśwież chipy „ostatnie" przy każdym powrocie do pustego stanu
+            _owner.RestEmptyHint.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
 
             // Tryb podziału: dwie sesje RDP widoczne naraz (lewy panel = kol.0, prawy = kol.2, splitter w kol.1).
             if (_owner._paneLeft != null && _owner._paneRight != null)
             {
                 foreach (var s in _owner._sessions)
                 {
-                    bool pane = s == _owner._paneLeft || s == _owner._paneRight;
-                    if (pane) Grid.SetColumn(s.View, s == _owner._paneRight ? 2 : 0);
-                    if (s.Resizer != null) s.Resizer.FitToWindow = pane;   // panele skalują pulpit do swojej połówki (zawsze się mieści)
-                    s.View.Visibility = (pane && s.Connected) ? Visibility.Visible : Visibility.Collapsed;
+                    bool inSplit = s == _owner._paneLeft || s == _owner._paneRight;
+                    if (inSplit) Grid.SetColumn(s.View, s == _owner._paneRight ? 2 : 0);
+                    if (s.Resizer != null) s.Resizer.FitToWindow = inSplit;   // panele skalują pulpit do swojej połówki (zawsze się mieści)
+                    s.View.Visibility = (inSplit && s.Connected) ? Visibility.Visible : Visibility.Collapsed;
                 }
                 if (_owner.PaneColRight.Width.GridUnitType != GridUnitType.Star)   // wejście w podział = 50/50; drag splittera zachowany
                     _owner.PaneColRight.Width = new GridLength(1, GridUnitType.Star);
                 _owner.PaneSplitter.Visibility = Visibility.Visible;
                 _owner.SessionOverlay.Visibility = Visibility.Collapsed;
+                // Rozłączona połowa jest pusta, więc o niej mówi pasek nad podziałem.
+                ShowBar(new[] { _owner._paneLeft, _owner._paneRight }.FirstOrDefault(p => PaneOf(p) != SessionPane.None && PaneOf(p) != SessionPane.Connecting));
                 return;
             }
 
@@ -353,77 +351,228 @@ namespace RdpManager.Controllers
             _owner.PaneColRight.Width = new GridLength(0);
             _owner.PaneSplitter.Visibility = Visibility.Collapsed;
 
-            // Terminale (SSH/Telnet/Serial): widoczne od razu — statusy łączenia piszą do siebie.
             foreach (var s in _owner._sessions)
             {
                 Grid.SetColumn(s.View, 0);
                 if (s.Resizer != null) s.Resizer.FitToWindow = false;   // pojedynczy widok = natywna, ostra rozdzielczość
-                s.View.Visibility = (s == _owner._active && (s.Connected || s.IsTerm || s.IsFiles || GlassLoading(s))) ? Visibility.Visible : Visibility.Collapsed;
+                // Tło terminala to tło obszaru treści, więc odstęp jest niewidoczny, a tekst nie wchodzi w zaokrąglony róg.
+                if (s.IsTerm) s.View.Margin = new Thickness(10, 8, 0, 0);
+                var p = PaneOf(s);
+                s.View.Visibility = s == _owner._active && (p == SessionPane.None || p == SessionPane.Bar) ? Visibility.Visible : Visibility.Collapsed;
             }
 
-            if (!has)
-            {
-                _owner.SessionOverlay.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            // Nakładka nie dla terminali (HWND by ją zakrył) ani plików (panel ma własny pasek statusu).
-            if (_owner._active.Connected || _owner._active.IsTerm || _owner._active.IsFiles || GlassLoading(_owner._active))
-            {
-                _owner.SessionOverlay.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            _owner.SessionOverlay.Visibility = Visibility.Visible;
-            bool connecting = _owner._active.StatusKind == StatusKind.Connecting;
-
-            // Tożsamość serwera na karcie — ten sam awatar i adres co w liście/toolbarze, żeby przy kilku
-            // otwartych kartach było bez wątpliwości, do czego odnosi się status.
-            var srv = _owner._active.Server;
-            _owner.OverlayAvatar.Background = _owner.AvatarBrush(srv);
-            _owner.OverlayInitials.Text = MainWindow.ServerInitials(srv);
-            _owner.OverlayInitials.Foreground = MainWindow.AvatarInk(_owner.OverlayAvatar.Background);
-            _owner.OverlayServerName.Text = string.IsNullOrWhiteSpace(srv.Name) ? srv.Host : srv.Name;
-            _owner.OverlayHost.Text = MainWindow.DisplayHost(srv);
-
-            _owner.OverlaySpinner.Visibility = connecting ? Visibility.Visible : Visibility.Collapsed;
-            _owner.OverlayReconnect.Visibility = connecting ? Visibility.Collapsed : Visibility.Visible;
-            _owner.OverlayReconnect.Content = L("S.reconnect");
-            _owner.OverlayTitle.Text = connecting
-                ? string.Format(L("S.st.connecting"), _owner._active.Server.Host)
-                : (_owner._active.StatusKind == StatusKind.Error ? L("S.st.disconnectedShort") : L("S.st.ready"));
-            _owner.OverlayMsg.Text = connecting ? "" : _owner._active.Status;
+            var pane = has ? PaneOf(_owner._active) : SessionPane.None;
+            ShowBar(pane == SessionPane.Bar ? _owner._active : null);
+            ShowPane(_owner._active, pane);
         }
 
-        // WebView2 wczytuje stronę tylko jako widoczny element, więc pokazujemy go już w trakcie łączenia.
-        private static bool GlassLoading(Session s) => s.IsGlass && s.StatusKind == StatusKind.Connecting;
+        // ---------- Logowanie, łączenie i rozłączenie w miejscu sesji ----------
 
-        internal void OverlayAction_Click(object sender, RoutedEventArgs e)
+        private static SessionPane PaneOf(Session s) => s.IsRest ? SessionPane.None : SessionPaneRule.For(s.Connected, s.StatusKind == StatusKind.Connecting,
+            s.AskLogin, s.EverConnected, textual: s.IsTerm || s.IsFiles, ownProgress: s.IsTerm || s.IsFiles || s.IsGlass);
+
+        private Session _barSession;   // której sesji dotyczy pasek (w podziale nie musi to być aktywna)
+        private Session _loginFor;     // czyje dane są teraz w formularzu
+
+        private void ShowBar(Session s)
         {
-            // Nie przez Connect_Click: pasek z hasłem bywa ukryty (tryb skupienia) — działaj na modelu
-            // sesji i dopytaj dialogiem, gdy brakuje poświadczeń.
-            var s = _owner._active;
+            _barSession = s;
+            _owner.SessionToolbar.Visibility = s != null && !_owner._isFullscreen ? Visibility.Visible : Visibility.Collapsed;
             if (s == null) return;
-            // Po odrzuconych poświadczeniach zapisane hasło mogło się zmienić: pytaj (pole wypełnione zapisanym
-            // hasłem), zamiast w kółko próbować tego samego. Po zwykłym rozłączeniu albo błędzie sieci (serwer
-            // jeszcze się restartuje) łącz od razu z zapisanym hasłem (#274, #284).
-            if (s.LoginFailed) { LoadSavedPassword(s); PromptAndConnect(s, null); }
-            else BeginConnect(s);
+            string text = s.AskLogin ? s.LoginNote ?? L("S.st.ready") : EndTitle(s) + (s.ClosedByUser ? "" : ": " + (s.EndReason ?? s.Status));
+            _owner.BarText.Text = _owner._paneLeft != null ? s.Server.Name + ". " + text : text;
+            _owner.BarText.ToolTip = _owner.BarText.Text;
+            _owner.BarIcon.Foreground = _owner.Res(s.ClosedByUser ? "TextSec" : "Danger");
         }
 
-        internal void LoadToolbar(Session s)
+        private static string EndTitle(Session s)
+            => L(s.EndedAt == null && s.StatusKind != StatusKind.Error ? "S.st.ready" : s.ClosedByUser ? "S.st.disconnectedShort" : s.Dropped ? "S.end.dropped" : "S.end.failed");
+
+        private void ShowPane(Session s, SessionPane pane)
         {
-            _owner.CfAvatar.Background = _owner.AvatarBrush(s.Server);
-            _owner.CfAvatarText.Text = MainWindow.ServerInitials(s.Server);
-            _owner.CfAvatarText.Foreground = MainWindow.AvatarInk(_owner.CfAvatar.Background);
-            _owner.CfName.Text = s.Server.Name;
-            _owner.CfHost.Text = s.Server.Host + ":" + s.Server.Port;
-            // Konto Windows tylko dla RDP; Telnet/Serial nie mają pól poświadczeń w ogóle.
-            _owner.WinAuthCheck.Visibility = s.Server.Protocol == RemoteProtocol.Rdp ? Visibility.Visible : Visibility.Collapsed;
-            _owner.WinAuthCheck.IsChecked = s.Server.UseWindowsAccount;
-            LoadSavedPassword(s);   // po rozłączeniu przycisk „Połącz" na pasku też ma mieć zapisane hasło (#274)
-            _owner.PassBox.Password = s.Password ?? "";
-            UpdatePassVisibility();
+            bool show = pane == SessionPane.Login || pane == SessionPane.Connecting || pane == SessionPane.Ended;
+            if (pane != SessionPane.Login) LeaveLogin();
+            _owner.SessionOverlay.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+
+            Visibility On(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            _owner.LoginPane.Visibility = On(pane == SessionPane.Login);
+            _owner.PaneSpinner.Visibility = _owner.ConnectCancel.Visibility = On(pane == SessionPane.Connecting);
+            _owner.PaneIcon.Visibility = On(pane != SessionPane.Connecting);
+            _owner.EndedPane.Visibility = On(pane == SessionPane.Ended);
+
+            var srv = s.Server;
+            string name = string.IsNullOrWhiteSpace(srv.Name) ? srv.Host : srv.Name;
+            bool error = pane == SessionPane.Ended && !s.ClosedByUser && (s.EndedAt != null || s.StatusKind == StatusKind.Error);
+            _owner.PaneIcon.Symbol = error ? Wpf.Ui.Controls.SymbolRegular.PlugDisconnected24 : MainWindow.ProtocolSymbol(srv.Protocol);
+            _owner.PaneIcon.Foreground = error ? _owner.Res("Danger") : _owner.ServerIconBrush(srv);
+
+            if (pane != SessionPane.Ended)
+            {
+                _owner.PaneTitle.Text = name;
+                _owner.PaneSub.Text = pane == SessionPane.Connecting ? string.Format(L("S.st.connecting"), srv.Host)
+                    : MainWindow.ProtocolLabel(srv.Protocol) + ", " + srv.Host + (srv.Port > 0 ? ":" + srv.Port : "");
+                if (pane == SessionPane.Login) EnterLogin(s);
+                return;
+            }
+
+            bool saved = _owner._vm.Servers.Contains(srv);
+            _owner.PaneTitle.Text = EndTitle(s);
+            _owner.PaneSub.Text = s.EndedAt is { } at ? name + ", " + at.ToString("t", LocalizationManager.Culture) : name;
+            _owner.EndReconnect.Content = L(s.EndedAt == null ? "S.connect" : "S.reconnect");
+            _owner.EndDiagnose.Visibility = On(error && srv.IsProbeable);
+            _owner.EndLogin.Visibility = On(error && TakesUser(srv) && !srv.FtpAnonymous);
+            _owner.EndEdit.Visibility = On(saved);
+            _owner.EndDetails.Visibility = On(error);
+            _owner.EndReason.Text = s.EndReason ?? s.Status;
+            _owner.EndHint.Text = s.EndHint ?? "";
+            _owner.EndHint.Visibility = On(!string.IsNullOrEmpty(s.EndHint));
+        }
+
+        // Połączenie loguje się nazwą użytkownika; VNC i Glass mają samo hasło.
+        private static bool TakesUser(ServerInfo s) => s.Protocol == RemoteProtocol.Rdp || s.Protocol == RemoteProtocol.Ssh
+            || s.Protocol == RemoteProtocol.Sftp || s.Protocol == RemoteProtocol.Ftp;
+
+        private void EnterLogin(Session s)
+        {
+            if (_loginFor == s) return;   // formularz już stoi: odświeżenie widoku nie może kasować wpisanego tekstu
+            LeaveLogin();
+            _loginFor = s;
+
+            var srv = s.Server;
+            bool rdp = srv.Protocol == RemoteProtocol.Rdp, user = TakesUser(srv);
+            bool profile = _owner.HasProfile(srv) && !s.LoginReplacesProfile;
+            bool saved = _owner._vm.Servers.Contains(srv);
+            LoadSavedPassword(s);
+            var d = s.Draft ?? new LoginDraft(profile ? _owner.EffUser(srv) : srv.Username, profile ? _owner.EffDomain(srv) : srv.Domain,
+                s.Password, srv.SavePassword, srv.UseWindowsAccount);
+
+            Visibility On(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            _owner.LoginNote.Text = s.LoginNote ?? "";
+            _owner.LoginNote.Visibility = On(!string.IsNullOrEmpty(s.LoginNote));
+            _owner.LoginUserRow.Visibility = On(user);
+            _owner.LoginDomainRow.Visibility = On(rdp);
+            _owner.LoginUser.IsEnabled = _owner.LoginDomain.IsEnabled = !profile;   // login pochodzi z profilu, brakuje tylko hasła
+            _owner.LoginUser.Text = d.User ?? "";
+            _owner.LoginDomain.Text = d.Domain ?? "";
+            _owner.LoginPass.Password = d.Password ?? "";
+            _owner.LoginSave.IsChecked = d.Save;
+            _owner.LoginSave.Visibility = On(saved && !profile);   // serwer spoza listy zostawiłby hasło bez właściciela
+            _owner.LoginWinAuth.Visibility = On(rdp);
+            _owner.LoginWinAuth.IsChecked = rdp && d.WindowsAccount;
+            _owner.LoginError.Visibility = Visibility.Collapsed;
+            _owner.LoginCancel.Visibility = On(s.Connected);
+            _owner.LoginProfile.Visibility = On(user && saved && _owner._credProfiles.Count > 0);
+            _owner.LoginEdit.Visibility = On(saved);
+            LoginWinAuthChanged();
+            FocusLogin();
+        }
+
+        private void LeaveLogin()
+        {
+            var s = _loginFor;
+            _loginFor = null;
+            if (s == null) return;
+            if (s.AskLogin && _owner._sessions.Contains(s))
+                s.Draft = new LoginDraft(_owner.LoginUser.Text, _owner.LoginDomain.Text, _owner.LoginPass.Password,
+                    _owner.LoginSave.IsChecked == true, _owner.LoginWinAuth.IsChecked == true);
+            _owner.LoginPass.Password = "";
+        }
+
+        private void FocusLogin() => _owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (!_owner.LoginPane.IsVisible) return;
+            if (_owner.LoginWinAuth.IsChecked == true) _owner.LoginBtn.Focus();
+            else if (_owner.LoginUserRow.IsVisible && _owner.LoginUser.IsEnabled && _owner.LoginUser.Text.Length == 0) _owner.LoginUser.Focus();
+            else { _owner.LoginPass.Focus(); _owner.LoginPass.SelectAll(); }
+        }));
+
+        internal void LoginWinAuthChanged()
+            => _owner.LoginFields.Visibility = _owner.LoginWinAuth.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+
+        internal void SubmitLogin()
+        {
+            var s = _loginFor;
+            if (s == null) return;
+            var srv = s.Server;
+            bool windows = _owner.LoginWinAuth.IsChecked == true;
+            bool profile = _owner.HasProfile(srv) && !s.LoginReplacesProfile;
+            string user = _owner.LoginUser.Text.Trim();
+            if (!windows && !profile && TakesUser(srv) && user.Length == 0)
+            {
+                _owner.LoginError.Text = L("S.cp.needuser");
+                _owner.LoginError.Visibility = Visibility.Visible;
+                _owner.LoginUser.Focus();
+                return;
+            }
+
+            if (srv.Protocol == RemoteProtocol.Rdp) srv.UseWindowsAccount = windows;
+            if (!windows)
+            {
+                s.Password = _owner.LoginPass.Password;
+                if (!profile)
+                {
+                    srv.CredentialProfileId = "";
+                    if (TakesUser(srv)) srv.Username = user;
+                    if (srv.Protocol == RemoteProtocol.Rdp) srv.Domain = _owner.LoginDomain.Text.Trim();
+                    if (_owner._vm.Servers.Contains(srv))
+                    {
+                        srv.SavePassword = _owner.LoginSave.IsChecked == true;
+                        _owner.SaveCredential(srv, s.Password);   // odznaczone „zapamiętaj" usuwa też stary wpis
+                    }
+                }
+            }
+            CloseLogin(s);
+            _owner.PersistServers();
+            ConnectSession(s);
+        }
+
+        private void CloseLogin(Session s)
+        {
+            s.AskLogin = s.LoginReplacesProfile = false;
+            s.LoginNote = null;
+            s.Draft = null;
+            if (_loginFor == s) LeaveLogin();
+        }
+
+        internal void CancelLogin()
+        {
+            if (_loginFor == null) return;
+            CloseLogin(_loginFor);
+            UpdateCanvas();
+        }
+
+        internal void UseProfile(string profileId)
+        {
+            var s = _loginFor;
+            if (s == null) return;
+            s.Server.CredentialProfileId = profileId;
+            s.Server.UseWindowsAccount = false;
+            s.Password = "";
+            CloseLogin(s);
+            _owner.PersistServers();
+            BeginConnect(s);
+        }
+
+        /// <summary>Edycja serwera mogła zmienić login, adres albo nazwę widoczne w karcie.</summary>
+        internal void ServerEdited(ServerInfo server)
+        {
+            foreach (var s in _owner._sessions.Where(x => x.Server == server)) s.Draft = null;
+            if (_loginFor?.Server == server) _loginFor = null;   // formularz wypełni się od nowa z definicji serwera
+            UpdateCanvas();
+        }
+
+        internal void Reconnect_Click(object sender, RoutedEventArgs e)
+        {
+            var s = _barSession ?? _owner._active;
+            if (s == null) return;
+            if (s.AskLogin)   // połowa podziału czeka na hasło: formularz potrzebuje całego miejsca
+            {
+                _owner._paneLeft = _owner._paneRight = null;
+                Activate(s);
+                return;
+            }
+            BeginConnect(s);
         }
 
         /// <summary>Wysyła jedną komendę (z Enterem) do wszystkich połączonych sesji SSH naraz.</summary>
@@ -432,7 +581,7 @@ namespace RdpManager.Controllers
             var targets = _owner._sessions.Where(s => s.IsSsh && s.Connected).ToList();
             if (targets.Count == 0)
             {
-                MessageBox.Show(L("S.bc.none"), L("S.m.broadcast"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppMessage.Show(L("S.bc.none"), L("S.m.broadcast"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -446,7 +595,7 @@ namespace RdpManager.Controllers
             {
                 try { s.Ssh.SendText(cmd + "\n"); sent++; } catch { /* sesja właśnie padła — pomiń */ }
             }
-            SetStatus(string.Format(L("S.bc.sent"), sent), StatusKind.Ok);
+            _owner.SetStatus(string.Format(L("S.bc.sent"), sent), StatusKind.Ok);
         }
 
         internal void CloseOtherSessions(Session keep)
@@ -455,8 +604,7 @@ namespace RdpManager.Controllers
             int connected = others.Count(s => s.Connected);
             // Jedno zbiorcze potwierdzenie zamiast dialogu per sesja.
             if (connected > 0 && _owner._settings.ConfirmCloseConnected &&
-                MessageBox.Show(string.Format(L("S.msg.closeothers"), connected),
-                    L("S.m.closeothers"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                !AppMessage.Ask(string.Format(L("S.msg.closeothers"), connected), L("S.m.closeothers"), L("S.m.close")))
                 return;
             foreach (var s in others) CloseSession(s);
         }
@@ -467,8 +615,7 @@ namespace RdpManager.Controllers
         internal void RequestCloseSession(Session session)
         {
             if (session.Connected && _owner._settings.ConfirmCloseConnected &&
-                MessageBox.Show(string.Format(L("S.msg.closesession"), session.Server.Name), L("S.msg.closesession.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                !AppMessage.Ask(string.Format(L("S.msg.closesession"), session.Server.Name), L("S.msg.closesession.title"), L("S.m.close")))
                 return;
             CloseSession(session);
         }
@@ -513,6 +660,7 @@ namespace RdpManager.Controllers
                 try { session.Host.Dispose(); } catch { }   // zwalnia hosta i kontrolkę ActiveX (HWND)
             }
             _owner._tabs.OnSessionClosed(session);   // odłącz kartę od paska/grupy + wyczyść wpisy elementów karty
+            if (_loginFor == session) LeaveLogin();
             _owner._sessions.Remove(session);
             _owner._tree.BuildRailServers();        // wąski pasek pokazuje serwery z otwartą kartą
             _owner.RebuildTabStrip();               // przebuduj pasek (kontenery grup + tytuły)
@@ -533,25 +681,15 @@ namespace RdpManager.Controllers
                 else
                 {
                     _owner.UpdateActiveRows();
-                    UpdateToolbarEnabled();
                     UpdateToolbarMode();
                     UpdateCanvas();
-                    SetStatus("—", StatusKind.Info);
+                    if (_owner._currentView == "Sessions") _owner.ShowView("Dashboard");   // nie ma już czego pokazać
                 }
             }
             _owner.UpdateImmersive();
         }
 
         // ---------- Połączenie ----------
-
-        internal void Connect_Click(object sender, RoutedEventArgs e)
-        {
-            if (_owner._active == null) return;
-            var s = _owner._active;
-            s.Server.UseWindowsAccount = _owner.WinAuthCheck.IsChecked == true;
-            if (!s.Server.UseWindowsAccount) s.Password = _owner.PassBox.Password;
-            ConnectSession(s);
-        }
 
         /// <summary>Hasło zapisane w Credential Managerze (serwera albo jego profilu poświadczeń). Przy otwarciu
         /// karty i przy ponownym łączeniu: MarkDisconnected czyści hasło serwerów bez SavePassword, także tych,
@@ -572,44 +710,29 @@ namespace RdpManager.Controllers
             else PromptAndConnect(s, null);
         }
 
-        /// <summary>Pokazuje prompt poświadczeń i po zatwierdzeniu łączy (np. „Połącz jako…" lub po błędzie logowania).</summary>
-        internal void PromptAndConnect(Session s, string reason)
+        /// <summary>Pokazuje w karcie formularz logowania; po zatwierdzeniu łączy (SubmitLogin).</summary>
+        /// <param name="replaceProfile">„Połącz jako…": wpisane dane zastąpią profil poświadczeń serwera.</param>
+        internal void PromptAndConnect(Session s, string note, bool replaceProfile = false)
         {
-            var dlg = new CredentialPromptWindow(s.Server, s.Password, reason) { Owner = _owner };
-            if (dlg.ShowDialog() != true) return;
-
-            s.Server.UseWindowsAccount = false;
-            // Jawne „Połącz jako…" (reason != null) = porzuć profil i użyj wpisanych poświadczeń. Prompt-fallback
-            // przy braku hasła (reason == null) profil ZOSTAWIA — łączymy loginem z profilu + wpisanym hasłem.
-            if (reason != null) s.Server.CredentialProfileId = "";
-            s.Server.Username = dlg.EnteredUser;
-            s.Server.Domain = dlg.EnteredDomain;
-            s.Password = dlg.EnteredPassword;
-            if (dlg.SavePassword)
+            s.AskLogin = true;
+            s.LoginNote = note;
+            s.LoginReplacesProfile = replaceProfile;
+            s.Draft = null;
+            if (_loginFor == s) _loginFor = null;
+            if (!s.Connected)
             {
-                s.Server.SavePassword = true;
-                _owner.SaveCredential(s.Server, dlg.EnteredPassword);
+                s.StatusKind = StatusKind.Info;
+                _owner.SetTabStatus(s, SessionState.Disconnected);
             }
-            else
-            {
-                // Odznaczenie „zapisz" ma być honorowane: usuń też ewentualny stary wpis z sejfu.
-                s.Server.SavePassword = false;
-                CredentialStore.Delete(s.Server.CredTarget);
-            }
-            _owner.PersistServers();
-            if (s == _owner._active) LoadToolbar(s);
-            ConnectSession(s);
-        }
-
-        internal void PassBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter && _owner.ConnectBtn.IsEnabled) Connect_Click(sender, e);
+            RefreshIfActive(s);
         }
 
         /// <summary>Łączy sesję na podstawie jej modelu (bez odczytu z formularza) — używane też z flyoutu.</summary>
         private void ConnectSession(Session s)
         {
             if (s.IsRest) return;   // REST: brak łączenia; wysyłka odbywa się w konsoli
+            s.ClosedByUser = false;
+            s.EndReason = s.EndHint = null;
             if (s.IsTerm) { ConnectTerm(s); return; }
             if (s.IsVnc) { ConnectVnc(s); return; }
             if (s.IsGlass) { ConnectGlass(s); return; }
@@ -664,7 +787,7 @@ namespace RdpManager.Controllers
             SettingsStore.Save(_owner._settings);
 
             string k = proto == RemoteProtocol.Telnet ? "telnet" : proto == RemoteProtocol.Vnc ? "vnc" : "ftp";
-            MessageBox.Show(L("S.warn." + k), L("S.warn." + k + ".title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessage.Show(L("S.warn." + k), L("S.warn." + k + ".title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // ---------- VNC (Core/Rfb) ----------
@@ -776,10 +899,9 @@ namespace RdpManager.Controllers
 
         private void OnVncConnected(Session s)
         {
-            s.Connected = true;
+            s.MarkConnected();
             s.LoggedIn = true;
             _owner.RecordRecent(s.Server);
-            ConnectionLog.Append("CONNECTED", s.Server);
             _owner.SetTabStatus(s, SessionState.Connected);
             SetSessionStatus(s, L("S.connected"), StatusKind.Ok);
             if (s == _owner._active) { UpdateToolbarMode(); UpdateCanvas(); try { s.Vnc.Activate(); } catch { } }
@@ -800,8 +922,7 @@ namespace RdpManager.Controllers
                 RfbError.NoSupportedAuth => L("S.vnc.err.noauth"),
                 _ => error?.Message ?? "VNC"
             };
-            SetSessionStatus(s, string.Format(L("S.st.disconnected"), reason), StatusKind.Error);
-            RefreshIfActive(s);
+            SetEnded(s, reason);
         }
 
         // Przyciski sesji VNC/Glass na pasku kart.
@@ -866,8 +987,7 @@ namespace RdpManager.Controllers
                 bool was = s.Connected;
                 s.MarkDisconnected(was);
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
-                SetSessionStatus(s, string.Format(L("S.st.disconnected"), reason), StatusKind.Error);
-                RefreshIfActive(s);
+                SetEnded(s, reason);
             };
             s.Glass.FullscreenChanged += on =>
             {
@@ -895,6 +1015,7 @@ namespace RdpManager.Controllers
         {
             if (_owner._active == null) return;
             if (_owner._active.IsRest) return;   // REST: brak połączenia do zerwania
+            _owner._active.ClosedByUser = true;
             if (_owner._active.IsTerm) { _owner._active.Term.Disconnect(); return; }
             if (_owner._active.IsVnc) { try { _owner._active.Vnc.Client?.Close(); } catch { } return; }
             if (_owner._active.IsGlass) { StopGlass(_owner._active); return; }
@@ -975,15 +1096,15 @@ namespace RdpManager.Controllers
             {
                 _owner.SetTabStatus(s, SessionState.Failed);
                 s.Term.WriteLocal("\r\n\x1b[91m" + ex.Message + "\x1b[0m\r\n");
-                SetSessionStatus(s, ex.Message + "  " + L("S.st.hint.creds"), StatusKind.Error);
-                RefreshIfActive(s);
+                s.MarkDisconnected(false, credentialError: true);
+                SetEnded(s, ex.Message);
             }
             catch (Exception ex)
             {
                 _owner.SetTabStatus(s, SessionState.Failed);
                 s.Term.WriteLocal("\r\n\x1b[91m" + ex.Message + "\x1b[0m\r\n");
-                SetSessionStatus(s, string.Format(L("S.st.exception"), ex.Message), StatusKind.Error);
-                RefreshIfActive(s);
+                s.MarkDisconnected(false);
+                SetEnded(s, ex.Message);
             }
         }
 
@@ -1017,18 +1138,19 @@ namespace RdpManager.Controllers
                 string msg = string.Format(L("S.st.disconnected"),
                     string.IsNullOrWhiteSpace(reason) ? s.Server.Protocol.ToString().ToLowerInvariant() : reason);
                 s.Term.WriteLocal("\r\n\x1b[91m" + msg + "\x1b[0m\r\n");
-                SetSessionStatus(s, msg, StatusKind.Error);
-                RefreshIfActive(s);
+                SetEnded(s, string.IsNullOrWhiteSpace(reason) ? null : reason);
             }));
         }
 
         // Wspólne prompty klucza hosta (TOFU) i passphrase — używane przez sesje SSH i SFTP.
         private bool AskTrustHostKey(string hostPort, string fp, bool changed) => (bool)_owner.Dispatcher.Invoke(new Func<bool>(() =>
-            MessageBox.Show(_owner,
-                string.Format(L(changed ? "S.ssh.hostkey.changed" : "S.ssh.hostkey.new"), hostPort, fp),
-                L("S.ssh.hostkey.title"), MessageBoxButton.YesNo,
-                changed ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                changed ? MessageBoxResult.No : MessageBoxResult.Yes) == MessageBoxResult.Yes));
+            AskTrust("S.ssh.hostkey", hostPort, fp, changed)));
+
+        // Zmieniony klucz albo certyfikat może oznaczać podszywanie się pod serwer, więc domyślną odpowiedzią jest „nie".
+        private bool AskTrust(string key, string hostPort, string fingerprint, bool changed)
+            => AppMessage.Ask(string.Format(L(key + (changed ? ".changed" : ".new")), hostPort), L(key + (changed ? ".changed.title" : ".title")),
+                L(changed ? "S.trust.replace" : "S.trust.connect"), danger: changed, code: fingerprint,
+                image: changed ? MessageBoxImage.Warning : MessageBoxImage.Question, owner: _owner);
 
         private string AskKeyPassphrase(string path) => (string)_owner.Dispatcher.Invoke(new Func<string>(() =>
         {
@@ -1040,11 +1162,7 @@ namespace RdpManager.Controllers
 
         // TOFU certyfikatu FTPS — ten sam wzorzec co AskTrustHostKey (SSH), inny magazyn (FtpsCertPinning).
         private bool AskTrustFtpsCert(string hostPort, string fp, bool changed) => (bool)_owner.Dispatcher.Invoke(new Func<bool>(() =>
-            MessageBox.Show(_owner,
-                string.Format(L(changed ? "S.ftps.cert.changed" : "S.ftps.cert.new"), hostPort, fp),
-                L("S.ftps.cert.title"), MessageBoxButton.YesNo,
-                changed ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                changed ? MessageBoxResult.No : MessageBoxResult.Yes) == MessageBoxResult.Yes));
+            AskTrust("S.ftps.cert", hostPort, fp, changed)));
 
         // SFTP jako osobny protokół: panel łączy się leniwie; identyczność (login z profilu) + hasło ustawiamy tutaj.
         private void ConnectFiles(Session s)
@@ -1075,9 +1193,7 @@ namespace RdpManager.Controllers
                 bool was = s.Connected;
                 s.MarkDisconnected(was);   // Connected/LoggedIn=false + log + wyczyść hasło (dedup B3/B4)
                 _owner.SetTabStatus(s, was ? SessionState.Disconnected : SessionState.Failed);
-                SetSessionStatus(s, string.Format(L("S.st.disconnected"),
-                    string.IsNullOrWhiteSpace(reason) ? "sftp" : reason), StatusKind.Error);
-                RefreshIfActive(s);
+                SetEnded(s, string.IsNullOrWhiteSpace(reason) ? null : reason);
             }));
         }
 
@@ -1112,15 +1228,8 @@ namespace RdpManager.Controllers
                 s.MarkDisconnected(wasLoggedIn, Core.RdpLogonFailure.IsCredentialError(a.discReason));
                 _owner.SetTabStatus(s, wasLoggedIn ? SessionState.Disconnected : SessionState.Failed);
 
-                string msg = string.Format(L("S.st.disconnected"), DescribeDisconnect(s.Rdp, a.discReason));
-                if (!wasLoggedIn)
-                {
-                    msg += "  " + (s.Server.UseWindowsAccount
-                        ? L("S.st.hint.winauth")
-                        : L("S.st.hint.creds"));
-                }
-                SetSessionStatus(s, msg, StatusKind.Error);
-                RefreshIfActive(s);
+                if (!wasLoggedIn && s.Server.UseWindowsAccount && !Core.RdpLogonFailure.IsNetworkError(a.discReason)) s.EndHint = L("S.st.hint.winauth");
+                SetEnded(s, DescribeDisconnect(s.Rdp, a.discReason));
             };
             s.Rdp.OnFatalError += (o, a) =>
             {
@@ -1136,19 +1245,7 @@ namespace RdpManager.Controllers
             s.Rdp.OnLeaveFullScreenMode += (o, a) =>
                 SetSessionStatus(s, L("S.connected"), StatusKind.Ok);
         }
-        internal void WinAuth_Changed(object sender, RoutedEventArgs e) => UpdatePassVisibility();
-
-        private bool ActiveHasNoCreds()
-            => _owner._active != null && (_owner._active.Server.Protocol == RemoteProtocol.Telnet
-                                   || _owner._active.Server.Protocol == RemoteProtocol.Serial);
-
-        private void UpdatePassVisibility()
-        {
-            _owner.CfPassGroup.Visibility = (ActiveHasNoCreds() || _owner.WinAuthCheck.IsChecked == true)
-                ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        // ---------- Pasek sesji: dwa stany ----------
+        // ---------- Akcje sesji w pasku tytułu ----------
 
         internal void UpdateToolbarMode()
         {
@@ -1157,10 +1254,6 @@ namespace RdpManager.Controllers
             {
                 bool has = _owner._active != null;
                 bool conn = has && _owner._active.Connected;
-                bool immersive = _owner.IsImmersive();
-                // Pasek połączenia (z hasłem) tylko PRZED połączeniem; po połączeniu — brak paska (więcej miejsca),
-                // a akcje sesji są w pasku tytułu (SessionActions), dopóki sesja jest na ekranie.
-                _owner.SessionToolbar.Visibility = (has && !immersive && !conn) ? Visibility.Visible : Visibility.Collapsed;
                 _owner.SessionActions.Visibility = has && _owner.SessionsView.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
                 _owner.DisconnectBtn.Visibility = conn ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -1178,13 +1271,6 @@ namespace RdpManager.Controllers
             _owner._tabs.RefreshTitleIcons();
         }
 
-        internal void UpdateToolbarEnabled()
-        {
-            bool has = _owner._active != null;
-            _owner.WinAuthCheck.IsEnabled = has;
-            _owner.PassBox.IsEnabled = has;
-            _owner.ConnectBtn.IsEnabled = has;
-        }
         internal void OpenInNewWindow(ServerInfo server, string password = null)
         {
             if (server == null) return;
@@ -1232,33 +1318,22 @@ namespace RdpManager.Controllers
             return RdpUtils.FormatDisconnectReason(d, reason, ext);
         }
 
+        /// <summary>Koniec połączenia albo nieudana próba. Odrzucone hasło od razu wraca do formularza; zwykłe rozłączenie i błąd
+        /// sieci pokazują powód, a „Połącz ponownie" używa zapisanego hasła (#274, #284).</summary>
+        private void SetEnded(Session s, string reason)
+        {
+            s.EndReason = reason ?? L("S.st.disconnectedShort");
+            SetSessionStatus(s, string.Format(L("S.st.disconnected"), s.EndReason), StatusKind.Error);
+            if (s.LoginFailed && !s.ClosedByUser) PromptAndConnect(s, L("S.login.failed"));
+            RefreshIfActive(s);
+        }
+
         private void SetSessionStatus(Session s, string text, StatusKind kind = StatusKind.Info)
         {
             s.Status = text;
             s.StatusKind = kind;
-            if (s == _owner._active) SetStatus(text, kind);
-        }
-
-        // internal: wołany też przez Services/ReachabilityService (status WOL/diagnozy).
-        internal void SetStatus(string text, StatusKind kind = StatusKind.Info)
-        {
-            _owner.StatusText.Text = text;
-            _owner.StatusText.ToolTip = (string.IsNullOrEmpty(text) || text == "—") ? null : text;
-            var b = KindBrush(kind);
-            _owner.StatusText.Foreground = b;
-            _owner.CfStatusDot.Fill = b;
-            _owner.CfStatusDot.Visibility = kind == StatusKind.Info ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        private Brush KindBrush(StatusKind kind)
-        {
-            switch (kind)
-            {
-                case StatusKind.Connecting: return _owner.Res("Idle");
-                case StatusKind.Ok: return _owner.Res("Online");
-                case StatusKind.Error: return _owner.Res("Danger");
-                default: return _owner.Res("TextSec");
-            }
+            // Błąd kończy łączenie, więc karta ma od razu pokazać powód, także tam, gdzie nikt nie woła RefreshIfActive.
+            if (kind == StatusKind.Error) RefreshIfActive(s);
         }
     }
 }

@@ -139,7 +139,7 @@ namespace RdpManager
             // zgubienie zmian („dodałem, nazwałem, zapisałem, zniknęło"). Pytamy, zamiast milczeć.
             int empty = list.Count(x => string.IsNullOrWhiteSpace(x.Command));
             if (empty > 0 &&
-                MessageBox.Show(this, string.Format(L("S.snip.emptywarn"), empty), Title,
+                AppMessage.Show(this, string.Format(L("S.snip.emptywarn"), empty), Title,
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
 

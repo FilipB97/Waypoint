@@ -44,11 +44,24 @@ jobs:
 
       # Ten sam plik co w wydaniu, naprawdę uruchomiony: okno główne ma się pokazać, a crash.log nie powstać.
       # Błędy zasobów XAML i brakujące biblioteki natywne wychodzą dopiero przy starcie.
+      # Numer między ostatnim wydaniem a następnym (3.6.0 -> 3.6.99): plik do testów nie proponuje „aktualizacji"
+      # do wydanej, starszej wersji, a następne wydanie zaktualizuje go normalnie.
+      - name: Numer wersji do testów
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE -ne 0 -or $tag -notmatch '^v(\d+)\.(\d+)\.') { throw "Nie znam ostatniego wydania: $tag" }
+          "value=$($Matches[1]).$($Matches[2]).99" >> $env:GITHUB_OUTPUT
+
       - name: Publish jak w wydaniu
         run: >
           dotnet publish src/RdpManager/RdpManager.csproj -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false
+          -p:Version=${{ steps.version.outputs.value }} -o publish
 
       - name: Uruchomienie Waypoint.exe
         shell: pwsh
@@ -62,7 +75,7 @@ jobs:
           # Przykładowe serwery, żeby zrzuty pokazywały prawdziwy panel, a nie pustą listę.
           $servers = @(
             @{ Id = "web"; Name = "Produkcja: web"; Host = "github.com"; Port = 22; Protocol = "Ssh"; Username = "deploy"; Tunnels = @("5433:db.internal:5432"); Group = "Produkcja"; Pinned = $true },
-            @{ Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; Group = "Klienci"; Pinned = $true },
+            @{ Id = "rdp"; Name = "MSDEV-B"; Host = "127.0.0.1"; Port = 1; Protocol = "Rdp"; UseWindowsAccount = $true; Group = "Klienci"; Pinned = $true },
             @{ Id = "db"; Name = "Baza danych"; Host = "github.com"; Port = 443; Protocol = "Ssh"; Group = "Produkcja" },
             @{ Id = "files"; Name = "Serwer plików z długą nazwą"; Host = "127.0.0.1"; Port = 2; Protocol = "Sftp"; Group = "Produkcja" },
             @{ Name = "ERP testowy"; Host = "127.0.0.1"; Port = 3; Protocol = "Rdp"; Group = "Klienci"; AvatarColor = "#E8567F" },
@@ -85,8 +98,17 @@ jobs:
           }
           $recent = @("web", "db", "files", "telnet")
           $scenes["jasny-pulpit"] = @{ Theme = "Light"; ShowLatency = $true; RecentIds = $recent; Do = { Click "PanelDashboard" } }
-          $scenes["ciemny-serwer"] = @{ Theme = "Dark"; ShowLatency = $true; Do = { RightClick 100 336; ClickName "Szczegóły" } }
+          $scenes["ciemny-serwer"] = @{ Theme = "Dark"; ShowLatency = $true; Do = { RightClickOn "Produkcja: web"; ClickName "Szczegóły" } }
           $scenes["ciemny-szukaj"] = @{ Theme = "Dark"; Do = { Click "QuickSwitchBtn"; Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("prod") } }
+          $scenes["ciemny-ustawienia"] = @{ Theme = "Dark"; Do = { Click "PanelSettings" } }
+          $scenes["jasny-ustawienia"] = @{ Theme = "Light"; Do = { Click "PanelSettings" } }
+          $scenes["jasny-edycja"] = @{ Theme = "Light"; Do = { RightClickOn "Produkcja: web"; ClickName "Edytuj…" } }
+          $scenes["ciemny-usuwanie"] = @{ Theme = "Dark"; Do = { RightClickOn "ERP testowy"; ClickName "Usuń" } }
+          $scenes["ciemny-logowanie"] = @{ Theme = "Dark"; AutoConnectServerIds = @("db") }
+          $scenes["jasny-przerwane"] = @{ Theme = "Light"; TelnetWarned = $true; AutoConnectServerIds = @("telnet3"); Do = { Start-Sleep 4 } }
+          $scenes["ciemny-rdp"] = @{ Theme = "Dark"; AutoConnectServerIds = @("rdp"); Do = { Start-Sleep 25 } }
+          $scenes["ciemny-filtr"] = @{ Theme = "Dark"; Do = { Click "FilterBtn" } }
+          $scenes["ciemny-statystyki"] = @{ Theme = "Dark"; Do = { ClickAt (Center (Find $AE::AutomationIdProperty "StatsTab")) 2 4; Start-Sleep 3 } }
 
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
           Add-Type -Namespace W -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);'
@@ -105,10 +127,12 @@ jobs:
           function Invoke-Element($e) { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
           function Click($id) { Invoke-Element (Find $AE::AutomationIdProperty $id) }
           function ClickName($n) { Invoke-Element (Find $AE::NameProperty $n) }
-          function RightClick($x, $y) {
-            [W.Mouse]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300
-            [W.Mouse]::mouse_event(8, 0, 0, 0, [IntPtr]::Zero); [W.Mouse]::mouse_event(16, 0, 0, 0, [IntPtr]::Zero)
+          function Center($e) { $r = $e.Current.BoundingRectangle; return @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
+          function ClickAt($at, $down, $up) {
+            [W.Mouse]::SetCursorPos($at[0], $at[1]) | Out-Null; Start-Sleep -Milliseconds 300
+            [W.Mouse]::mouse_event($down, 0, 0, 0, [IntPtr]::Zero); [W.Mouse]::mouse_event($up, 0, 0, 0, [IntPtr]::Zero)
           }
+          function RightClickOn($n) { ClickAt (Center (Find $AE::NameProperty $n)) 8 16 }
           $day = (Get-Date).AddDays(-1).ToString("yyyy-MM-dd")
           "$day 16:02:00  CONNECTED    Produkcja: web (github.com:22) user=-", "$day 16:14:00  DISCONNECTED Produkcja: web (github.com:22) user=-" |
             Set-Content (Join-Path $dir "connections.log") -Encoding utf8
@@ -143,3 +167,13 @@ jobs:
           path: shots
           if-no-files-found: ignore
           retention-days: 7
+
+      # Program z mastera do ręcznego sprawdzenia przed wydaniem. Niepodpisany; do pobrania ze strony przebiegu CI.
+      - name: Plik do testów
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Waypoint-do-testow
+          path: publish/Waypoint.exe
+          if-no-files-found: error
+          retention-days: 14

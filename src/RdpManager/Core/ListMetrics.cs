@@ -112,9 +112,9 @@ namespace RdpManager.Core
 
         private static void Layout(ListMetrics m, GroupLayout layout, ListDensity d)
         {
-            // Wcięcie wiersza w układzie z wcięciem. Gęstość domyślna ma szerszy margines wewnętrzny wiersza,
-            // więc sama ikona staje w tej samej kolumnie co kafelek.
-            double baseIndent = d == ListDensity.Default ? 8 : 12;
+            // Wcięcie wiersza w układzie z wcięciem. W gęstości domyślnej ikony serwerów stoją równo z ikonami
+            // widoków nad listą, więc wcięcia nie ma.
+            double baseIndent = d == ListDensity.Default ? 0 : 12;
 
             switch (layout)
             {
@@ -140,7 +140,7 @@ namespace RdpManager.Core
                     // którego użytkownik nie zmienił.
                     m.RowIndent = baseIndent;
                     // Gęstość domyślna rozdziela grupy odstępem, a ciaśniejsze kreską.
-                    m.HeaderPadding = new Thickness(12, d == ListDensity.Default ? 12 : 5, 8, 3);
+                    m.HeaderPadding = d == ListDensity.Default ? new Thickness(10, 12, 10, 4) : new Thickness(12, 5, 8, 3);
                     m.HeaderRule = d != ListDensity.Default;
                     break;
             }

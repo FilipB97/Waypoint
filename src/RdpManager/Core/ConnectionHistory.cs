@@ -12,20 +12,46 @@ namespace RdpManager.Core
         /// <param name="Length">Czas trwania; null, gdy dziennik nie ma wpisu o rozłączeniu.</param>
         public sealed record Entry(DateTime Start, TimeSpan? Length);
 
+        private const int NameAt = 19 + 2 + 12 + 1;   // znacznik czasu, dwie spacje, zdarzenie, spacja
+
+        // Wzorzec z tej samej funkcji, która pisze dziennik: czyszczenie nazw musi być identyczne.
+        private static string KeyOf(ServerInfo server) => KeyIn(RdpUtils.FormatConnectionLog(default, "X", server));
+
+        /// <summary>„nazwa (adres:port)" z linii dziennika, bez loginu; null dla linii uszkodzonej.</summary>
+        private static string KeyIn(string line)
+        {
+            int end = line == null || line.Length < NameAt ? -1 : line.LastIndexOf(" user=", StringComparison.Ordinal);
+            return end > NameAt ? line.Substring(NameAt, end - NameAt) : null;
+        }
+
+        private static string Event(string line) => line.Substring(21, 12).TrimEnd();
+
+        private static bool TryTime(string line, out DateTime at)
+            => DateTime.TryParseExact(line.Substring(0, 19), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out at);
+
+        /// <summary>Kiedy ostatnio połączono się z każdym z serwerów (bez wpisu = nie ma go w dzienniku).</summary>
+        public static Dictionary<ServerInfo, DateTime> LastUsed(IEnumerable<ServerInfo> servers, IEnumerable<string> lines)
+        {
+            var byKey = servers.ToLookup(KeyOf);
+            var result = new Dictionary<ServerInfo, DateTime>();
+            foreach (var line in lines ?? Enumerable.Empty<string>())
+            {
+                var key = KeyIn(line);
+                if (key == null || !byKey.Contains(key) || Event(line) != "CONNECTED" || !TryTime(line, out var at)) continue;
+                foreach (var s in byKey[key]) result[s] = at;   // dziennik jest chronologiczny
+            }
+            return result;
+        }
+
         /// <summary>Ostatnie połączenia, od najnowszego. Serwer rozpoznajemy po nazwie, adresie i porcie, bo dziennik nie ma Id.</summary>
         public static List<Entry> For(ServerInfo server, IEnumerable<string> lines, int max)
         {
-            // Wzorzec z tej samej funkcji, która pisze dziennik: czyszczenie nazw musi być identyczne.
-            string sample = RdpUtils.FormatConnectionLog(default, "X", server);
-            int nameAt = 19 + 2 + 12 + 1;   // znacznik czasu, dwie spacje, zdarzenie, spacja
-            string key = sample.Substring(nameAt, sample.LastIndexOf(" user=", StringComparison.Ordinal) + 6 - nameAt);
-
+            string key = KeyOf(server);
             var found = new List<Entry>();
             foreach (var line in lines ?? Enumerable.Empty<string>())
             {
-                if (line == null || line.Length < nameAt || string.CompareOrdinal(line, nameAt, key, 0, key.Length) != 0) continue;
-                if (!DateTime.TryParseExact(line.Substring(0, 19), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)) continue;
-                string ev = line.Substring(21, 12).TrimEnd();
+                if (KeyIn(line) != key || !TryTime(line, out var at)) continue;
+                string ev = Event(line);
                 if (ev == "CONNECTED") found.Add(new Entry(at, null));
                 else if (ev == "DISCONNECTED" && found.Count > 0 && found[^1].Length == null && at >= found[^1].Start)
                     found[^1] = found[^1] with { Length = at - found[^1].Start };

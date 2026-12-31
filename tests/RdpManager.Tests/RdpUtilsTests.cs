@@ -94,13 +94,14 @@ namespace RdpManager.Tests
         }
 
         [Fact]
-        public void MatchesProtocol_NullMeansAll_ElseExactMatch()
+        public void MatchesProtocol_EmptyMeansAll_ElseAnyOfSelected()
         {
             var ssh = new ServerInfo { Protocol = RemoteProtocol.Ssh };
             Assert.True(RdpUtils.MatchesProtocol(ssh, null));                    // „Wszystkie" = bez filtra
-            Assert.True(RdpUtils.MatchesProtocol(ssh, RemoteProtocol.Ssh));      // dopasowanie
-            Assert.False(RdpUtils.MatchesProtocol(ssh, RemoteProtocol.Rdp));     // inny protokół
-            Assert.False(RdpUtils.MatchesProtocol(null, RemoteProtocol.Ssh));    // null serwer nie pasuje
+            Assert.True(RdpUtils.MatchesProtocol(ssh, new RemoteProtocol[0]));
+            Assert.True(RdpUtils.MatchesProtocol(ssh, new[] { RemoteProtocol.Rdp, RemoteProtocol.Ssh }));
+            Assert.False(RdpUtils.MatchesProtocol(ssh, new[] { RemoteProtocol.Rdp }));
+            Assert.False(RdpUtils.MatchesProtocol(null, new[] { RemoteProtocol.Ssh }));    // null serwer nie pasuje
             Assert.False(RdpUtils.MatchesProtocol(null, null));
         }
 

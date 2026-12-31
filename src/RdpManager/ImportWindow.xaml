@@ -59,7 +59,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{DynamicResource S.import.title}">
+        <ui:TitleBar ShowMinimize="False" ShowMaximize="False" Grid.Row="0" Title="{DynamicResource S.import.title}">
             <ui:TitleBar.Icon><ui:SymbolIcon Symbol="ArrowImport24" Foreground="{DynamicResource Accent}"/></ui:TitleBar.Icon>
         </ui:TitleBar>
 

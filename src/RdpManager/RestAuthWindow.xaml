@@ -14,7 +14,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar x:Name="WinTitleBar" Grid.Row="0" Title=""/>
+        <ui:TitleBar ShowMinimize="False" ShowMaximize="False" x:Name="WinTitleBar" Grid.Row="0" Title=""/>
 
         <Grid Grid.Row="1" Margin="{StaticResource DialogContentMarginTight}">
             <Grid.ColumnDefinitions>

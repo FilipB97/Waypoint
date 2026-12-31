@@ -467,6 +467,7 @@ namespace RdpManager
               .Append(css)
               .Append(":root{").Append(string.Join(";", theme.CssVars().Select(kv => kv.Key + ":" + kv.Value))).Append("}")
               .Append("html,body{margin:0;padding:0;height:100%;background:var(--wp-bg);overflow:hidden}#t{height:100%}")
+              .Append(Core.WebStyle.ScrollBar)
               .Append(SearchBarCss())
               .Append("</style><script>").Append(js)
               .Append("</script><script>").Append(fit)
