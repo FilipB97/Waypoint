@@ -44,6 +44,11 @@ import Testing
         #expect(UpdateCheck.update(from: r, current: "1.3.9") != nil)
         #expect(UpdateCheck.update(from: r, current: "1.4.0") == nil)
         #expect(UpdateCheck.update(from: r, current: "2.0") == nil)
+        #expect(UpdateCheck.isTrustedDownload(URL(string: "https://github.com/FilipB97/Waypoint/releases/download/v1/a.zip")!))
+        #expect(UpdateCheck.isTrustedDownload(URL(string: "https://objects.githubusercontent.com/a")!))
+        for bad in ["http://github.com/a", "https://github.com.evil.com/a", "https://evilgithub.com/a", "file:///a"] {
+            #expect(!UpdateCheck.isTrustedDownload(URL(string: bad)!))
+        }
         var noMac = r; noMac.macZipURL = nil
         #expect(UpdateCheck.update(from: noMac, current: "0.1.0") == nil)   // wydanie tylko dla Windows
         #expect(UpdateCheck.parseRelease(Data("{}".utf8)) == nil)

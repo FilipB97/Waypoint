@@ -11,8 +11,8 @@
 set -euo pipefail
 
 OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
-FREERDP_VERSION="${FREERDP_VERSION:-3.32.1}"
-OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.0}"
+FREERDP_VERSION="${FREERDP_VERSION:-3.35.1}"
+OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.10}"
 WORK="${WORK:-$(mktemp -d)}"
 GEN="$(command -v ninja >/dev/null && echo Ninja || echo "Unix Makefiles")"
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"

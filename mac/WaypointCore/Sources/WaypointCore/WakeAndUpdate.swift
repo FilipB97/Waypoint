@@ -103,6 +103,12 @@ public enum UpdateCheck {
         return parts.map { $0! }
     }
 
+    /// Paczkę pobieramy tylko z GitHuba i jego CDN, po https (jak w wersji Windows).
+    public static func isTrustedDownload(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let h = url.host?.lowercased() else { return false }
+        return ["github.com", "githubusercontent.com"].contains { h == $0 || h.hasSuffix("." + $0) }
+    }
+
     public static func isNewer(_ latest: [Int], than current: [Int]) -> Bool {
         let n = max(latest.count, current.count)
         let a = latest + [Int](repeating: 0, count: n - latest.count)
