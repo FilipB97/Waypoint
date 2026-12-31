@@ -190,7 +190,7 @@ namespace RdpManager.Controllers
             var history = History(s);
             if (history.Count > 0) host.Children.Add(Section("S.page.history"));
             foreach (var h in history)
-                host.Children.Add(Card(SymbolRegular.History24, Day(h.Start) + ", " + h.Start.ToString("t"),
+                host.Children.Add(Card(SymbolRegular.History24, Day(h.Start) + ", " + h.Start.ToString("t", LocalizationManager.Culture),
                     h.Length is { } len ? Duration(len) : null, null));
         }
 
@@ -225,7 +225,7 @@ namespace RdpManager.Controllers
         }
 
         private static string Day(DateTime d)
-            => d.Date == DateTime.Today ? L("S.page.today") : d.Date == DateTime.Today.AddDays(-1) ? L("S.page.yesterday") : d.ToString("d");
+            => d.Date == DateTime.Today ? L("S.page.today") : d.Date == DateTime.Today.AddDays(-1) ? L("S.page.yesterday") : d.ToString("d", LocalizationManager.Culture);
 
         private static string Duration(TimeSpan t)
             => t.TotalMinutes < 1 ? L("S.page.lessmin") : t.TotalHours < 1 ? F("S.page.min", (int)t.TotalMinutes) : F("S.page.hours", (int)t.TotalHours, t.Minutes);

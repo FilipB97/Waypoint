@@ -79,9 +79,9 @@ jobs:
             "ciemny-panel"   = @{ Theme = "Dark"; ShowLatency = $true }
             "jasny-panel"    = @{ Theme = "Light"; ShowLatency = $true }
             "ciemny-zwiniety" = @{ Theme = "Dark"; PanelCollapsed = $true }
-            "ciemny-karty"   = @{ Theme = "Dark"; AutoConnectServerIds = $open; TabGroups = @(@{ Name = "Produkcja"; Color = "#FF3DDC97"; ServerIds = @("telnet2", "telnet") }) }
-            "jasny-karty"    = @{ Theme = "Light"; AutoConnectServerIds = $open; UiScale = 1.2 }
-            "blok-karty"     = @{ Theme = "Dark"; AutoConnectServerIds = $open; TabStyle = "Block" }
+            "ciemny-karty"   = @{ Theme = "Dark"; TelnetWarned = $true; AutoConnectServerIds = $open; TabGroups = @(@{ Name = "Produkcja"; Color = "#FF3DDC97"; ServerIds = @("telnet2", "telnet") }) }
+            "jasny-karty"    = @{ Theme = "Light"; TelnetWarned = $true; AutoConnectServerIds = $open; UiScale = 1.2 }
+            "blok-karty"     = @{ Theme = "Dark"; TelnetWarned = $true; AutoConnectServerIds = $open; TabStyle = "Block" }
           }
           $recent = @("web", "db", "files", "telnet")
           $scenes["jasny-pulpit"] = @{ Theme = "Light"; ShowLatency = $true; RecentIds = $recent; Do = { Click "PanelDashboard" } }

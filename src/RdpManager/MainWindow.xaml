@@ -1505,7 +1505,7 @@
 
         <Popup x:Name="QuickSwitchPopup" Placement="Center" PlacementTarget="{Binding ElementName=BodyGrid}"
                StaysOpen="False" AllowsTransparency="True">
-            <Border Background="{DynamicResource RailBg}" CornerRadius="{StaticResource RadiusLg}" Padding="8"
+            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusLg}" Padding="8"
                     BorderBrush="{DynamicResource Border}" BorderThickness="1" Width="600"
                     Effect="{DynamicResource ShadowMd}">
                 <StackPanel>
@@ -1534,7 +1534,7 @@
              NAWIGUJE, a to WYSYŁA tekst do zdalnej maszyny — pomyłka kosztuje tam więcej niż złe przejście. -->
         <Popup x:Name="SnippetPopup" Placement="Center" PlacementTarget="{Binding ElementName=BodyGrid}"
                StaysOpen="False" AllowsTransparency="True">
-            <Border Background="{DynamicResource RailBg}" CornerRadius="{StaticResource RadiusLg}" Padding="8"
+            <Border Background="{DynamicResource Panel}" CornerRadius="{StaticResource RadiusLg}" Padding="8"
                     BorderBrush="{DynamicResource Border}" BorderThickness="1" Width="520"
                     Effect="{DynamicResource ShadowMd}">
                 <StackPanel>
