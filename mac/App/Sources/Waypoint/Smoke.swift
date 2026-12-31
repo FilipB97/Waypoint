@@ -185,7 +185,7 @@ enum Smoke {
                 if let e = fs.entries.first(where: { $0.name == conf }) {
                     var opened = false
                     fs.readForEdit(e) { payload in
-                        EditorWindowController.show(server: s, entry: e, payload: payload)
+                        EditorWindowController.show(server: s, jumps: [], entry: e, payload: payload)
                         opened = true
                     }
                     _ = await waitFor(10, { opened ? true : nil })
@@ -220,7 +220,7 @@ enum Smoke {
                 if let e = fs.entries.first(where: { $0.name == "root-owned.conf" }) {
                     var opened = false
                     fs.readForEdit(e) { payload in
-                        EditorWindowController.show(server: s, entry: e, payload: payload)
+                        EditorWindowController.show(server: s, jumps: [], entry: e, payload: payload)
                         opened = true
                     }
                     _ = await waitFor(10, { opened ? true : nil })

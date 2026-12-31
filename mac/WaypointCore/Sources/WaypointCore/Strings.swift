@@ -89,6 +89,12 @@ public enum Strings {
 
         "connect.notyet": "Łączenie tym protokołem pojawi się w jednym z kolejnych kroków.",
 
+        "f.jump": "Połącz przez",
+        "f.jump.none": "Bezpośrednio",
+        "f.jump.missing": "Usunięty serwer SSH: wybierz inny",
+        "f.jump.hint": "Zapisany serwer SSH, z którego widać ten komputer. Waypoint użyje jego loginu, hasła albo klucza.",
+        "jump.missing": "Serwer SSH wybrany dla tego połączenia już nie istnieje. Wybierz inny w edycji serwera.",
+        "jump.loop": "Serwery pośrednie tworzą pętlę: „%@” prowadzi z powrotem do siebie. Zmień to w edycji serwera.",
         "ssh.warn.winkey": "Ścieżka klucza pochodzi z Windows i nie istnieje na tym Macu — ssh spróbuje kluczy z agenta i domyślnych. Popraw ją w edycji serwera.",
         "ssh.warn.nokey": "Nie znaleziono pliku klucza wskazanego w serwerze — ssh spróbuje kluczy z agenta i domyślnych.",
         "ssh.warn.tunnel": "Pominięto tunel o niepoprawnym formacie (oczekiwane portLokalny:host:portZdalny).",
@@ -688,6 +694,12 @@ public enum Strings {
 
         "connect.notyet": "Connecting with this protocol is coming in one of the next steps.",
 
+        "f.jump": "Connect through",
+        "f.jump.none": "Directly",
+        "f.jump.missing": "Deleted SSH server: choose another",
+        "f.jump.hint": "A saved SSH server that can reach this computer. Waypoint uses its login, password or key.",
+        "jump.missing": "The SSH server chosen for this connection no longer exists. Choose another one in the server settings.",
+        "jump.loop": "The jump servers form a loop: “%@” leads back to itself. Change this in the server settings.",
         "ssh.warn.winkey": "The key path comes from Windows and does not exist on this Mac — ssh will try agent and default keys. Fix it in the server settings.",
         "ssh.warn.nokey": "The key file set for this server was not found — ssh will try agent and default keys.",
         "ssh.warn.tunnel": "Skipped a tunnel with an invalid format (expected localPort:host:remotePort).",

@@ -28,7 +28,7 @@ extension AppModel {
 
     /// Jeden cykl: wszystkie serwery naraz (najwyżej 32 sondy równocześnie, jak w Windows).
     func probeAll() async {
-        let targets = servers.filter { $0.proto?.probeable ?? false }.map { ($0.id, $0.host, $0.port) }
+        let targets = servers.filter { $0.probeable }.map { ($0.id, $0.host, $0.port) }
         let timeout = TimeInterval(MacSettings.clampTimeout(settings.probeTimeoutSeconds))
         let results = await withTaskGroup(of: (String, Int?).self, returning: [String: Reach].self) { group in
             var out: [String: Reach] = [:]

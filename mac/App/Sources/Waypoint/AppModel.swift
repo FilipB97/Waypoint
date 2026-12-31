@@ -226,12 +226,22 @@ final class AppModel {
     /// Serwer z loginem z profilu poświadczeń (o ile wskazuje istniejący profil).
     func resolved(_ s: Server) -> Server { Credentials.resolve(s, profiles: profiles) }
 
+    /// Serwery pośrednie połączenia, z loginami z profili. nil = nie da się (powód już pokazany); wtedy NIE wolno łączyć bezpośrednio.
+    func jumps(for s: Server) -> [Server]? {
+        do { return try JumpHosts.chain(for: s, in: servers).map(resolved) }
+        catch JumpHosts.Problem.loop(let name) { alert = AppAlert(title: s.displayName, message: String(format: L("jump.loop"), name)) }
+        catch { alert = AppAlert(title: s.displayName, message: L("jump.missing")) }
+        return nil
+    }
+
     func connect(_ server: Server) {
         let s = resolved(server)
+        // VNC przez SSH ma niżej własny komunikat.
+        guard s.proto == .vnc || jumps(for: s) != nil else { return }
         if s.proto != .sftp && s.proto != .ftp && s.proto != .rest && s.proto?.supportedOnMac == true { noteConnected(s) }   // pliki — w openFiles
         switch s.proto {
         case .ssh?, .telnet?, .serial?:
-            let t = TerminalSession(server: s)
+            let t = TerminalSession(server: s, jumps: jumps(for: s) ?? [])
             t.onEnded = { [weak self, weak t] code in
                 // 255 = błąd samego ssh (host, uwierzytelnienie); inne kody to wyjście z powłoki.
                 self?.logConnection(code == 255 ? "FAILED" : "DISCONNECTED", s)
@@ -335,8 +345,9 @@ final class AppModel {
     /// Panel plików SFTP — dla serwerów SFTP i SSH (ten sam login, osobne połączenie).
     func openFiles(_ server: Server) {
         let s = resolved(server)
+        guard let jumps = jumps(for: s) else { return }
         noteConnected(s)
-        let fs = FileSession(server: s)
+        let fs = FileSession(server: s, jumps: jumps)
         fs.onTrustCertificate = { [weak self] updated in
             guard let self, let i = self.servers.firstIndex(where: { $0.id == updated.id }) else { return }
             self.servers[i].ftpAcceptInvalidCertificate = updated.ftpAcceptInvalidCertificate

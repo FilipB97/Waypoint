@@ -40,6 +40,8 @@ enum SessionPasswords {
 @Observable
 final class AuthBroker {
     let server: Server
+    /// Serwery, które mogą zapytać o hasło, w kolejności łączenia: pośrednie, na końcu cel.
+    let route: [Server]
     var prompt: PendingPrompt?
     /// Krótka informacja nad kartą („Hasło zapisane w Pęku kluczy").
     var notice: String?
@@ -47,17 +49,19 @@ final class AuthBroker {
     @ObservationIgnored var onAnswered: (() -> Void)?
 
     @ObservationIgnored private var channel: AskpassServer?
-    @ObservationIgnored private var storedPasswordTried = false
-    @ObservationIgnored private var passwordAttempts = 0
+    /// Pytania o hasło w tym logowaniu, osobno dla każdego serwera (id → ile razy).
+    @ObservationIgnored private var passwordAttempts: [String: Int] = [:]
 
-    init(server: Server) { self.server = server }
+    init(server: Server, jumps: [Server]) {
+        self.server = server
+        self.route = jumps.reversed() + [server]
+    }
 
     /// Uruchamia kanał askpass i zwraca zmienne środowiskowe dla ssh (puste, gdy kanał się nie udał —
     /// wtedy terminal zapyta w samym terminalu, a panel plików zgłosi błąd logowania).
     func start() -> [String: String] {
         stop()
-        storedPasswordTried = false
-        passwordAttempts = 0
+        passwordAttempts = [:]
         do {
             let srv = try AskpassServer { [weak self] req, reply in
                 Task { @MainActor in
@@ -82,25 +86,25 @@ final class AuthBroker {
 
     private func handle(_ req: Askpass.Request, reply: @escaping (String?) -> Void) {
         let kind = Askpass.classify(req.prompt, promptHint: req.hint)
+        // Hasło celu nie może trafić do serwera pośredniego (i odwrotnie): gdy nie wiadomo, kto pyta, decyduje użytkownik.
+        let asking = kind == .password ? Askpass.server(for: req.prompt, route: route, asked: Set(passwordAttempts.keys)) : nil
+        let attempt = (passwordAttempts[asking?.id ?? ""] ?? 0) + 1
         if kind == .password {
-            passwordAttempts += 1
+            passwordAttempts[asking?.id ?? ""] = attempt
             // Pierwsza prośba o hasło: zapisane w Pęku kluczy idzie od razu, bez okna.
-            if !storedPasswordTried {
-                storedPasswordTried = true
-                if let saved = SessionPasswords.get(server) ?? Keychain.password(for: server.keychainAccount) {
-                    reply(saved)
-                    return
-                }
+            if attempt == 1, let asking, let saved = SessionPasswords.get(asking) ?? Keychain.password(for: asking.keychainAccount) {
+                reply(saved)
+                return
             }
         }
-        let retry = kind == .password && passwordAttempts > 1
+        let retry = kind == .password && attempt > 1
         prompt = PendingPrompt(kind: kind, text: req.prompt, isRetry: retry) { [weak self] value, save in
             reply(value)
             guard let self else { return }
             self.prompt = nil
-            if kind == .password, let value, !value.isEmpty { SessionPasswords.set(value, for: self.server) }
-            if save, kind == .password, let value, !value.isEmpty {
-                let ok = Keychain.save(value, for: self.server.keychainAccount, label: SessionPasswords.label(self.server))
+            if let asking, let value, !value.isEmpty { SessionPasswords.set(value, for: asking) }
+            if save, let asking, let value, !value.isEmpty {
+                let ok = Keychain.save(value, for: asking.keychainAccount, label: SessionPasswords.label(asking))
                 self.notice = ok ? L("prompt.saved") : L("prompt.savefail")
             }
             self.onAnswered?()
@@ -116,6 +120,7 @@ final class TerminalSession: Identifiable {
 
     let id = UUID()
     private(set) var server: Server
+    private let jumps: [Server]
     private(set) var state: State = .running
     var title: String
     let auth: AuthBroker
@@ -126,10 +131,12 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored var onEnded: ((Int32?) -> Void)?
     @ObservationIgnored var onReconnect: (() -> Void)?   // do dziennika: kolejne CONNECTED
 
-    init(server: Server) {
+    /// `jumps`: serwery pośrednie od najbliższego celu (`AppModel.jumps`).
+    init(server: Server, jumps: [Server]) {
         self.server = server
+        self.jumps = jumps
         self.title = server.displayName
-        self.auth = AuthBroker(server: server)
+        self.auth = AuthBroker(server: server, jumps: jumps)
         self.view = SessionTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         view.session = self
         TerminalAppearance.apply(to: view)
@@ -154,7 +161,7 @@ final class TerminalSession: Identifiable {
                               environment: env, execName: server.proto == .telnet ? "telnet" : "serial")
             return
         }
-        let launch = SshCommand.build(server, homeDirectory: NSHomeDirectory(),
+        let launch = SshCommand.build(server, via: jumps, homeDirectory: NSHomeDirectory(),
                                       fileExists: { FileManager.default.fileExists(atPath: $0) })
         warnings = launch.warnings
         let extra = auth.start()

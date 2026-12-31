@@ -10,13 +10,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     let doc: EditorDocument
 
-    static func show(server: Server, entry: SftpEntry, payload: FileSession.EditPayload) {
+    static func show(server: Server, jumps: [Server], entry: SftpEntry, payload: FileSession.EditPayload) {
         // Ten sam plik z tego samego serwera — przywróć okno zamiast otwierać drugie.
         if let w = open.first(where: { $0.doc.server.id == server.id && $0.doc.requestedPath == entry.path }) {
             w.window?.makeKeyAndOrderFront(nil)
             return
         }
-        let doc = EditorDocument(server: server, entry: entry, payload: payload)
+        let doc = EditorDocument(server: server, jumps: jumps, entry: entry, payload: payload)
         let wc = EditorWindowController(doc: doc)
         open.append(wc)
         wc.showWindow(nil)

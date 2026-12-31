@@ -34,11 +34,8 @@ public extension Server {
         get { extraInt("AudioMode", 0) }
         set { extra["AudioMode"] = .number(Double(min(max(newValue, 0), 2))) }
     }
-    /// VNC przez tunel SSH ustawiony w wersji Windows (`SshServerId`). Mac go nie zestawia.
-    var vncNeedsSshTunnel: Bool {
-        guard proto == .vnc, case .string(let id)? = extra["SshServerId"] else { return false }
-        return !id.isEmpty
-    }
+    /// VNC przez tunel SSH (`SshServerId`). Mac go nie zestawia: VNC otwiera Udostępnianie ekranu.
+    var vncNeedsSshTunnel: Bool { proto == .vnc && isOverSsh }
     /// 0 = nie sprawdzaj certyfikatu, 1 = wymagaj, 2 = ostrzegaj (domyślnie).
     var rdpAuthenticationLevel: Int {
         get { extraInt("AuthenticationLevel", 2) }
