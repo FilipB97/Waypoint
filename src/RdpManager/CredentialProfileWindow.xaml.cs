@@ -26,7 +26,7 @@ namespace RdpManager
         {
             if (string.IsNullOrWhiteSpace(NameBox.Text) || string.IsNullOrWhiteSpace(UserBox.Text))
             {
-                MessageBox.Show(LocalizationManager.S("S.prof.required"), LocalizationManager.S("S.prof.edit.title"),
+                AppMessage.Show(LocalizationManager.S("S.prof.required"), LocalizationManager.S("S.prof.edit.title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

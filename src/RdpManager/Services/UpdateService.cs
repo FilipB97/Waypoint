@@ -188,7 +188,7 @@ namespace RdpManager.Services
                 _owner.UpdateBtn.Content = label;
                 // Pobranie w apce padło (np. 504 z proxy/CDN dla dużego pliku) — zaproponuj pobranie w
                 // przeglądarce (radzi sobie z dużymi plikami / wznawianiem lepiej niż nasz strumień).
-                var res = MessageBox.Show(L("S.update.faildl") + "\n" + ex.Message + "\n\n" + L("S.update.openbrowserq"),
+                var res = AppMessage.Show(L("S.update.faildl") + "\n" + ex.Message + "\n\n" + L("S.update.openbrowserq"),
                     L("S.update.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (res == MessageBoxResult.Yes) OpenReleasePage();
                 return;
@@ -202,7 +202,7 @@ namespace RdpManager.Services
                 try { System.IO.File.Delete(temp); } catch { }
                 _owner.UpdateBtn.IsEnabled = true;
                 _owner.UpdateBtn.Content = label;
-                MessageBox.Show(L("S.update.badsig"), L("S.update.title"),
+                AppMessage.Show(L("S.update.badsig"), L("S.update.title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -225,7 +225,7 @@ namespace RdpManager.Services
             {
                 _owner.UpdateBtn.IsEnabled = true;
                 _owner.UpdateBtn.Content = label;
-                MessageBox.Show(L("S.update.faildl") + "\n" + ex.Message, L("S.update.title"),
+                AppMessage.Show(L("S.update.faildl") + "\n" + ex.Message, L("S.update.title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

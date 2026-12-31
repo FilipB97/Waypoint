@@ -67,6 +67,13 @@ namespace RdpManager.Core
             => Contrast(background, InkDark) >= Contrast(background, Colors.White) * threshold;
 
         /// <summary>
+        /// Kolor wypełnienia przycisków. Akcent, na którym biel ledwo nie sięga 4.5 (Waypoint: 3.99), dostaje
+        /// najmniejsze przyciemnienie, które to naprawia. Jasne akcenty zostają: na nich pisze ciemny inkaust.
+        /// </summary>
+        public static Color ButtonFill(Color accent)
+            => PrefersDarkInk(accent) ? accent : EnsureContrast(accent, Colors.White, 4.5);
+
+        /// <summary>
         /// Dociąga <paramref name="foreground"/> do progu kontrastu wobec <paramref name="background"/>,
         /// mieszając go z bielą (na ciemnym tle) albo z czernią (na jasnym). Kolor, który już przechodzi,
         /// wraca bez zmian — preset zachowuje swoje kolory wszędzie tam, gdzie są czytelne.

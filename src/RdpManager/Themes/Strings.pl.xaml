@@ -238,7 +238,9 @@
     <sys:String x:Key="S.prof.empty">Brak profili poświadczeń.</sys:String>
     <sys:String x:Key="S.prof.edit">Edytuj</sys:String>
     <sys:String x:Key="S.prof.delete">Usuń</sys:String>
-    <sys:String x:Key="S.prof.deleteconfirm">Usunąć profil „{0}"? Serwery, które go używają, wrócą do własnego loginu.</sys:String>
+    <sys:String x:Key="S.prof.deleteconfirm">Usunąć profil „{0}”?</sys:String>
+    <sys:String x:Key="S.prof.deletenote">Serwery, które go używają, wrócą do własnego loginu.</sys:String>
+    <sys:String x:Key="S.rest.delete.note">Tego nie da się cofnąć.</sys:String>
     <sys:String x:Key="S.restore.title">Przywróć sesję</sys:String>
     <sys:String x:Key="S.restore.msg">Te połączenia były otwarte przy ostatnim zamknięciu. Otworzyć je ponownie?</sys:String>
     <sys:String x:Key="S.restore.dontask">Nie pytaj przy starcie</sys:String>
@@ -356,6 +358,14 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
 
     <!-- wspólne przyciski -->
     <sys:String x:Key="S.cancel">Anuluj</sys:String>
+    <sys:String x:Key="S.yes">Tak</sys:String>
+    <sys:String x:Key="S.no">Nie</sys:String>
+    <sys:String x:Key="S.m.delete.short">Usuń</sys:String>
+    <sys:String x:Key="S.msg.bulkdelete.title">Usunąć zaznaczone serwery ({0})?</sys:String>
+    <sys:String x:Key="S.trust.connect">Zaufaj i połącz</sys:String>
+    <sys:String x:Key="S.trust.replace">Zaufaj nowemu</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.changed.title">Klucz serwera się zmienił</sys:String>
+    <sys:String x:Key="S.ftps.cert.changed.title">Certyfikat serwera się zmienił</sys:String>
     <sys:String x:Key="S.save">Zapisz</sys:String>
 
     <!-- menu kontekstowe -->
@@ -372,7 +382,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.m.bulk.move">Przenieś do grupy</sys:String>
     <sys:String x:Key="S.m.bulk.move.new">Nowa grupa…</sys:String>
     <sys:String x:Key="S.m.bulk.delete">Usuń zaznaczone ({0})</sys:String>
-    <sys:String x:Key="S.msg.bulkdelete">Usunąć zaznaczone serwery ({0})? Tej operacji nie można cofnąć.</sys:String>
+    <sys:String x:Key="S.msg.bulkdelete">Serwery znikną z listy razem z zapisanymi hasłami. Tego nie da się cofnąć.</sys:String>
     <sys:String x:Key="S.prompt.newgroup.title">Nowa grupa</sys:String>
     <sys:String x:Key="S.prompt.newgroup.label">Nazwa grupy:</sys:String>
     <sys:String x:Key="S.m.tearoff">Wyciągnij do osobnego okna</sys:String>
@@ -474,10 +484,10 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.keys.termclip">W terminalu: kopiuj zaznaczenie albo wklej</sys:String>
     <sys:String x:Key="S.term.clip.busy">Schowek jest w tej chwili zajęty przez inny program — spróbuj ponownie.</sys:String>
     <sys:String x:Key="S.st.importedProfile">Zaimportowano profil ✓</sys:String>
-    <sys:String x:Key="S.warn.telnet.title">Telnet — bez szyfrowania</sys:String>
-    <sys:String x:Key="S.warn.telnet">Telnet przesyła wszystko, w tym hasło, jawnym tekstem. Używaj tylko w zaufanych sieciach. Tam gdzie się da, wybieraj SSH.</sys:String>
-    <sys:String x:Key="S.warn.vnc.title">VNC — bez szyfrowania</sys:String>
-    <sys:String x:Key="S.warn.vnc">Klasyczne VNC ma słabe uwierzytelnianie i brak szyfrowania sesji. Używaj tylko w zaufanych sieciach albo tuneluj przez SSH.</sys:String>
+    <sys:String x:Key="S.warn.telnet.title">Telnet nie szyfruje połączenia</sys:String>
+    <sys:String x:Key="S.warn.telnet">Hasło i wszystko, co wpiszesz, idzie przez sieć jawnym tekstem. Używaj go tylko w zaufanej sieci, a gdzie się da, wybierz SSH.</sys:String>
+    <sys:String x:Key="S.warn.vnc.title">VNC nie szyfruje sesji</sys:String>
+    <sys:String x:Key="S.warn.vnc">Obraz i to, co wpiszesz, idzie przez sieć bez szyfrowania. Używaj go w zaufanej sieci albo połącz się przez SSH (edycja serwera).</sys:String>
     <sys:String x:Key="S.se.glass.token">Token dostępu (opcjonalnie)</sys:String>
     <sys:String x:Key="S.se.glass.hint">Wklej w polu adresu cały link z Glass („glass link" albo z kodu QR). Token zostanie z niego wyjęty i trafi do Menedżera poświadczeń Windows. W sieci Tailscale token zwykle nie jest potrzebny.</sys:String>
     <sys:String x:Key="S.se.vnc.clip">Wspólny schowek tekstowy z tym komputerem</sys:String>
@@ -502,8 +512,8 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.vnc.err.auth">hasło VNC odrzucone</sys:String>
     <sys:String x:Key="S.vnc.err.noauth">ten serwer nie przyjmuje logowania hasłem VNC. Na Macu: Ustawienia → Ogólne → Udostępnianie → Udostępnianie ekranu → „Osoby używające VNC mogą sterować ekranem za pomocą hasła"</sys:String>
     <sys:String x:Key="S.vnc.err.draw">Nie udało się narysować obrazu: {0}</sys:String>
-    <sys:String x:Key="S.warn.ftp.title">FTP — bez szyfrowania</sys:String>
-    <sys:String x:Key="S.warn.ftp">Zwykły FTP przesyła login, hasło i pliki jawnym tekstem. Używaj tylko w zaufanych sieciach — w innym razie wybierz FTPS (jawne lub niejawne).</sys:String>
+    <sys:String x:Key="S.warn.ftp.title">FTP nie szyfruje połączenia</sys:String>
+    <sys:String x:Key="S.warn.ftp">Login, hasło i pliki idą przez sieć jawnym tekstem. Używaj go tylko w zaufanej sieci albo wybierz FTPS.</sys:String>
     <sys:String x:Key="S.cred.saveFailed">Nie udało się zapisać hasła w Menedżerze poświadczeń Windows. Sesja zadziała, ale hasło nie zostało zapamiętane — przy kolejnym połączeniu podaj je ponownie.</sys:String>
     <sys:String x:Key="S.cred.saveFailed.title">Nie zapisano hasła</sys:String>
     <sys:String x:Key="S.st.wolsent">Wysłano pakiet Wake-on-LAN do {0}</sys:String>
@@ -555,8 +565,8 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.about.author">Autor: </sys:String>
     <sys:String x:Key="S.about.repo">Repozytorium ★</sys:String>
     <sys:String x:Key="S.msg.about.datafolder">Folder danych:</sys:String>
-    <sys:String x:Key="S.msg.closeapp">Są aktywne połączenia. Zamknąć aplikację?</sys:String>
-    <sys:String x:Key="S.msg.closeapp.title">Zamknij</sys:String>
+    <sys:String x:Key="S.msg.closeapp">Zamknięcie Waypointa zakończy aktywne połączenia.</sys:String>
+    <sys:String x:Key="S.msg.closeapp.title">Zamknąć Waypointa?</sys:String>
     <sys:String x:Key="S.msg.exportprofile.fail">Nie udało się zapisać profilu:</sys:String>
     <sys:String x:Key="S.set.exportpasswords">Eksportuj hasła…</sys:String>
     <sys:String x:Key="S.msg.exportpw.title">Eksport haseł</sys:String>
@@ -574,9 +584,9 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.msg.importprofile.title">Import profilu</sys:String>
     <sys:String x:Key="S.msg.importprofile.confirm">Zaimportować profil? Serwerów w pliku: {0} — zastąpi bieżącą listę serwerów i ustawienia.</sys:String>
     <sys:String x:Key="S.msg.importprofile.confirmSessions">Otwarte sesje ({0}) zostaną zamknięte.</sys:String>
-    <sys:String x:Key="S.msg.closeothers">Zamknąć pozostałe sesje? Połączonych: {0}.</sys:String>
-    <sys:String x:Key="S.msg.closesession">Zamknąć połączoną sesję "{0}"?</sys:String>
-    <sys:String x:Key="S.msg.closesession.title">Zamknij sesję</sys:String>
+    <sys:String x:Key="S.msg.closeothers">Zakończą się też połączone sesje: {0}.</sys:String>
+    <sys:String x:Key="S.msg.closesession">Połączenie z „{0}” zostanie zakończone.</sys:String>
+    <sys:String x:Key="S.msg.closesession.title">Zamknąć kartę?</sys:String>
     <sys:String x:Key="S.msg.importrdp.fail">Nie udało się zaimportować "{0}":</sys:String>
     <sys:String x:Key="S.msg.importrdp.title">Import .rdp</sys:String>
     <sys:String x:Key="S.msg.mstsc.readfail">Nie udało się odczytać historii mstsc:</sys:String>
@@ -587,8 +597,8 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.msg.mstsc.nopass">Hasła nie są przenoszone (mstsc trzyma je w sejfie Windows pod innym kluczem) — podasz je przy pierwszym połączeniu.</sys:String>
     <sys:String x:Key="S.msg.exportrdp.fail">Nie udało się zapisać pliku:</sys:String>
     <sys:String x:Key="S.msg.exportrdp.title">Eksport .rdp</sys:String>
-    <sys:String x:Key="S.msg.delete">Usunąć serwer "{0}"?</sys:String>
-    <sys:String x:Key="S.msg.delete.title">Usuń serwer</sys:String>
+    <sys:String x:Key="S.msg.delete">Serwer zniknie z listy razem z zapisanym hasłem. Tego nie da się cofnąć.</sys:String>
+    <sys:String x:Key="S.msg.delete.title">Usunąć „{0}”?</sys:String>
     <sys:String x:Key="S.msg.diag.nohost">Serwer nie ma ustawionego hosta.</sys:String>
     <sys:String x:Key="S.msg.diag.title">Diagnostyka</sys:String>
     <sys:String x:Key="S.msg.diag.titlefmt">Diagnostyka — {0}</sys:String>
@@ -779,7 +789,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.rest.rename">Zmień nazwę</sys:String>
     <sys:String x:Key="S.rest.rename.label">Nowa nazwa</sys:String>
     <sys:String x:Key="S.rest.delete">Usuń</sys:String>
-    <sys:String x:Key="S.rest.delete.confirm">Usunąć „{0}"?</sys:String>
+    <sys:String x:Key="S.rest.delete.confirm">Usunąć „{0}”?</sys:String>
     <sys:String x:Key="S.rest.env.label">Środowisko</sys:String>
     <sys:String x:Key="S.rest.env.none">(brak)</sys:String>
     <sys:String x:Key="S.rest.env.manage">Zarządzaj środowiskami</sys:String>
@@ -839,28 +849,12 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.ssh.tunnel.fail">tunel {0}: {1}</sys:String>
     <sys:String x:Key="S.ssh.keypass.title">Klucz SSH</sys:String>
     <sys:String x:Key="S.ssh.keypass.label">Klucz {0} jest zaszyfrowany. Podaj passphrase:</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.title">Klucz hosta SSH</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.new">Pierwsze połączenie z {0}.
-Odcisk klucza hosta:
-{1}
-
-Zaufać i zapamiętać ten klucz?</sys:String>
-    <sys:String x:Key="S.ssh.hostkey.changed">UWAGA: klucz hosta {0} ZMIENIŁ SIĘ!
-Nowy odcisk:
-{1}
-
-To może oznaczać atak (podszywanie się pod serwer) albo reinstalację serwera. Kontynuować i zapisać nowy klucz?</sys:String>
-    <sys:String x:Key="S.ftps.cert.title">Certyfikat FTPS</sys:String>
-    <sys:String x:Key="S.ftps.cert.new">Pierwsze połączenie z {0}.
-Odcisk certyfikatu (SHA-256):
-{1}
-
-Zaufać i zapamiętać ten certyfikat?</sys:String>
-    <sys:String x:Key="S.ftps.cert.changed">UWAGA: certyfikat serwera {0} ZMIENIŁ SIĘ!
-Nowy odcisk:
-{1}
-
-To może oznaczać atak (podszywanie się pod serwer) albo wymianę certyfikatu. Kontynuować i zapisać nowy certyfikat?</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.title">Pierwsze połączenie z tym serwerem</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.new">Porównaj odcisk klucza {0} z tym, który podaje administrator.</sys:String>
+    <sys:String x:Key="S.ssh.hostkey.changed">Klucz {0} jest inny niż zapamiętany. Serwer mógł zostać zainstalowany od nowa, ale ktoś może się też pod niego podszywać. Nie łącz się, jeśli nie wiesz, skąd ta zmiana.</sys:String>
+    <sys:String x:Key="S.ftps.cert.title">Pierwsze połączenie z tym serwerem</sys:String>
+    <sys:String x:Key="S.ftps.cert.new">Porównaj odcisk certyfikatu {0} (SHA-256) z tym, który podaje administrator.</sys:String>
+    <sys:String x:Key="S.ftps.cert.changed">Certyfikat {0} jest inny niż zapamiętany. Mógł zostać wymieniony, ale ktoś może się też podszywać pod serwer. Nie łącz się, jeśli nie wiesz, skąd ta zmiana.</sys:String>
 
     <sys:String x:Key="S.cp.header">Podaj poświadczenia dla {0} ({1}).</sys:String>
     <sys:String x:Key="S.cp.needuser">Podaj nazwę użytkownika.</sys:String>

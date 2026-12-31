@@ -370,7 +370,7 @@ namespace RdpManager
             {
                 if (needName && needHost) MarkInvalid(HostBox);   // drugie puste pole — dodatkowo, bez przenoszenia tam fokusu
                 FocusInvalid(needName ? NameBox : HostBox, TabConn);
-                MessageBox.Show(LocalizationManager.S("S.se.needname"), LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(LocalizationManager.S("S.se.needname"), LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -400,7 +400,7 @@ namespace RdpManager
             if (glass && !GlassAddress.TryParse(HostBox.Text, out glassAddress, out glassSecret))
             {
                 FocusInvalid(HostBox, TabConn);
-                MessageBox.Show(string.Format(LocalizationManager.S("S.st.badurl"), HostBox.Text.Trim()),
+                AppMessage.Show(string.Format(LocalizationManager.S("S.st.badurl"), HostBox.Text.Trim()),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -410,7 +410,7 @@ namespace RdpManager
             if (ssh && badTunnel != null)
             {
                 FocusInvalid(TunnelsBox, TabAuth);
-                MessageBox.Show(string.Format(LocalizationManager.S("S.se.tunnels.bad"), badTunnel),
+                AppMessage.Show(string.Format(LocalizationManager.S("S.se.tunnels.bad"), badTunnel),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -418,7 +418,7 @@ namespace RdpManager
             if (macText.Length > 0 && !WakeOnLan.TryParseMac(macText, out _))
             {
                 FocusInvalid(MacBox, TabConn);
-                MessageBox.Show(string.Format(LocalizationManager.S("S.se.mac.bad"), macText),
+                AppMessage.Show(string.Format(LocalizationManager.S("S.se.mac.bad"), macText),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -427,13 +427,13 @@ namespace RdpManager
             if (netPort && (!int.TryParse(PortBox.Text.Trim(), out var portVal) || portVal < 1 || portVal > 65535))
             {
                 FocusInvalid(PortBox, TabConn);
-                MessageBox.Show(LocalizationManager.S("S.se.port.bad"),
+                AppMessage.Show(LocalizationManager.S("S.se.port.bad"),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             // Klucz SSH: informacja (nie blokada) gdy podany plik nie istnieje — ścieżka bywa środowiskowa/sieciowa.
             if ((ssh || sftp) && KeyPathBox.Text.Trim().Length > 0 && !System.IO.File.Exists(KeyPathBox.Text.Trim()))
-                MessageBox.Show(string.Format(LocalizationManager.S("S.se.keypath.missing"), KeyPathBox.Text.Trim()),
+                AppMessage.Show(string.Format(LocalizationManager.S("S.se.keypath.missing"), KeyPathBox.Text.Trim()),
                     LocalizationManager.S("S.se.title"), MessageBoxButton.OK, MessageBoxImage.Information);
 
             _server.Protocol = protocol;

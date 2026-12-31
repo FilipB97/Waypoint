@@ -75,6 +75,16 @@ namespace RdpManager.Tests
         }
 
         [Fact]
+        public void ButtonFill_BialyNapisJestCzytelnyAJasneAkcentyZostaja()
+        {
+            var fill = ColorMath.ButtonFill(C("#6C6DFF"));
+            Assert.True(ColorMath.Contrast(fill, Colors.White) >= 4.5);
+            Assert.True(ColorMath.DeltaE(fill, C("#6C6DFF")) < 15, "To ma być wciąż ten sam fiolet");
+            Assert.Equal(C("#5B4BD6"), ColorMath.ButtonFill(C("#5B4BD6")));
+            Assert.Equal(C("#88C0D0"), ColorMath.ButtonFill(C("#88C0D0")));   // Nord: ciemny napis na jasnym
+        }
+
+        [Fact]
         public void EnsureContrast_AlreadyPassing_ReturnsColorUnchanged()
         {
             Color fg = C("#E7E8EE"), bg = C("#2C2E37");

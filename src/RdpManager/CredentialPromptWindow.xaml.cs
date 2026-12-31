@@ -51,7 +51,7 @@ namespace RdpManager
         {
             if (string.IsNullOrWhiteSpace(UserBox.Text))
             {
-                MessageBox.Show(LocalizationManager.S("S.cp.needuser"), LocalizationManager.S("S.cp.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(LocalizationManager.S("S.cp.needuser"), LocalizationManager.S("S.cp.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             EnteredUser = UserBox.Text.Trim();

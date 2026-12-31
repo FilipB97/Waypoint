@@ -432,7 +432,7 @@ namespace RdpManager.Controllers
             var targets = _owner._sessions.Where(s => s.IsSsh && s.Connected).ToList();
             if (targets.Count == 0)
             {
-                MessageBox.Show(L("S.bc.none"), L("S.m.broadcast"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppMessage.Show(L("S.bc.none"), L("S.m.broadcast"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -455,8 +455,7 @@ namespace RdpManager.Controllers
             int connected = others.Count(s => s.Connected);
             // Jedno zbiorcze potwierdzenie zamiast dialogu per sesja.
             if (connected > 0 && _owner._settings.ConfirmCloseConnected &&
-                MessageBox.Show(string.Format(L("S.msg.closeothers"), connected),
-                    L("S.m.closeothers"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                !AppMessage.Ask(string.Format(L("S.msg.closeothers"), connected), L("S.m.closeothers"), L("S.m.close")))
                 return;
             foreach (var s in others) CloseSession(s);
         }
@@ -467,8 +466,7 @@ namespace RdpManager.Controllers
         internal void RequestCloseSession(Session session)
         {
             if (session.Connected && _owner._settings.ConfirmCloseConnected &&
-                MessageBox.Show(string.Format(L("S.msg.closesession"), session.Server.Name), L("S.msg.closesession.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                !AppMessage.Ask(string.Format(L("S.msg.closesession"), session.Server.Name), L("S.msg.closesession.title"), L("S.m.close")))
                 return;
             CloseSession(session);
         }
@@ -664,7 +662,7 @@ namespace RdpManager.Controllers
             SettingsStore.Save(_owner._settings);
 
             string k = proto == RemoteProtocol.Telnet ? "telnet" : proto == RemoteProtocol.Vnc ? "vnc" : "ftp";
-            MessageBox.Show(L("S.warn." + k), L("S.warn." + k + ".title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessage.Show(L("S.warn." + k), L("S.warn." + k + ".title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // ---------- VNC (Core/Rfb) ----------
@@ -1024,11 +1022,13 @@ namespace RdpManager.Controllers
 
         // Wspólne prompty klucza hosta (TOFU) i passphrase — używane przez sesje SSH i SFTP.
         private bool AskTrustHostKey(string hostPort, string fp, bool changed) => (bool)_owner.Dispatcher.Invoke(new Func<bool>(() =>
-            MessageBox.Show(_owner,
-                string.Format(L(changed ? "S.ssh.hostkey.changed" : "S.ssh.hostkey.new"), hostPort, fp),
-                L("S.ssh.hostkey.title"), MessageBoxButton.YesNo,
-                changed ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                changed ? MessageBoxResult.No : MessageBoxResult.Yes) == MessageBoxResult.Yes));
+            AskTrust("S.ssh.hostkey", hostPort, fp, changed)));
+
+        // Zmieniony klucz albo certyfikat może oznaczać podszywanie się pod serwer, więc domyślną odpowiedzią jest „nie".
+        private bool AskTrust(string key, string hostPort, string fingerprint, bool changed)
+            => AppMessage.Ask(string.Format(L(key + (changed ? ".changed" : ".new")), hostPort), L(key + (changed ? ".changed.title" : ".title")),
+                L(changed ? "S.trust.replace" : "S.trust.connect"), danger: changed, code: fingerprint,
+                image: changed ? MessageBoxImage.Warning : MessageBoxImage.Question, owner: _owner);
 
         private string AskKeyPassphrase(string path) => (string)_owner.Dispatcher.Invoke(new Func<string>(() =>
         {
@@ -1040,11 +1040,7 @@ namespace RdpManager.Controllers
 
         // TOFU certyfikatu FTPS — ten sam wzorzec co AskTrustHostKey (SSH), inny magazyn (FtpsCertPinning).
         private bool AskTrustFtpsCert(string hostPort, string fp, bool changed) => (bool)_owner.Dispatcher.Invoke(new Func<bool>(() =>
-            MessageBox.Show(_owner,
-                string.Format(L(changed ? "S.ftps.cert.changed" : "S.ftps.cert.new"), hostPort, fp),
-                L("S.ftps.cert.title"), MessageBoxButton.YesNo,
-                changed ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                changed ? MessageBoxResult.No : MessageBoxResult.Yes) == MessageBoxResult.Yes));
+            AskTrust("S.ftps.cert", hostPort, fp, changed)));
 
         // SFTP jako osobny protokół: panel łączy się leniwie; identyczność (login z profilu) + hasło ustawiamy tutaj.
         private void ConnectFiles(Session s)

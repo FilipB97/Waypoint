@@ -146,7 +146,7 @@ namespace RdpManager
         public static bool CloseAllForShutdown(Window owner)
         {
             int dirty = OpenEditors.Count(w => w._dirty);
-            if (dirty > 0 && MessageBox.Show(owner, string.Format(L("S.edit.shutdown"), dirty), L("S.edit.title"),
+            if (dirty > 0 && AppMessage.Show(owner, string.Format(L("S.edit.shutdown"), dirty), L("S.edit.title"),
                     MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return false;
             foreach (var w in OpenEditors.ToList()) { w._forceClose = true; try { w.Close(); } catch { } }
@@ -377,7 +377,7 @@ namespace RdpManager
             var fmt = _format;
             if (!fmt.TryEncode(text, out byte[] bytes, out string bad))
             {
-                if (MessageBox.Show(this, string.Format(L("S.edit.latin1.ask"), bad), L("S.edit.title"),
+                if (AppMessage.Show(this, string.Format(L("S.edit.latin1.ask"), bad), L("S.edit.title"),
                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                     return false;
                 fmt = fmt.AsUtf8();
@@ -399,7 +399,7 @@ namespace RdpManager
                 string path = _opened.Path;
                 var now = await Io(fs => fs.Stat(path));
                 if (RemoteFileInfo.ChangedSince(_opened, now)
-                    && MessageBox.Show(this, string.Format(L("S.edit.conflict"), _name,
+                    && AppMessage.Show(this, string.Format(L("S.edit.conflict"), _name,
                            now.ModifiedUtc.ToLocalTime().ToString("g"), FormatSize(now.Length)),
                            L("S.edit.title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 {
@@ -417,7 +417,7 @@ namespace RdpManager
                                                     && ex.InnerException is SftpPermissionDeniedException)
                 {
                     // Brak uprawnień, plik cały — propozycja zapisu przez sudo; „Nie" = zwykły komunikat błędu.
-                    if (MessageBox.Show(this, L("S.edit.sudo.ask"), L("S.edit.title"),
+                    if (AppMessage.Show(this, L("S.edit.sudo.ask"), L("S.edit.title"),
                             MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                         throw;
                     _sudoMode = true;
@@ -445,7 +445,7 @@ namespace RdpManager
                     ? string.Format(L("S.edit.fail.damaged"), ex.Message)
                     : denied ? L("S.edit.fail.denied") : string.Format(L("S.edit.fail.safe"), ex.Message);
                 SetStatus(ex.OriginalMayBeDamaged ? L("S.edit.fail.damaged.short") : L("S.edit.fail.short"), error: true);
-                MessageBox.Show(this, msg, L("S.edit.title"), MessageBoxButton.OK,
+                AppMessage.Show(this, msg, L("S.edit.title"), MessageBoxButton.OK,
                     ex.OriginalMayBeDamaged ? MessageBoxImage.Error : MessageBoxImage.Warning);
                 return false;
             }
@@ -453,7 +453,7 @@ namespace RdpManager
             {
                 // Błąd przed zapisem (łączenie, odczyt metadanych) — plik na serwerze nietknięty.
                 SetStatus(L("S.edit.fail.short"), error: true);
-                MessageBox.Show(this, string.Format(L("S.edit.fail.safe"), ex.Message), L("S.edit.title"),
+                AppMessage.Show(this, string.Format(L("S.edit.fail.safe"), ex.Message), L("S.edit.title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
@@ -496,7 +496,7 @@ namespace RdpManager
                 catch (Exception ex)
                 {
                     SetStatus(L("S.edit.fail.short"), error: true);
-                    MessageBox.Show(this, string.Format(L("S.edit.fail.safe"), ex.Message), L("S.edit.title"),
+                    AppMessage.Show(this, string.Format(L("S.edit.fail.safe"), ex.Message), L("S.edit.title"),
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
@@ -526,7 +526,7 @@ namespace RdpManager
         private async void Reload_Click(object sender, RoutedEventArgs e)
         {
             if (!_ready || _saving) return;
-            if (_dirty && MessageBox.Show(this, L("S.edit.reload.ask"), L("S.edit.title"),
+            if (_dirty && AppMessage.Show(this, L("S.edit.reload.ask"), L("S.edit.title"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
             SetStatus(L("S.edit.reloading"));
@@ -582,7 +582,7 @@ namespace RdpManager
         {
             if (_forceClose || !_dirty) return;
             e.Cancel = true;
-            var r = MessageBox.Show(this, string.Format(L("S.edit.close.ask"), _name), L("S.edit.title"),
+            var r = AppMessage.Show(this, string.Format(L("S.edit.close.ask"), _name), L("S.edit.title"),
                 MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.Cancel) return;
             if (r == MessageBoxResult.Yes && !await SaveTextAsync(await GetTextAsync())) return;   // nieudany zapis → zostajemy

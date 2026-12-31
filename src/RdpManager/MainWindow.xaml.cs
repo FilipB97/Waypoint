@@ -846,8 +846,7 @@ namespace RdpManager
 
         private void DeleteRestNodeCmd(string name, Action apply)
         {
-            if (MessageBox.Show(string.Format(L("S.rest.delete.confirm"), name), L("S.rest.delete"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (!AppMessage.Ask(L("S.rest.delete.note"), string.Format(L("S.rest.delete.confirm"), name), L("S.rest.delete"), danger: true)) return;
             apply();
         }
 
@@ -1137,8 +1136,7 @@ namespace RdpManager
         {
             if (!(_update?.IsUpdating ?? false) && _settings.ConfirmCloseConnected &&
                 (_sessions.Any(s => s.Connected) || _sessionWindows.Any(w => w.IsConnected)) &&
-                MessageBox.Show(L("S.msg.closeapp"), L("S.msg.closeapp.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                !AppMessage.Ask(L("S.msg.closeapp"), L("S.msg.closeapp.title"), L("S.m.close"), owner: this))
             {
                 e.Cancel = true;
                 return;
@@ -1351,8 +1349,7 @@ namespace RdpManager
 
         private void DeleteProfile(CredentialProfile profile)
         {
-            if (MessageBox.Show(string.Format(L("S.prof.deleteconfirm"), profile.Name), L("S.prof.edit.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!AppMessage.Ask(L("S.prof.deletenote"), string.Format(L("S.prof.deleteconfirm"), profile.Name), L("S.prof.delete"), danger: true))
                 return;
             _credProfiles.Remove(profile);
             CredentialProfileRepository.Save(_credProfiles);
@@ -1368,7 +1365,7 @@ namespace RdpManager
         // Ostrzeżenie o nieudanym zapisie hasła do sejfu (CredWrite odmówił). Dotąd wyjątek połykał globalny
         // handler i użytkownik nie wiedział, że hasło nie zostało zapisane.
         private static void WarnCredSaveFailed()
-            => MessageBox.Show(L("S.cred.saveFailed"), L("S.cred.saveFailed.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            => AppMessage.Show(L("S.cred.saveFailed"), L("S.cred.saveFailed.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
         private static void SaveProfilePassword(CredentialProfile profile, string password)
         {
@@ -1667,7 +1664,7 @@ namespace RdpManager
             }
             catch (Exception ex)
             {
-                MessageBox.Show(L("S.msg.exportprofile.fail") + "\n" + ex.Message,
+                AppMessage.Show(L("S.msg.exportprofile.fail") + "\n" + ex.Message,
                     L("S.msg.exportprofile.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -1680,7 +1677,7 @@ namespace RdpManager
                 target => CredentialStore.TryRead(target, out var pw) ? pw : null);
             if (passwords.Count == 0)
             {
-                MessageBox.Show(L("S.msg.exportpw.none"), title, MessageBoxButton.OK, MessageBoxImage.Information);
+                AppMessage.Show(L("S.msg.exportpw.none"), title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -1690,7 +1687,7 @@ namespace RdpManager
             if (second.ShowDialog() != true) return;
             if (first.Value.Length < 8 || first.Value != second.Value)
             {
-                MessageBox.Show(L(first.Value.Length < 8 ? "S.msg.exportpw.short" : "S.msg.exportpw.mismatch"), title,
+                AppMessage.Show(L(first.Value.Length < 8 ? "S.msg.exportpw.short" : "S.msg.exportpw.mismatch"), title,
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -1709,7 +1706,7 @@ namespace RdpManager
             }
             catch (Exception ex)
             {
-                MessageBox.Show(L("S.msg.exportpw.fail") + "\n" + ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(L("S.msg.exportpw.fail") + "\n" + ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -1726,13 +1723,13 @@ namespace RdpManager
             try { data = ProfileBackup.Parse(System.IO.File.ReadAllText(dlg.FileName)); }
             catch (Exception ex)
             {
-                MessageBox.Show(L("S.msg.importprofile.bad") + "\n" + ex.Message,
+                AppMessage.Show(L("S.msg.importprofile.bad") + "\n" + ex.Message,
                     L("S.msg.importprofile.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (data == null)
             {
-                MessageBox.Show(L("S.msg.importprofile.empty"), L("S.msg.importprofile.title"),
+                AppMessage.Show(L("S.msg.importprofile.empty"), L("S.msg.importprofile.title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -1740,7 +1737,7 @@ namespace RdpManager
             string prompt = string.Format(L("S.msg.importprofile.confirm"), data.Servers.Count);
             if (_sessions.Count > 0)
                 prompt += "\n" + string.Format(L("S.msg.importprofile.confirmSessions"), _sessions.Count);
-            if (MessageBox.Show(prompt, L("S.msg.importprofile.title"),
+            if (AppMessage.Show(prompt, L("S.msg.importprofile.title"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
@@ -2730,7 +2727,7 @@ namespace RdpManager
                 if (e.Key == Key.F10)
                 {
                     // Diagnostyka (nie ścieżka użytkownika) — bez klucza tłumaczeń, surowy MessageBox.
-                    MessageBox.Show(this, "Zapisano próbkę:\n" + Diagnostics.HoverProbe.Dump(this),
+                    AppMessage.Show(this, "Zapisano próbkę:\n" + Diagnostics.HoverProbe.Dump(this),
                                     "Sonda hover", MessageBoxButton.OK, MessageBoxImage.Information);
                     e.Handled = true; return;
                 }
@@ -2943,7 +2940,7 @@ namespace RdpManager
             try { text = System.IO.File.ReadAllText(dlg.FileName); }
             catch (Exception ex)
             {
-                MessageBox.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(dlg.FileName)) + "\n" + ex.Message,
+                AppMessage.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(dlg.FileName)) + "\n" + ex.Message,
                     title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -2954,13 +2951,13 @@ namespace RdpManager
             try { res = Core.PostmanImport.Parse(text); }
             catch (Exception ex)
             {
-                MessageBox.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(dlg.FileName)) + "\n" + ex.Message,
+                AppMessage.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(dlg.FileName)) + "\n" + ex.Message,
                     title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (res.RequestCount == 0)
             {
-                MessageBox.Show(L("S.msg.postman.empty"), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(L("S.msg.postman.empty"), title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -2997,7 +2994,7 @@ namespace RdpManager
             RenderTree(SearchBox.Text);
             SetStatus(string.Format(L("S.st.imported"), 1), StatusKind.Ok);
 
-            MessageBox.Show(
+            AppMessage.Show(
                 string.Format(L("S.msg.postman.done"), res.RequestCount, res.Collection.Folders.Count)
                 + (secrets > 0 ? "\n" + string.Format(L("S.msg.import.withpass"), secrets) : ""),
                 title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -3026,7 +3023,7 @@ namespace RdpManager
             string msg = string.Format(L("S.rest.env.imported"), env.Name);
             if (blanked.Count > 0)
                 msg += "\n\n" + string.Format(L("S.rest.env.import.secretswarn"), string.Join(", ", blanked));
-            MessageBox.Show(msg, L("S.rest.env.importtitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            AppMessage.Show(msg, L("S.rest.env.importtitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return true;
         }
 
@@ -3042,7 +3039,7 @@ namespace RdpManager
             try { result = parse(System.IO.File.ReadAllText(dlg.FileName)); }
             catch (Exception ex)
             {
-                MessageBox.Show(
+                AppMessage.Show(
                     string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(dlg.FileName)) + "\n" + ex.Message,
                     title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -3070,7 +3067,7 @@ namespace RdpManager
                 SetStatus(string.Format(L("S.st.imported"), added), StatusKind.Ok);
             }
 
-            MessageBox.Show(
+            AppMessage.Show(
                 string.Format(L("S.st.imported"), added)
                 + (skipped > 0 ? "\n" + string.Format(L("S.msg.mstsc.skipped"), skipped) : "")
                 + (result.UnsupportedProtocol > 0
@@ -3111,7 +3108,7 @@ namespace RdpManager
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(path)) + "\n" + ex.Message,
+                    AppMessage.Show(string.Format(L("S.msg.importrdp.fail"), System.IO.Path.GetFileName(path)) + "\n" + ex.Message,
                         L("S.msg.importrdp.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
@@ -3134,14 +3131,14 @@ namespace RdpManager
             try { entries = MstscHistory.Read(); }
             catch (Exception ex)
             {
-                MessageBox.Show(L("S.msg.mstsc.readfail") + "\n" + ex.Message,
+                AppMessage.Show(L("S.msg.mstsc.readfail") + "\n" + ex.Message,
                     L("S.msg.mstsc.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (entries.Count == 0)
             {
-                MessageBox.Show(L("S.msg.mstsc.none"),
+                AppMessage.Show(L("S.msg.mstsc.none"),
                     L("S.msg.mstsc.title"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -3185,7 +3182,7 @@ namespace RdpManager
                 SetStatus(string.Format(L("S.st.importedMstsc"), added), StatusKind.Ok);
             }
 
-            MessageBox.Show(
+            AppMessage.Show(
                 string.Format(L("S.msg.mstsc.summary"), added) +
                 (skipped > 0 ? "\n" + string.Format(L("S.msg.mstsc.skipped"), skipped) : "") +
                 "\n\n" + L("S.msg.mstsc.nopass"),
@@ -3210,7 +3207,7 @@ namespace RdpManager
             }
             catch (Exception ex)
             {
-                MessageBox.Show(L("S.msg.exportrdp.fail") + "\n" + ex.Message,
+                AppMessage.Show(L("S.msg.exportrdp.fail") + "\n" + ex.Message,
                     L("S.msg.exportrdp.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -3300,8 +3297,7 @@ namespace RdpManager
 
         internal void DeleteServer(ServerInfo server)
         {
-            if (MessageBox.Show(string.Format(L("S.msg.delete"), server.Name), L("S.msg.delete.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!AppMessage.Ask(L("S.msg.delete"), string.Format(L("S.msg.delete.title"), server.Name), L("S.m.delete.short"), danger: true))
                 return;
 
             foreach (var open in _sessions.Where(x => x.Server == server).ToList())
@@ -3383,8 +3379,7 @@ namespace RdpManager
         private void DeleteServers(List<ServerInfo> servers)
         {
             if (servers.Count == 0) return;
-            if (MessageBox.Show(string.Format(L("S.msg.bulkdelete"), servers.Count), L("S.msg.delete.title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!AppMessage.Ask(L("S.msg.bulkdelete"), string.Format(L("S.msg.bulkdelete.title"), servers.Count), L("S.m.delete.short"), danger: true))
                 return;
 
             foreach (var server in servers)

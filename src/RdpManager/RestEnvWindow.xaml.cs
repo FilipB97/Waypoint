@@ -94,7 +94,7 @@ namespace RdpManager
             try { env = Core.PostmanImport.ParseEnvironment(System.IO.File.ReadAllText(dlg.FileName), out blanked); }
             catch (System.Exception ex)
             {
-                MessageBox.Show(ex.Message, L("S.rest.env.importtitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppMessage.Show(ex.Message, L("S.rest.env.importtitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             CommitVars();
@@ -111,7 +111,7 @@ namespace RdpManager
             // Postman oznaczył te zmienne jako „secret" — ich wartości NIE zaimportowano (nigdy jawnie w rest.json).
             // Bez tego ostrzeżenia użytkownik po cichu dostaje puste zmienne tam, gdzie w Postmanie były realne wartości.
             if (blanked.Count > 0)
-                MessageBox.Show(string.Format(L("S.rest.env.import.secretswarn"), string.Join(", ", blanked)),
+                AppMessage.Show(string.Format(L("S.rest.env.import.secretswarn"), string.Join(", ", blanked)),
                     L("S.rest.env.importtitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
