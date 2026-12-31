@@ -472,7 +472,7 @@
                             <!-- Pojawia się tylko, gdy CheckForUpdatesAsync znajdzie nowszą wersję. -->
                             <ui:Button x:Name="UpdateBtn" Visibility="Collapsed" HorizontalAlignment="Stretch"
                                        HorizontalContentAlignment="Stretch"
-                                       Appearance="Secondary" Margin="0,0,0,6" Click="Update_Click">
+                                       Appearance="Secondary" Padding="6,6" FontSize="{StaticResource FontSmall}" Margin="0,0,0,6" Click="Update_Click">
                                 <ui:Button.ContentTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center"/>

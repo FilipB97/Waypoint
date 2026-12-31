@@ -503,7 +503,7 @@ Format: portLokalny:host:portZdalny (np. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.value">Wartość</sys:String>
     <sys:String x:Key="S.dash.nowebview">Pulpit wymaga środowiska WebView2, którego nie udało się uruchomić: {0}</sys:String>
 
-    <sys:String x:Key="S.group.pinned">PRZYPIĘTE</sys:String>
+    <sys:String x:Key="S.group.pinned">Przypięte</sys:String>
 
     <sys:String x:Key="S.prompt.renamegroup.title">Zmień nazwę grupy</sys:String>
     <sys:String x:Key="S.prompt.renamegroup.label">Nowa nazwa grupy (obecnie: {0})</sys:String>

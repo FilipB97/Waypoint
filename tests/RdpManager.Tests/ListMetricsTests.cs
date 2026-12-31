@@ -49,8 +49,8 @@ namespace RdpManager.Tests
             Assert.Equal(new System.Windows.Thickness(8, 4, 8, 4), d.RowPadding);
             Assert.Equal(32, d.RowMinHeight);
             Assert.Equal(12, d.HeaderPadding.Left);
-            Assert.Equal(7, d.HeaderPadding.Top);
-            Assert.True(d.HeaderRule);
+            Assert.Equal(12, d.HeaderPadding.Top);
+            Assert.False(d.HeaderRule);
 
             var m = M(ListDensity.Minimal);
             Assert.Equal(12, m.RowIndent);
@@ -105,8 +105,8 @@ namespace RdpManager.Tests
             Assert.True(x.RowIndent >= 0);
             Assert.True(x.RowPadding.Left >= 0 && x.RowPadding.Right >= 0);
             Assert.True(x.HeaderPadding.Left >= 0);
-            Assert.True(x.HeaderRule || x.Rail || x.StickyHeader,
-                "Sekcje muszą się od siebie odróżniać: kreską, pasem koloru albo przyklejonym nagłówkiem");
+            Assert.True(x.HeaderRule || x.Rail || x.StickyHeader || x.HeaderPadding.Top >= 10,
+                "Sekcje muszą się od siebie odróżniać: kreską, odstępem, pasem koloru albo przyklejonym nagłówkiem");
         }
 
         [Fact]

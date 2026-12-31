@@ -503,7 +503,7 @@ Format: localPort:host:remotePort (e.g. 5433:db.internal:5432)</sys:String>
     <sys:String x:Key="S.dash.value">Value</sys:String>
     <sys:String x:Key="S.dash.nowebview">The dashboard needs the WebView2 runtime, which failed to start: {0}</sys:String>
 
-    <sys:String x:Key="S.group.pinned">PINNED</sys:String>
+    <sys:String x:Key="S.group.pinned">Pinned</sys:String>
 
     <sys:String x:Key="S.prompt.renamegroup.title">Rename group</sys:String>
     <sys:String x:Key="S.prompt.renamegroup.label">New group name (currently: {0})</sys:String>

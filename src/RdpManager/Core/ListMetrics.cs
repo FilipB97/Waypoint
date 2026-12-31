@@ -139,8 +139,9 @@ namespace RdpManager.Core
                     // przesunęłoby treść o 4 px — a włączenie nowej opcji nie może ruszyć układu,
                     // którego użytkownik nie zmienił.
                     m.RowIndent = baseIndent;
-                    m.HeaderPadding = new Thickness(12, d == ListDensity.Default ? 7 : 5, 8, 3);
-                    m.HeaderRule = true;
+                    // Gęstość domyślna rozdziela grupy odstępem, a ciaśniejsze kreską.
+                    m.HeaderPadding = new Thickness(12, d == ListDensity.Default ? 12 : 5, 8, 3);
+                    m.HeaderRule = d != ListDensity.Default;
                     break;
             }
         }
