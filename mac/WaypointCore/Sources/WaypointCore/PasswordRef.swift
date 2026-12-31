@@ -78,7 +78,8 @@ public final class PasswordManagers: @unchecked Sendable {
         public var problem: Problem
         public var kind: PasswordManagerKind
         /// Słowa samego programu (przy `.failed`).
-        public var detail = ""
+        public var detail: String
+        public init(problem: Problem, kind: PasswordManagerKind, detail: String = "") { self.problem = problem; self.kind = kind; self.detail = detail }
     }
     /// (program, argumenty, dodatkowe zmienne, wejście, limit czasu) → wynik; nil = nie wystartował albo przekroczył czas.
     public typealias Runner = (String, [String], [String: String], String?, TimeInterval) -> SshExec.Result?

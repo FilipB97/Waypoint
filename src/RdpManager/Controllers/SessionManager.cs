@@ -515,6 +515,8 @@ namespace RdpManager.Controllers
                 if (!profile)
                 {
                     srv.CredentialProfileId = "";
+                    // Inny login z wpisanym hasłem: wpis w menedżerze haseł należał do poprzedniego użytkownika.
+                    if (s.Password.Length > 0 && TakesUser(srv) && !string.Equals(srv.Username ?? "", user, StringComparison.OrdinalIgnoreCase)) srv.PasswordRef = "";
                     if (TakesUser(srv)) srv.Username = user;
                     if (srv.Protocol == RemoteProtocol.Rdp) srv.Domain = _owner.LoginDomain.Text.Trim();
                     if (_owner._vm.Servers.Contains(srv))
